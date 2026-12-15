@@ -6,6 +6,7 @@ class Sim : IDisposable {
     MemoryMappedFile file;
     MemoryMappedViewAccessor view;
     Dictionary<string,(int type,int off)> fields = new();
+    Dictionary<string,int> counts=new();
     int last=-1;
     long changed;
     int I(int p)=>view.ReadInt32(p);
@@ -24,7 +25,9 @@ class Sim : IDisposable {
             for(int i=0;i<I(24);i++){
                 int p=I(28)+144*i;
                 view.ReadArray(p+16,b,0,32);
-                fields[Encoding.ASCII.GetString(b).Split('\0')[0]]=(I(p),I(p+4));
+                string name=Encoding.ASCII.GetString(b).Split('\0')[0];
+                counts[name]=I(p+8);
+                fields[name]=(I(p),I(p+4));
             }
         }
         for(int attempt=0;attempt<4;attempt++){
@@ -33,10 +36,18 @@ class Sim : IDisposable {
             if(last!=tick) {last=tick; changed=Environment.TickCount64;}
             if(Environment.TickCount64-changed>2000) throw new InvalidOperationException();
             var data=new Dictionary<string,double>();
-            foreach(string key in "SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad".Split()){
+            foreach(string key in "PlayerCarIdx LapLastLapTime SessionLapsRemainEx SessionTimeRemain SessionState SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad".Split()){
                 if(!fields.TryGetValue(key,out var f))continue;
                 int p=start+f.off;
                 data[key]=f.type switch{1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),5=>view.ReadDouble(p),_=>double.NaN};
+            }
+            foreach(var key in new[]{"CarIdxClassPosition","CarIdxLastLapTime","CarIdxLapDistPct","CarIdxLapCompleted","CarIdxOnPitRoad","CarIdxClass"}){
+                if(!fields.TryGetValue(key,out var f))continue;
+                int stride=f.type==1?1:4;
+                for(int i=0;i<Math.Min(64,counts[key]);i++){
+                    int p=start+f.off+stride*i;
+                    data[key+i]=f.type switch{1=>view.ReadByte(p),2=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
+                }
             }
             if(I(h)==tick && data.ContainsKey("FuelLevel"))return data;
         }

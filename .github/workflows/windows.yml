@@ -1,0 +1,38 @@
+name: Windows build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project Tests -c Release
+      - run: dotnet publish PitWall.csproj -c Release -o dist
+      - name: Verify window opens
+        shell: pwsh
+        run: |
+          $app = Start-Process ./dist/PitWall.exe -PassThru
+          try {
+            if (!$app.WaitForInputIdle(40000)) { throw 'Startup timeout' }
+            Start-Sleep -Seconds 3
+            $app.Refresh()
+            if ($app.HasExited -or $app.MainWindowTitle -notlike 'PitWall*') { throw 'Main window missing' }
+          } finally { if (!$app.HasExited) { $app.Kill() } }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PitWall-win-x64
+          path: |
+            dist/PitWall.exe
+            README.md
+            Notices/

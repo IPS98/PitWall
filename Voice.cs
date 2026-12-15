@@ -24,11 +24,25 @@ class Voice {
  }
  WhisperFactory factory;
  WaveInEvent mic;
- public Task<byte[]> Start(){
+ public Task<byte[]> Start(int device,bool auto=false){
     var done=new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
     var data=new MemoryStream();
-    mic=new WaveInEvent{WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=60};
-    mic.DataAvailable+=(_,e)=>data.Write(e.Buffer,0,e.BytesRecorded);
+    mic=new WaveInEvent{DeviceNumber=device,WaveFormat=new WaveFormat(16000,16,1),BufferMilliseconds=60};
+    int quiet=0;
+    bool speaking=false,stopped=false;
+    mic.DataAvailable+=(_,e)=>{
+        if(stopped)return;
+        data.Write(e.Buffer,0,e.BytesRecorded);
+        if(!auto)return;
+        int peak=0;
+        for(int i=0;i+1<e.BytesRecorded;i+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(e.Buffer,i)));
+        if(peak>1050){speaking=true;quiet=0;}else quiet++;
+        if(!speaking && data.Length>11520){
+            Array.Copy(data.GetBuffer(),data.Length-7680,data.GetBuffer(),0,7680);
+            data.SetLength(7680);data.Position=7680;
+        }
+        if(speaking && quiet>=10){stopped=true;mic.StopRecording();}
+    };
     mic.RecordingStopped+=(_,e)=>{
         if(e.Exception!=null)done.TrySetException(e.Exception);else done.TrySetResult(data.ToArray());
     };

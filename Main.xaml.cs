@@ -38,7 +38,7 @@ public partial class PitWindow:Window {
     };
     Driver.ItemsSource=profiles.Keys.ToList();
     if(profiles.Count>0)Driver.SelectedIndex=0;
-    ModelState();Demo();
+    ModelState();Demo();InitOptions();
     Say(L("Демо. Спробуй «Яка позиція?» або «Дозаправка 20 літрів».","Demo. Try position or add 20 liters.","Демо. Спроси позицию или скажи «Заправь 20 литров»."),false);
     var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(45)};
     timer.Tick+=(_,_)=>Tick();timer.Start();
@@ -53,7 +53,7 @@ public partial class PitWindow:Window {
     if(n.Length is <1 or >40){Say("Enter a profile name (1–40 characters)",false);return;}
     profiles[n]=new(InputLang.SelectedIndex,OutputLang.SelectedIndex,Speak.IsChecked==true,Alerts.IsChecked==true);
     try{Directory.CreateDirectory(Voice.Folder);File.WriteAllText(settings,JsonSerializer.Serialize(profiles));
-    Driver.ItemsSource=profiles.Keys.ToList();Driver.SelectedItem=n;Say("Profile saved • "+n,false);}catch(Exception ex){Say(ex.Message,false);}
+    Driver.ItemsSource=profiles.Keys.ToList();Driver.SelectedItem=n;Persist();Say("Profile saved • "+n,false);}catch(Exception ex){Say(ex.Message,false);}
  }
  async void Download(object sender,RoutedEventArgs e){
     InstallBtn.IsEnabled=false;InstallBtn.Content="Downloading…";
@@ -65,6 +65,7 @@ public partial class PitWindow:Window {
     Log.ScrollToEnd();
     if(!talk||Speak.IsChecked!=true||recording)return;
     try{
+        if(OutputLang.SelectedIndex==0&&Lada.Ready){SpeakLada(s);return;}
         speaker??=Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpVoice"));
         int lang=OutputLang.SelectedIndex;
         if(voiceLang!=lang){
@@ -73,12 +74,13 @@ public partial class PitWindow:Window {
             if(list.Count==0){Say("No matching Windows SAPI voice. Text only.",false);return;}
             speaker.Voice=list.Item(0);voiceLang=lang;
         }
-        speaker.Speak(s,19);
+        speaker.Speak(s,19);mutedUntil=Now+Math.Clamp(s.Length*85,1500,30000);
     }catch{Say("Windows speech unavailable",false);}
  }
  void Demo(){
     connected=true;stint=new();stint.Burns.AddRange(new[]{2.4,2.5,2.6,2.5,2.5});
     d=new(){["FuelLevel"]=18.5,["PitSvFlags"]=31,["PitSvFuel"]=12,["PlayerCarPosition"]=7,["PlayerCarClassPosition"]=4,["AirTemp"]=24,["TrackTempCrew"]=36,["LapBestLapTime"]=107.325};
+    race.Ahead=new(1,4.2,.31,false);race.Behind=new(2,1.8,.3,false);race.Splits=[32.6,38.1,36.625];
     Laps.Text="12";Render();
  }
  void Switch(object sender,RoutedEventArgs e){
@@ -86,14 +88,14 @@ public partial class PitWindow:Window {
     Reset();sim.Dispose();if(demo)Demo();else Refresh();
  }
  void Reset(){
-    epoch++;connected=false;d.Clear();pending=checking=null;warning=false;stint=new();Laps.Clear();Render();
+    epoch++;revision++;engineer=new();race=new();connected=false;d.Clear();pending=checking=null;warning=false;stint=new();Laps.Clear();Render();
  }
  void Refresh(){
     if(demo){Render();return;}
     Dictionary<string,double> fresh;
     try{fresh=sim.Read();}catch{sim.Dispose();if(connected)Reset();return;}
     if(connected && (fresh.GetValueOrDefault("SessionNum")!=D("SessionNum") || fresh.GetValueOrDefault("SessionTime")<D("SessionTime")-1))Reset();
-    d=fresh;connected=true;
+    d=fresh;connected=true;RaceTick();
     if(D("IsOnTrack")==1 && D("IsReplayPlaying")==0)
         stint.Track((int)D("LapCompleted"),D("FuelLevel"),D("OnPitRoad")==1);
     else stint=new();
@@ -103,7 +105,7 @@ public partial class PitWindow:Window {
     }
     if(Range>3)warning=false;
     if(Range<=2.5&&!warning&&Alerts.IsChecked==true&&pending==null&&checking==null&&!busy){
-        warning=true;Say((Driver.Text.Length>0?Driver.Text+", ":"")+L("Мало пального. ","Low fuel. ","Мало топлива. ")+Fuel());
+        warning=true;Say(NamePrefix+L("Мало пального. ","Low fuel. ","Мало топлива. ")+Fuel());
     }
  }
  double Range=>D("FuelLevel")/stint.Avg(5);
@@ -111,6 +113,8 @@ public partial class PitWindow:Window {
  string F(double x,string format="0.0")=>double.IsFinite(x)?x.ToString(format):"—";
  string Pos(string k)=>D(k)>0?F(D(k),"0"):"—";
  void Render(){
+    Identity.Text=Driver.Text;
+    Traffic.Text=$"Class gap ≈   ↑ {F(race.Ahead?.Gap??double.NaN)} s    ↓ {F(race.Behind?.Gap??double.NaN)} s      •      Laps to go   {(ToGo()>0?ToGo().ToString():"—")}     •     Driver laps   {race.DriverLaps}";
     State.Text=demo?"●  DEMO":connected?"●  LIVE":"○  WAITING FOR SIM";
     V0.Text=Pos("PlayerCarPosition")+" / "+Pos("PlayerCarClassPosition");
     V1.Text=F(D("FuelLevel"));V2.Text=F(Range)+" / "+F(stint.Avg(5),"0.00");V3.Text=F(D("AirTemp"))+" / "+F(Track);
@@ -119,7 +123,7 @@ public partial class PitWindow:Window {
     Strategy.Text=$"Avg 3 / 5 / 10    {F(stint.Avg(3))}   /   {F(stint.Avg(5))}   /   {F(stint.Avg(10))} L     •     "+(connected?Plan():"Waiting for live data");
  }
  string Plan(){
-    if(!int.TryParse(Laps.Text,out int n)||n<1||n>999)return L("Вкажи кількість кіл до фінішу","Enter laps to go","Укажи число кругов до финиша");
+    int n=ToGo();if(n<1||n>999)return L("Вкажи кількість кіл до фінішу","Enter laps to go","Укажи число кругов до финиша");
     if(stint.Burns.Count==0)return L("Потрібне повне коло","Waiting for a full lap","Нужен полный круг");
     var a=stint.Need(n,D("FuelLevel"));
     return L($"Додати {a} л із запасом на коло",$"Add {a} L including one spare lap",$"Добавить {a} л с запасом на круг");
@@ -133,17 +137,24 @@ public partial class PitWindow:Window {
  void Submit(object sender,RoutedEventArgs e){Run(Command.Text);Command.Clear();}
  void Key(object sender,KeyEventArgs e){if(e.Key==System.Windows.Input.Key.Enter)Submit(sender,e);}
  void Example(object sender,RoutedEventArgs e)=>Run(((Button)sender).Content.ToString());
- void Run(string text){
+ void Run(string text,bool passive=false){
     if(checking!=null)return;
+    if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
     pending=null;Say("› "+text,false);
     if(!connected){Say("Waiting for iRacing",false);return;}
     if(Radio.Parse(text) is Order o){
-        pending=o;deadline=Now+12000;
+        if(passive){Say("PTT required for pit requests",false);return;}pending=o;deadline=Now+12000;
         Say((demo?L("Демо. ","Demo. ","Демо. "):"")+Describe(o)+L(". Підтвердь F9",". Confirm F9",". Подтверди F9"));return;
     }
     var s=Radio.Clean(text);
     bool Has(params string[] words)=>words.Any(w=>s.Contains(w));
-    if(Has("позиці","позиц","position","place","який я","какой я"))Say(L("Позиція ","Position ","Позиция ")+V0.Text.Split('/')[0]+L(", у класі ",", in class ",", в классе ")+Pos("PlayerCarClassPosition"));
+    if(s.StartsWith("ai ")||s.StartsWith("ші ")||s.StartsWith("ии ")){Ask(text);return;}
+    if(Has("who am i","як мене звати","хто я","как меня зовут"))Say(Driver.Text.Length>0?Driver.Text:L("Введи ім’я","Enter a name","Введи имя"));
+    else if(Has("next driver","наступний пілот","следующий пилот"))Say(NextName());
+    else if(Has("сектор","sector"))Say(Sectors());
+    else if(Has("позаду","наздоганяє","сзади","догоняет","behind"))Say(NamePrefix+RivalInfo(race.Behind,false));
+    else if(Has("попереду","впереди","ahead"))Say(NamePrefix+RivalInfo(race.Ahead,true));
+    else if(Has("позиці","позиц","position","place","який я","какой я"))Say(NamePrefix+L("Позиція ","Position ","Позиция ")+V0.Text.Split('/')[0]+L(", у класі ",", in class ",", в классе ")+Pos("PlayerCarClassPosition"));
     else if(Has("погод","weather","температур","temperature"))Say(L("Повітря ","Air ","Воздух ")+F(D("AirTemp"))+L(", траса ",", track ",", трасса ")+F(Track)+L(" градусів"," degrees Celsius"," градусов"));
     else if(Has("strategy","стратег","фініш","финиш","finish"))Say(Plan());
     else if(Has("найкращ","best lap","лучш"))Say(D("LapBestLapTime")>0?F(D("LapBestLapTime"),"0.000")+L(" секунд"," seconds"," секунд"):"—");
@@ -172,8 +183,9 @@ public partial class PitWindow:Window {
         if(pending!=null)Cancel(null,null);
         if(checking!=null){checking=null;Say(L("Перевір піт-меню","Check pit menu","Проверь пит-меню"));}
     }
+    bool wheel=PollWheel();
     for(int i=0;i<3;i++){
-        bool down=GetAsyncKeyState(119+i)<0;
+        bool down=GetAsyncKeyState(119+i)<0||(i==0&&wheel);
         if(down&&!pressed[i]){
             if(i==0&&!busy&&Voice.Ready&&checking==null)Listen();
             if(i==1)Confirm(null,null);
@@ -181,17 +193,28 @@ public partial class PitWindow:Window {
         }
         pressed[i]=down;
     }
-    if(recording&&(!pressed[0]||Now-start>9000)){recording=false;voice.Stop();MicState.Text="Decoding…";}
+    if(!busy && Voice.Ready && Listening.SelectedIndex>0 && Now>mutedUntil && pending==null && checking==null && !pressed[0] && bindEnd==0)Listen(true);
+    if(recording&&((!ambient&&!pressed[0])||Now-start>9000)){recording=false;voice.Stop();MicState.Text="Decoding…";}
  }
- async void Listen(){
+ async void Listen(bool passive=false){
+    if(!passive&&Lada.Ready)Lada.Interrupt();
+    ambient=passive;int rev=revision,listen=Listening.SelectedIndex;
     busy=recording=true;pending=null;start=Now;int generation=epoch;
     try{
         MicState.Text="● Recording";
         var lang=new[]{"uk","en","ru","auto"}[InputLang.SelectedIndex];
-        var bytes=await voice.Start().WaitAsync(TimeSpan.FromSeconds(13));
+        var bytes=await voice.Start(Devices.SelectedIndex-1,passive).WaitAsync(TimeSpan.FromSeconds(13));
+        recording=false;
+        if(rev!=revision||passive&&(Now<mutedUntil||pending!=null||checking!=null))return;
         var s=await Task.Run(()=>voice.Decode(bytes,lang));
-        if(generation==epoch)Run(s);
-    }catch(Exception ex){Say(ex.GetBaseException().Message,false);}
-    finally{voice.Release();busy=recording=false;ModelState();}
+        if(generation!=epoch||rev!=revision||string.IsNullOrWhiteSpace(s)||pending!=null||checking!=null)return;
+        if(passive&&listen==1){
+            var match=System.Text.RegularExpressions.Regex.Match(Radio.Clean(s),@"^(?:pit ?wall|піт ?волл?|пит ?волл?)[, .!]+(.+)$");
+            if(!match.Success)return;
+            s=match.Groups[1].Value;
+        }
+        Run(s,passive);
+    }catch(Exception ex){Listening.SelectedIndex=0;Say(ex.GetBaseException().Message,false);}
+    finally{voice.Release();ambient=busy=recording=false;ModelState();}
  }
 }
