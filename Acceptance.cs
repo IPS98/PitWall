@@ -18,7 +18,7 @@ public partial class PitWindow {
         Roster.Text="Driver A, Driver B";Driver.Text="Driver A";Handover(null,null);
         Require(Driver.Text=="Driver B","Driver rotation");
         await Voice.Install();LogStep("PASS Whisper checksum");
-        await Lada.InstallExtra();LogStep("PASS Ukrainian voice checksums");
+        await Lada.Install();LogStep("PASS Ukrainian voice checksums");
         for(int i=0;i<3;i++){
             var path=Path.GetFullPath($"speech{i}.wav");
             await Lada.Synthesize("Дозаправка двадцять літрів.",path,i);

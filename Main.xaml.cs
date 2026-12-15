@@ -22,6 +22,7 @@ public partial class PitWindow:Window {
  int epoch;
  Order pending,checking;
  long deadline,start,next;
+ bool manualQueued;
  bool[] pressed=new bool[3];
  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
  public PitWindow(){
@@ -71,7 +72,6 @@ public partial class PitWindow:Window {
         int seq=++speechId;
         try{
             if(OutputLang.SelectedIndex==0 && Lada.Ready && Voices.SelectedIndex<=2){
-                if(Voices.SelectedIndex>0&&!Lada.Extra)throw new Exception("Click Get voice pack first.");
                 await Lada.Speak(s,Math.Max(0,Voices.SelectedIndex));
             }else await Playback.Sapi(s,new[]{"422","409","419"}[OutputLang.SelectedIndex],Voices.Text);
         }finally{if(seq==speechId)mutedUntil=Now+350;}
@@ -128,6 +128,8 @@ public partial class PitWindow:Window {
     int n=ToGo();if(n<1||n>999)return L("Вкажи кількість кіл до фінішу","Enter laps to go","Укажи число кругов до финиша");
     if(stint.Burns.Count==0)return L("Потрібне повне коло","Waiting for a full lap","Нужен полный круг");
     var a=stint.Need(n,D("FuelLevel"));
+    var p=FuelPlan.Create(n,D("FuelLevel"),Tank,stint.Avg(5));
+    if(p?.Stops>1)return L($"Загалом {p.Total} л. Зупинок {p.Stops}, перша до {p.First} л",$"Total {p.Total} L. {p.Stops} stops, first up to {p.First} L",$"Всего {p.Total} л. Остановок {p.Stops}, первая до {p.First} л");
     return L($"Додати {a} л із запасом на коло",$"Add {a} L including one spare lap",$"Добавить {a} л с запасом на круг");
  }
  string Fuel()=>F(D("FuelLevel"))+L(" літрів"," liters"," литров")+(double.IsFinite(Range)?L($", приблизно {Range:0.0} кіл",$", about {Range:0.0} laps",$", около {Range:0.0} кругов"):"");
@@ -151,7 +153,11 @@ public partial class PitWindow:Window {
     var s=Radio.Clean(text);
     bool Has(params string[] words)=>words.Any(w=>s.Contains(w));
     if(s.StartsWith("ai ")||s.StartsWith("ші ")||s.StartsWith("ии ")){Ask(text);return;}
-    if(Has("rejoin","після піт","после пит","pit exit","after pit"))Say(Rejoin());
+    if(Has("економ","сэконом","fuel saving","save fuel")){
+        var p=FuelPlan.Create(ToGo(),D("FuelLevel"),Tank,stint.Avg(5));
+        Say(p==null?Plan():p.Stops==0?L("Запас достатній","Enough fuel","Запаса достаточно"):L("Для мінус однієї зупинки економ на колі ","To remove a stop save per lap ","Для сокращения остановок экономь на круге ")+F(p.SavePerLap,"0.00")+" L");
+    }
+    else if(Has("rejoin","після піт","после пит","pit exit","after pit"))Say(Rejoin());
     else if(Has("driving style","стиль водіння","стиль езды"))Say(DriverMemory());
     else if(Has("who am i","як мене звати","хто я","как меня зовут"))Say(Driver.Text.Length>0?Driver.Text:L("Введи ім’я","Enter a name","Введи имя"));
     else if(Has("next driver","наступний пілот","следующий пилот"))Say(NextName());
@@ -163,6 +169,7 @@ public partial class PitWindow:Window {
     else if(Has("strategy","стратег","фініш","финиш","finish"))Say(Plan());
     else if(Has("найкращ","best lap","лучш"))Say(D("LapBestLapTime")>0?F(D("LapBestLapTime"),"0.000")+L(" секунд"," seconds"," секунд"):"—");
     else if(Has("пальн","топлив","скільки кіл","сколько круг","fuel left","how much fuel","how many laps")||s=="fuel")Say(Fuel());
+    else if(Has("додай","заправ","долий","літр","литр","гума","гуму","резину","add ","liter","litre","tyres","tires"))Say(L("Змін немає. Уточни одну команду.","No changes. Repeat one command.","Без изменений. Уточни одну команду."));
     else if(AI.IsChecked==true)Ask(text);
     else Say(L("Не зрозумів. Змін немає.","Unrecognized. No changes.","Не понял. Без изменений."));
  }
@@ -177,6 +184,7 @@ public partial class PitWindow:Window {
         if(o.Mode==2)d["PitSvFuel"]=o.Liters;
         Render();Say("Demo. "+Describe(o));return;
     }
+    if(o.Mode==2&&Tank>0&&o.Liters>Tank){Say("Fuel request exceeds tank capacity");return;}
     if(D("IsOnTrack")!=1||D("IsReplayPlaying")!=0||D("OnPitRoad")!=0||!double.IsFinite(D("PitSvFlags"))||!Sim.Send(o.Mode,o.Liters)){
         Say("Blocked. Drive on track, outside pit road.");return;
     }
@@ -189,6 +197,10 @@ public partial class PitWindow:Window {
         if(checking!=null){checking=null;Say(L("Перевір піт-меню","Check pit menu","Проверь пит-меню"));}
     }
     bool wheel=PollWheel();
+    bool hold=GetAsyncKeyState(119)<0||wheel;
+    if(hold&&ambient&&recording){revision++;recording=false;voice.Stop();manualQueued=true;}
+    if(!hold)manualQueued=false;
+    if(hold&&manualQueued&&!busy&&!calibrating&&Voice.Ready&&checking==null){manualQueued=false;Listen();}
     for(int i=0;i<3;i++){
         bool down=GetAsyncKeyState(119+i)<0||(i==0&&wheel);
         if(down&&!pressed[i]){

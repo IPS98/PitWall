@@ -93,3 +93,14 @@ static class StrategyMath {
     return string.Join("   /   ",rows)+(start<laps?" …":"");
  }
 }
+record FuelPlan(int Total,int Stops,int First,double SavePerLap){
+ public static FuelPlan Create(int laps,double current,double tank,double burn){
+    if(laps is <=0 or >999 || !(current>=0&&burn>0&&double.IsFinite(burn)&&tank>burn&&tank<=500))return null;
+    int total=(int)Math.Ceiling(Math.Max(0,(laps+1)*burn-current));
+    int usable=(int)Math.Floor(tank-burn);
+    if(usable<1)return null;
+    int stops=(int)Math.Ceiling(total/(double)usable);
+    var save=total==0?0:Math.Max(0,burn-(current+(stops-1)*usable)/(laps+1));
+    return new(total,stops,Math.Min(total,usable),save);
+ }
+}

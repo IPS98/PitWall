@@ -21,16 +21,16 @@ public partial class PitWindow {
  string NamePrefix=>UseName.IsChecked==true&&!string.IsNullOrWhiteSpace(Driver.Text)?Driver.Text.Trim()+", ":"";
  async void InstallLada(object sender,RoutedEventArgs e){
     LadaButton.IsEnabled=false;LadaButton.Content="Downloading…";
-    try{await Lada.Install();Status.Text="Lada ready. Select Ukrainian reply language.";}
+    try{await Lada.Install();Status.Text="3 voices ready. Select Ukrainian reply language.";}
     catch(Exception ex){Status.Text=ex.Message;}
-    LadaButton.Content=Lada.Ready?"Lada ready":"Retry Piper + Lada";LadaButton.IsEnabled=!Lada.Ready;
+    LadaButton.Content=Lada.Ready?"3 voices ready":"Retry voice pack";LadaButton.IsEnabled=!Lada.Ready;
  }
  void TryVoice(object sender,RoutedEventArgs e){
     Status.Text="Testing selected reply voice. See Radio log for errors.";
     Say(NamePrefix+L("перевірка зв’язку. Як мене чути?","radio check. Do you copy?","проверка связи. Как слышно?"));
  }
  void InitOptions(){
-    if(Lada.Ready){LadaButton.Content="Lada ready";LadaButton.IsEnabled=false;}
+    if(Lada.Ready){LadaButton.Content="3 voices ready";LadaButton.IsEnabled=false;}
     Listening.ItemsSource=new[]{"Push to talk","Wake phrase • queries only","Always listening • queries only"};
     Personality.ItemsSource=new[]{"Concise","Encouraging","Technical"};
     Listening.SelectedIndex=Personality.SelectedIndex=0;
@@ -89,8 +89,8 @@ public partial class PitWindow {
  int readId;
  async void Reload(object sender,RoutedEventArgs e){
     var cap=Cap();int rem=ToGo();
-    var schedule=Race.Schedule(Roster.Text,rem,cap);
-    Rotation.Text=schedule.Length==0?"Enter rotation, laps to go and a stint limit.":string.Join("   /   ",schedule.Take(12))+(schedule.Length>12?" …":"");
+
+    Rotation.Text=StrategyMath.Rotation(Roster.Text,rem,cap,race.DriverLaps,Range,Tank/stint.Avg(5));
     string dir=PathLog;Folder.Text=dir;
     int id=++readId;
     try{
@@ -124,7 +124,7 @@ public partial class PitWindow {
     if(D("IsOnTrack")!=1||D("IsReplayPlaying")!=0){race=new();return;}
     if(!race.Update(d))return;
     SaveLap();
-    if(Updates.IsChecked!=true||busy||pending!=null||checking!=null)return;
+    if(Updates.IsChecked!=true||(busy&&!ambient)||pending!=null||checking!=null)return;
     if(Names().Length>1&&race.DriverLaps==Cap()-1)Say(NamePrefix+L("наступний пілот ","next driver ","следующий пилот ")+NextName());
     else if(race.Behind?.Catch<=3&&Now>announceAfter){announceAfter=Now+90000;Say(NamePrefix+RivalInfo(race.Behind,false));}
  }

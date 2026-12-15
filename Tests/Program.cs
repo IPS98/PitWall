@@ -100,3 +100,36 @@ Check(two.Open([])==null);
 using var wrong=new Peer(0,new(System.Net.IPAddress.Loopback,pa),"different-phrase-test");
 Check(wrong.Open(one.Pack(msg))==null);
 Console.WriteLine($"Verified {count} checks");
+Check(Radio.Parse("На наступному піті, додай мені сорок сім літрів.")==new Order(2,47));
+Check(Radio.Parse("Залей сто двадцать пять литров")==new Order(2,125));
+Check(Radio.Parse("Please add thirty-three liters.")==new Order(2,33));
+Check(Radio.Parse("Дозаправка 20л")==new Order(2,20));
+Check(Radio.Parse("Залий п’ятдесят літрів, будь ласка!")==new Order(2,50));
+Check(Radio.Parse("Add 20 liters and clear all")==null);
+Check(Radio.Parse("додай двадцять або тридцять літрів")==null);
+Check(Radio.Parse("please do not add 30 liters")==null);
+Check(Radio.Parse("add -12")==null);
+var mock=new MockModel();
+var assistant=new Engineer(new HttpClient(mock));
+for(int i=0;i<6;i++){
+ string answer=assistant.Ask("qwen3:4b","pace "+i,"position=3","uk","brief").GetAwaiter().GetResult();
+ Check(answer=="advice");
+}
+Check(mock.Count==8);
+Check(mock.Client=="127.0.0.1");
+Check(mock.SystemMessage.Contains("position=3"));
+var plan=FuelPlan.Create(100,20,80,2.5);
+Check(plan.Total==233);Check(plan.First==77);Check(plan.Stops==4);
+Check(FuelPlan.Create(8,30,80,2.5).Stops==0);
+Check(FuelPlan.Create(8,10,0,2.5)==null);
+Console.WriteLine($"Total verified: {count}");
+class MockModel:HttpMessageHandler{
+ public int Count;
+ public string Client,SystemMessage;
+ protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token){
+    Client=request.RequestUri.Host;
+    using var json=System.Text.Json.JsonDocument.Parse(await request.Content.ReadAsStringAsync(token));
+    var msgs=json.RootElement.GetProperty("messages");Count=msgs.GetArrayLength();SystemMessage=msgs[0].GetProperty("content").GetString();
+    return new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK){Content=new StringContent("""{"message":{"content":"advice"}}""")};
+ }
+}

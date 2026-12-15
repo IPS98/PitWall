@@ -4,7 +4,9 @@ using System.Text.Json;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 class Engineer {
- readonly HttpClient http=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(45)};
+ static readonly HttpClient Shared=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(45)};
+ readonly HttpClient http;
+ public Engineer(HttpClient client=null)=>http=client??Shared;
  readonly List<object> history=new();
  public async Task<string> Ask(string model,string question,string context,string language,string style){
     if(!Regex.IsMatch(model,@"^[a-zA-Z0-9_.:-]+$")||model.Contains("cloud",StringComparison.OrdinalIgnoreCase))throw new Exception("Use a local model tag");

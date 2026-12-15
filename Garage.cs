@@ -19,7 +19,7 @@ public partial class PitWindow {
     Outputs.SelectedIndex=0;
     VoiceList();
     OutputLang.SelectionChanged+=(_,_)=>VoiceList();
-    if(Lada.Extra){PackButton.IsEnabled=false;PackButton.Content="Voice pack ready";}
+
     try{
         if(File.Exists(prefs)){
             var p=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(prefs));
@@ -51,12 +51,6 @@ public partial class PitWindow {
         await Task.Delay(3000);voice.Stop();await recordingTask.WaitAsync(TimeSpan.FromSeconds(2));
         voice.Threshold=Math.Clamp(voice.Peak*2,350,16000);Noise.Text="Threshold "+voice.Threshold;
     }catch(Exception ex){Noise.Text=ex.Message;}finally{voice.Release();calibrating=false;}
- }
- async void Pack(object sender,RoutedEventArgs e){
-    PackButton.IsEnabled=LadaButton.IsEnabled=false;PackButton.Content="Downloading…";
-    try{await Lada.InstallExtra();}catch(Exception ex){Status.Text=ex.Message;}
-    PackButton.Content=Lada.Extra?"Voice pack ready":"Retry voice pack";PackButton.IsEnabled=!Lada.Extra;
-    LadaButton.IsEnabled=!Lada.Ready;if(Lada.Ready)LadaButton.Content="Lada ready";
  }
  static readonly HttpClient local=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false}){BaseAddress=new Uri("http://127.0.0.1:11434/"),Timeout=TimeSpan.FromMinutes(45)};
  CancellationTokenSource download;

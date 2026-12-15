@@ -3,14 +3,16 @@ record Order(int Mode,int Liters=0);
 static class Radio {
  public static string Clean(string s)=>Regex.Replace(s.ToLowerInvariant().Trim().TrimEnd('.','!','?').Replace('’','\''),@"\s+"," ");
  public static Order Parse(string s){
-    s=Clean(s);
+    s=Regex.Replace(Clean(s),@"^(?:please|будь ласка|пожалуйста),? |,? (?:please|будь ласка|пожалуйста)$","");
+    s=Regex.Replace(s,@"^(?:на наступному піті|на следующем пит стопе|on the next stop),? ","");
     if(s is "no tires" or "no tyres" or "don't change tires" or "do not change tires" or "без гуми" or "не міняй гуму" or "не змінюй гуму" or "не замінюй гуму" or "не меняй резину" or "без замены шин")return new(7);
     if(s is "no fuel" or "скасуй заправку" or "без дозаправки" or "отмени заправку")return new(11);
     if(s is "clear all" or "скасуй усе" or "скасуй все" or "отмени всё" or "отмени все")return new(0);
-    var m=Regex.Match(s,@"^(?:дозаправка|заправ|додай|залий|заправь|добавь|залей|add|fuel|refuel) (?:мені |мне )?([1-9][0-9]{0,2}|десять|двадцять|тридцять|двадцать|тридцать|ten|twenty|thirty)(?: (?:л|l|liters?|litres?|літр(?:и|ів)?|литр(?:а|ов)?))?$");
+    var m=Regex.Match(s,@"^(?:дозаправка|заправ|заправити|долий|додай|залий|заправь|добавь|залей|add|fuel|refuel) (?:мені |мне )?(.+)$");
     if(!m.Success)return null;
-    int n=m.Groups[1].Value switch{"ten" or "десять"=>10,"twenty" or "двадцять" or "двадцать"=>20,"thirty" or "тридцять" or "тридцать"=>30,var x=>int.Parse(x)};
-    return n<=150?new(2,n):null;
+    string number=Regex.Replace(m.Groups[1].Value,@"(?: |(?<=\d))(?:л|l|liters?|litres?|літр(?:и|ів)?|литр(?:а|ов)?)$","");
+    int n=SpokenNumbers.Parse(number);
+    return n is >0 and <=150?new(2,n):null;
  }
  public static bool Verified(Order o,int flags,double amount)=> flags>=0 && (o.Mode switch{
     7=>(flags&15)==0,11=>(flags&16)==0,0=>(flags&127)==0,2=>(flags&16)!=0 && Math.Abs(amount-o.Liters)<.1,_=>false});
