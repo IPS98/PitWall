@@ -27,6 +27,7 @@ public partial class PitWindow {
     void Require(bool ok,string label){if(!ok)throw new Exception(label);LogStep("PASS "+label);}
     try{
         Width=1180;Height=900;Speak.IsChecked=false;
+        Require(Icon!=null&&Icon.Width>0,"Window icon loaded");
         Run("Скільки палива?");
         Require(Reply.Text.Contains("18,5")||Reply.Text.Contains("18.5"),"Fuel demo in Ukrainian");
         Run("Яка моя позиція?");

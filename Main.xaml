@@ -1,4 +1,4 @@
-<Window x:Class="PitWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="PitWall  /  Race Engineer" Background="#09111C" Foreground="#EEF4FB" Width="1180" Height="900" MinWidth="980" MinHeight="550" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
+<Window Icon="PitWall.ico" x:Class="PitWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="PitWall  /  Race Engineer" Background="#09111C" Foreground="#EEF4FB" Width="1180" Height="900" MinWidth="980" MinHeight="550" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources>
 <Style TargetType="Button">
  <Setter Property="Cursor" Value="Hand"/><Setter Property="Background" Value="#25354B"/><Setter Property="Foreground" Value="White"/><Setter Property="Padding" Value="12,9"/><Setter Property="Margin" Value="3"/>
