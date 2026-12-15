@@ -17,6 +17,8 @@ sealed class RadarPanel : Window {
     readonly Stopwatch demoClock=new();
     readonly Stopwatch clock=Stopwatch.StartNew();
     long lastUpdate=-100;
+    readonly BarMotion motion=new();
+    TimeSpan lastFrame=TimeSpan.MinValue;
     (double width,double opacity,double x,double y,Rect desktop)? placement;
     void StopFeed(){source?.Dispose();source=null;}
     readonly DispatcherTimer timer=new(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(32)};
@@ -42,7 +44,7 @@ sealed class RadarPanel : Window {
         testing=check;
         if(!testing)try{if(File.Exists(FileName))config=JsonSerializer.Deserialize<Config>(File.ReadAllText(FileName))??new();}catch{}
         config=config with{X=Math.Clamp(config.X,0,100),Y=Math.Clamp(config.Y,0,100),Lang=Math.Clamp(config.Lang,0,2)};
-        Title="PitWall Radar 1.1";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
+        Title="PitWall Radar 1.2";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
         MinWidth=420;MinHeight=350;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=ColorOf("#091321");Foreground=Brushes.White;FontFamily=new("Segoe UI");FontSize=15;
         var layout=new StackPanel{Margin=new(22,18,22,16)};
@@ -50,7 +52,7 @@ sealed class RadarPanel : Window {
         var header=new DockPanel();
         DockPanel.SetDock(languages,Dock.Right);languages.VerticalAlignment=VerticalAlignment.Center;
         languages.SelectedIndex=config.Lang;header.Children.Add(languages);
-        header.Children.Add(new TextBlock{Text="PitWall Radar 1.1",FontSize=27,FontWeight=FontWeights.Bold});
+        header.Children.Add(new TextBlock{Text="PitWall Radar 1.2",FontSize=27,FontWeight=FontWeights.Bold});
         layout.Children.Add(header);
         status.Margin=new(0,6,0,10);status.Foreground=ColorOf("#61EBD2");layout.Children.Add(status);
         var preview=new StackPanel();preview.Children.Add(sample);
@@ -87,7 +89,10 @@ sealed class RadarPanel : Window {
         Tick();timer.Start();CompositionTarget.Rendering+=RenderFrame;
     }
     void RenderFrame(object sender,EventArgs args){
-        if(clock.ElapsedMilliseconds-lastUpdate>=7)Tick();
+        var frame=((RenderingEventArgs)args).RenderingTime;
+        if(frame==lastFrame)return;
+        lastFrame=frame;
+        Tick();
     }
     void Labels(){
         visible.Content=L("Показувати радар","Show radar","Показывать радар");
@@ -134,7 +139,8 @@ sealed class RadarPanel : Window {
         if(!enabled||simulation||testing)StopFeed();
         else source??=new RadarFeed();
         var live=source?.Current();
-        var reading=simulation?Proximity.Demo(demoClock.ElapsedMilliseconds):live?.Reading;
+        var reading=motion.Update(live?.Reading,clock.Elapsed.TotalMilliseconds);
+        if(simulation)reading=Proximity.Demo(demoClock.ElapsedMilliseconds);
         // A placement guide is only needed without an active pass. Never mask the demo.
         if(editing&&!simulation&&reading?.Occupied!=true)reading=Proximity.Side(4) with{First=0};
         string label=editing?L("ПЕРЕТЯГНИ","DRAG","ПЕРЕТАЩИ"):simulation?"DEMO":"";
@@ -157,12 +163,13 @@ sealed class RadarPanel : Window {
         if(!hud.IsVisible)hud.Show();
     }
     void Check(){
+        BarMotion.Check();
         Toggle();
         if(hud?.IsVisible!=true||!hud.Editable)throw new Exception("Edit mode");
         hud.Left=SystemParameters.VirtualScreenLeft+40;Drop();Toggle();
         if(hud!=null)throw new Exception("Hidden on clear");
+        var face=new RadarFace{Extended=true};
         foreach(double gap in new[]{-6d,-4,0,4,6}){
-            var face=new RadarFace{Extended=true};
             face.Set(Proximity.Side(3) with{First=gap},"");
             face.Measure(new Size(300,190));face.Arrange(new Rect(0,0,300,190));face.UpdateLayout();
             var bmp=new RenderTargetBitmap(300,190,96,96,PixelFormats.Pbgra32);bmp.Render(face);
@@ -174,6 +181,7 @@ sealed class RadarPanel : Window {
             if(own.Length!=other.Length||own.Length!=46||Math.Abs(other.Average()-own.Average()+gap*10)>1||
                 (Math.Abs(gap)>5&&own.Intersect(other).Any()))throw new Exception("Radar geometry "+gap);
         }
+        if(face.DrawCount!=1)throw new Exception("Rebuilt static content during motion");
         Console.WriteLine("PASS placement, visibility, equal scales, motion and separation");
     }
     void CheckMotion(){

@@ -10,14 +10,29 @@ using System.Text.Json;
 
 class RadarFace:FrameworkElement {
  public bool Extended;
+ readonly TranslateTransform[] offsets=[new(),new()];
+ internal int DrawCount {get;private set;}
+ static double Y(double gap)=>-Math.Clamp(gap*10,-70,70);
+ static bool SameKind(double a,double b)=>double.IsFinite(a)==double.IsFinite(b);
  public Proximity Reading;
  public string Label="";
  static SolidColorBrush Paint(string color)=>new((Color)ColorConverter.ConvertFromString(color));
  public void Set(Proximity p,string label){
     if(Reading==p&&Label==label)return;
-    Reading=p;Label=label;InvalidateVisual();
+    // The standalone overlay keeps the car and text in the retained drawing.
+    // WPF updates just the two transforms between changes of side or marker type.
+    bool reuse=Extended && p!=null && Reading!=null && Label==label &&
+        Reading.Left==p.Left && Reading.Right==p.Right &&
+        SameKind(Reading.First,p.First) && SameKind(Reading.Second,p.Second);
+    Reading=p;Label=label;
+    if(Extended && p!=null){
+        if(double.IsFinite(p.First))offsets[0].Y=Y(p.First);
+        if(double.IsFinite(p.Second))offsets[1].Y=Y(p.Second);
+    }
+    if(!reuse)InvalidateVisual();
  }
  protected override void OnRender(DrawingContext g){
+    DrawCount++;
     double scale=Math.Min(ActualWidth/300,ActualHeight/(Extended?190:144));
     if(scale<=0)return;
     g.PushTransform(new TranslateTransform(ActualWidth/2,ActualHeight/2));
@@ -41,10 +56,11 @@ class RadarFace:FrameworkElement {
             double gap=i==0?Reading.First:Reading.Second;
             if(double.IsFinite(gap)){
                 // Above the driver means ahead. Keep the marker within the HUD.
-                double limit=Extended?70:48;
-                double y=-Math.Clamp(gap*10,-limit,limit);
+                if(Extended)g.PushTransform(offsets[i]);
+                double y=Extended?0:-Math.Clamp(gap*10,-48,48);
                 Box(x,y,15,46,"#F0091321",7);
                 Box(x,y,11,42,"#FF812B",5);
+                if(Extended)g.Pop();
             }else{
                 // A broken line is a side warning without a position estimate.
                 for(int j=-1;j<=1;j++){
