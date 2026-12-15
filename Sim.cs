@@ -7,11 +7,13 @@ class Sim : IDisposable {
     MemoryMappedViewAccessor view;
     Dictionary<string,(int type,int off)> fields = new();
     Dictionary<string,int> counts=new();
+    public Metadata Info=Metadata.Empty;
+    int version=-1;
     int last=-1;
     long changed;
     int I(int p)=>view.ReadInt32(p);
     public void Dispose(){
-        view?.Dispose(); file?.Dispose(); view=null; file=null; fields.Clear(); last=-1;
+        view?.Dispose(); file?.Dispose(); view=null; file=null; fields.Clear(); last=version=-1; Info=Metadata.Empty;
     }
     public Dictionary<string,double> Read(){
         if(view==null){
@@ -19,6 +21,14 @@ class Sim : IDisposable {
             view=file.CreateViewAccessor(0,0,MemoryMappedFileAccess.Read);
         }
         if((I(4)&1)==0 || I(32) is <1 or >4 || I(24) is <1 or >5000) throw new InvalidOperationException();
+        int update=I(12),len=I(16);
+        if(update!=version&&len is >0 and <4000000){
+            byte[] yaml=new byte[len];
+            view.ReadArray(I(20),yaml,0,len);
+            if(update==I(12)){
+                Info=Metadata.Parse(Encoding.Latin1.GetString(yaml).TrimEnd('\0'));version=update;
+            }
+        }
         if(fields.Count!=I(24)){
             fields.Clear();
             byte[] b=new byte[32];
@@ -36,7 +46,7 @@ class Sim : IDisposable {
             if(last!=tick) {last=tick; changed=Environment.TickCount64;}
             if(Environment.TickCount64-changed>2000) throw new InvalidOperationException();
             var data=new Dictionary<string,double>();
-            foreach(string key in "PlayerCarIdx LapLastLapTime SessionLapsRemainEx SessionTimeRemain SessionState SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad".Split()){
+            foreach(string key in "Throttle Brake Speed PlayerCarIdx LapLastLapTime SessionLapsRemainEx SessionTimeRemain SessionState SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad".Split()){
                 if(!fields.TryGetValue(key,out var f))continue;
                 int p=start+f.off;
                 data[key]=f.type switch{1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),5=>view.ReadDouble(p),_=>double.NaN};

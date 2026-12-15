@@ -1,6 +1,14 @@
 using System.Text.Json;
 using System.IO;
-record LapRow(DateTime Utc,string Team,string Driver,string Event,int Lap,double Seconds,string Id);
+record LapRow(DateTime Utc,string Team,string Driver,string Event,int Lap,double Seconds,string Id){
+ public string Track{get;init;}="";
+ public string Session{get;init;}="";
+ public int Position{get;init;}
+ public double Fuel{get;init;}
+ public double Full{get;init;}
+ public double Braking{get;init;}
+ public double[] Splits{get;init;}=[];
+}
 record Rival(int Id,double Gap,double Pace,bool InPit){
  public double Catch=>Pace>0.05 && Gap>0?Gap/Pace:double.NaN;
 }

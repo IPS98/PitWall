@@ -23,6 +23,8 @@ class Voice {
     }finally{File.Delete(tmp);}
  }
  WhisperFactory factory;
+ public int Threshold=1050;
+ public int Peak;
  WaveInEvent mic;
  public Task<byte[]> Start(int device,bool auto=false){
     var done=new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -33,10 +35,11 @@ class Voice {
     mic.DataAvailable+=(_,e)=>{
         if(stopped)return;
         data.Write(e.Buffer,0,e.BytesRecorded);
-        if(!auto)return;
+        
         int peak=0;
         for(int i=0;i+1<e.BytesRecorded;i+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(e.Buffer,i)));
-        if(peak>1050){speaking=true;quiet=0;}else quiet++;
+        Peak=Math.Max(peak,Peak);if(!auto)return;
+        if(peak>Threshold){speaking=true;quiet=0;}else quiet++;
         if(!speaking && data.Length>11520){
             Array.Copy(data.GetBuffer(),data.Length-7680,data.GetBuffer(),0,7680);
             data.SetLength(7680);data.Position=7680;

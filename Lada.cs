@@ -31,20 +31,33 @@ static class Lada {
         Directory.Move(stage.FullName,Path.Combine(Voice.Folder,"Lada"));
     }finally{if(Directory.Exists(stage.FullName))Directory.Delete(stage.FullName,true);}
  }
- static int generation;
- public static void Interrupt(){Interlocked.Increment(ref generation);new SoundPlayer().Stop();}
- public static async Task Speak(string text){
-    int id=Interlocked.Increment(ref generation);
-    string file=Path.Combine(Voice.Folder,Guid.NewGuid()+".wav");
+ const string Multi="uk_UA-ukrainian_tts-medium.onnx";
+ public static bool Extra=>File.Exists(Path.Combine(Home,Multi))&&File.Exists(Path.Combine(Home,Multi+".json"));
+ public static async Task InstallExtra(){
+    if(!Ready)await Install();
+    string root=Root.Replace("/lada/","/ukrainian_tts/");
+    string path=Path.Combine(Home,Multi);
+    string tmp=path+Guid.NewGuid();
     try{
+        await Fetch(root+Multi,tmp,"7920419ac5f6fd8b6450520f24b52ed5a319cb53dd018fbcd71c9e079cbac84f");
+        await Fetch(root+Multi+".json",tmp+".json","4e96e72917ca9b94edc77d6ccfee03a73f450ba2fc1ca93c2e562bc014e5aa55");
+        File.Move(tmp,path,true);File.Move(tmp+".json",path+".json",true);
+    }finally{File.Delete(tmp);File.Delete(tmp+".json");}
+ }
+ public static async Task Synthesize(string text,string file,int speaker){
         var config=new ProcessStartInfo(Exe){WorkingDirectory=Home,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,StandardInputEncoding=new UTF8Encoding(false)};
-        foreach(string a in new[]{"--model",Model,"--output_file",file})config.ArgumentList.Add(a);
+        foreach(string a in new[]{"--model",speaker==0?Model:Multi,"--output_file",file})config.ArgumentList.Add(a);
+        if(speaker>0){config.ArgumentList.Add("--speaker");config.ArgumentList.Add(speaker.ToString());}
         using var proc=Process.Start(config);
         await proc.StandardInput.WriteLineAsync(text.Replace('\n',' '));proc.StandardInput.Close();
         using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(20));
         try{await proc.WaitForExitAsync(timeout.Token);}catch(OperationCanceledException){proc.Kill();throw;}
         if(proc.ExitCode!=0||!File.Exists(file))throw new IOException("Piper exit "+proc.ExitCode);
-        if(id==generation)await Task.Run(()=>{using var player=new SoundPlayer(file);if(id==generation)player.PlaySync();});
-    }finally{File.Delete(file);}
+ }
+ public static async Task Speak(string text,int speaker){
+    int id=Playback.Interrupt();
+    string file=Path.Combine(Voice.Folder,Guid.NewGuid()+".wav");
+    try{await Synthesize(text,file,speaker);await Playback.Play(file,id);}
+    finally{File.Delete(file);}
  }
 }

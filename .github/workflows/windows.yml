@@ -29,6 +29,13 @@ jobs:
             $app.Refresh()
             if ($app.HasExited -or $app.MainWindowTitle -notlike 'PitWall*') { throw 'Main window missing' }
           } finally { if (!$app.HasExited) { $app.Kill() } }
+      - name: Exercise demo and Ukrainian speech pipeline
+        shell: pwsh
+        run: |
+          $app = Start-Process ./dist/PitWall.exe -ArgumentList "--ci-test" -PassThru
+          if (!$app.WaitForExit(480000)) { $app.Kill(); throw "Voice check timeout" }
+          Get-Content acceptance.log
+          if ($app.ExitCode -ne 0) { throw "Acceptance failure" }
       - uses: actions/upload-artifact@v4
         with:
           name: PitWall-win-x64

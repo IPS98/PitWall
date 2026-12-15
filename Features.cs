@@ -19,10 +19,6 @@ public partial class PitWindow {
  int revision;
  uint[] held=new uint[16];
  string NamePrefix=>UseName.IsChecked==true&&!string.IsNullOrWhiteSpace(Driver.Text)?Driver.Text.Trim()+", ":"";
- async void SpeakLada(string s){
-    mutedUntil=Now+Math.Clamp(s.Length*100+1600,2500,40000);
-    try{await Lada.Speak(s);}catch(Exception ex){Say("Piper • "+ex.Message,false);}
- }
  async void InstallLada(object sender,RoutedEventArgs e){
     LadaButton.IsEnabled=false;LadaButton.Content="Downloading…";
     try{await Lada.Install();Status.Text="Lada ready. Select Ukrainian reply language.";}
@@ -53,21 +49,22 @@ public partial class PitWindow {
     }catch(Exception ex){Say(ex.Message,false);}
     Driver.SelectionChanged+=(_,_)=>{engineer=new();revision++;pending=null;};
     Listening.SelectionChanged+=(_,_)=>{if(ambient&&recording)voice.Stop();revision++;};
-    WheelText();
+    Garage();ReadArchive(null,null);WheelText();
     if(Driver.Text.Length>0)Say(NamePrefix+L("радіо готове","radio ready","радио готово"));
  }
  void Persist(){
     try{
         Directory.CreateDirectory(Voice.Folder);
         File.WriteAllText(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,wheelId,wheelButton,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim())));
+        File.WriteAllText(prefs,JsonSerializer.Serialize(new Preferences(Outputs.SelectedIndex,voice.Threshold,RadioEffect.IsChecked==true,Voices.Text,Loss.Text,Capacity.Text,FollowDriver.IsChecked==true)));
         Status.Text="Saved. Continuous listening resets to push-to-talk on restart.";
     }catch(Exception ex){Status.Text=ex.Message;Say(ex.Message,false);}
  }
  void Page(object sender,RoutedEventArgs e){
     var index=int.Parse((string)((Button)sender).Tag);
-    var pages=new[]{RadioPage,TeamPage,OptionsPage};
+    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage};
     for(int i=0;i<3;i++)pages[i].Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
-    if(index==1)Reload(null,null);
+    if(index==3)ReadArchive(null,null);if(index==1)Reload(null,null);
  }
  void Apply(object sender,RoutedEventArgs e){
     if(Driver.Text.Trim().Length is >0 and <=40)Save(null,null);else Persist();
@@ -97,7 +94,7 @@ public partial class PitWindow {
     string dir=PathLog;Folder.Text=dir;
     int id=++readId;
     try{
-        var all=await Task.Run(()=>History.Load(dir));
+        var all=await Task.Run(()=>History.Load(dir).Concat(History.Load(Path.Combine(Voice.Folder,"laps"))).DistinctBy(x=>x.Id).ToList());
         if(id!=readId)return;
         var laps=all.Where(r=>r.Team==Team.Text.Trim()&&r.Event==EventName.Text.Trim()).OrderByDescending(r=>r.Utc).ToList();
         Results.Text="Driver                Laps     Avg (s)     Best (s)\n"+string.Join("\n",laps.GroupBy(x=>x.Driver).Select(g=>$"{g.Key,-22}{g.Count(),4} {g.Average(x=>x.Seconds),11:F3} {g.Min(x=>x.Seconds),11:F3}"))+"\n\nRecent laps • UTC\n"+string.Join("\n",laps.Take(40).Select(r=>$"{r.Utc:MM-dd HH:mm}   {r.Driver}   #{r.Lap}   {r.Seconds:F3} s"));
@@ -105,7 +102,12 @@ public partial class PitWindow {
  }
  void SaveLap(){
     if(demo||string.IsNullOrWhiteSpace(Driver.Text)||D("LapLastLapTime")<=0||!double.IsFinite(D("LapLastLapTime")))return;
-    var row=new LapRow(DateTime.UtcNow,Team.Text.Trim(),Driver.Text.Trim(),EventName.Text.Trim(),(int)D("LapCompleted"),D("LapLastLapTime"),Guid.NewGuid().ToString("N"));
+    var row=new LapRow(DateTime.UtcNow,Team.Text.Trim(),Driver.Text.Trim(),EventName.Text.Trim(),(int)D("LapCompleted"),D("LapLastLapTime"),Guid.NewGuid().ToString("N")){
+        Session=sim.Info.Session is "" or "0"?raceId:sim.Info.Session+"-"+D("SessionNum"),
+        Track=sim.Info.Track,Position=(int)D("PlayerCarClassPosition"),Fuel=D("FuelLevel"),
+        Full=throttle/Math.Max(1,samples),Braking=brake/Math.Max(1,samples),Splits=sectorClock.Times.ToArray()};
+    samples=0;throttle=brake=0;
+    recent.Add(row);known.Add(row.Id);if(recent.Count>500)recent.RemoveAt(0);
     var path=Path.Combine(PathLog,logName);
     _=Task.Run(()=>{try{History.Append(path,row);}catch(Exception ex){Dispatcher.InvokeAsync(()=>Say(ex.Message,false));}});
  }
@@ -117,7 +119,7 @@ public partial class PitWindow {
     if(r.Catch<100)text+=L(". Орієнтовно кіл до зближення ",". Estimated laps to catch ",". Примерно кругов до сближения ")+F(r.Catch);
     return text;
  }
- string Sectors()=>L("Третини кола ","Lap thirds ","Трети круга ")+string.Join(", ",race.Splits.Select(v=>v>0?F(v):"—"));
+ string Sectors()=>sectorClock.Times.Length>0?L("Сектори ","Sectors ","Секторы ")+string.Join(", ",sectorClock.Times.Select(x=>x>0?F(x,"0.00"):"—")):L("Третини кола ","Lap thirds ","Трети круга ")+string.Join(", ",race.Splits.Select(v=>v>0?F(v):"—"));
  void RaceTick(){
     if(D("IsOnTrack")!=1||D("IsReplayPlaying")!=0){race=new();return;}
     if(!race.Update(d))return;
@@ -130,7 +132,7 @@ public partial class PitWindow {
     if(asking||AI.IsChecked!=true){Say("Enable Ollama in Voice & AI or wait for a reply.",false);return;}
     int rev=revision;asking=true;Say("Ollama …",false);
     try{
-        string context=$"Demo={demo}. Position {V0.Text}, fuel liters {V1.Text}, laps left {ToGo()}, {Strategy.Text}, {Traffic.Text}, air / track Celsius {V3.Text}.";
+        string context=$"Historic driving: {DriverMemory()}. {Rejoin()}. {Sectors()}. {Rain()}. Demo={demo}. Position {V0.Text}, fuel liters {V1.Text}, laps left {ToGo()}, {Strategy.Text}, {Traffic.Text}, air / track Celsius {V3.Text}.";
         var result=await engineer.Ask(Model.Text.Trim(),question,context,OutputLang.Text,Personality.Text);
         if(rev==revision&&pending==null&&checking==null&&AI.IsChecked==true)Say(NamePrefix+result);
     }catch(Exception ex){Say("Ollama • "+ex.Message,false);}finally{asking=false;}

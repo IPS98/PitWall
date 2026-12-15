@@ -45,3 +45,58 @@ try{
  Check(History.Load(tmp.FullName).Single().Driver=="test");
 }finally{tmp.Delete(true);}
 Console.WriteLine($"Total {count} checks passed");
+var meta=Metadata.Parse("""
+WeekendInfo:
+ TrackDisplayName: Bathurst
+ SubSessionID: 123
+DriverInfo:
+ DriverCarFuelMaxLtr: 120.0
+ DriverCarMaxFuelPct: 0.75
+ Drivers:
+ - CarIdx: 5
+   UserName: Driver A
+ - CarIdx: 7
+   UserName: Driver B
+SplitTimeInfo:
+ Sectors:
+ - SectorNum: 0
+   SectorStartPct: 0.00000
+ - SectorNum: 1
+   SectorStartPct: 0.25500
+ - SectorNum: 2
+   SectorStartPct: 0.71000
+""");
+Check(meta.Track=="Bathurst");Check(meta.Session=="123");Check(meta.Tank==90);
+Check(meta.Drivers[7]=="Driver B");Check(meta.Boundaries.Length==3);
+var sc=new SectorClock();
+for(int i=0;i<220;i++)sc.Sample(meta.Boundaries,i%100/100.0,i,false);
+Check(Math.Abs(sc.Times[0]-25.5)<.001);
+Check(Math.Abs(sc.Times[1]-45.5)<.001);
+Check(Math.Abs(sc.Times[2]-29)<.001);
+Check(Math.Abs(sc.Times.Sum()-100)<.01);
+sc.Sample([],0,230,true);Check(sc.Times.Length==0);
+var rain=new WeatherLog();
+for(int i=0;i<240;i+=5)rain.Add(i,24+i/120d,i/1000d);
+Check(Math.Abs(rain.Change-1)<.001);Check(Math.Abs(rain.RainChange-.12)<.001);
+d["CarIdxClass2"]=1;d["CarIdxLapCompleted0"]=2;
+Check(StrategyMath.Rejoin(d,3,100)==2);
+Check(StrategyMath.Rejoin(d,10,100)==3);
+d["CarIdxOnPitRoad2"]=1;Check(StrategyMath.Rejoin(d,10,100)==2);
+Check(StrategyMath.Rotation("A,B",20,10,8,15,20).StartsWith("+1–2  A"));
+Check(StrategyMath.Rotation("A,B",20,10,0,4,20).StartsWith("+1–3  A"));
+Check(StrategyMath.Rotation("A,B",20,10,10,4,20).StartsWith("Pit now"));
+int FreePort(){using var sock=new System.Net.Sockets.UdpClient(0);return ((System.Net.IPEndPoint)sock.Client.LocalEndPoint).Port;}
+int pa=FreePort(),pb=FreePort();while(pb==pa)pb=FreePort();
+using var one=new Peer(pa,new(System.Net.IPAddress.Loopback,pb),"test-key-long-enough");
+using var two=new Peer(pb,new(System.Net.IPAddress.Loopback,pa),"test-key-long-enough");
+var msg=new TeamPacket("one","demo","test","Driver A",3,18.5,["A","B"],[],DateTime.UtcNow);
+one.Send(msg);
+TeamPacket result=null;
+Check(SpinWait.SpinUntil(()=> (result=two.Receive())!=null,2000));
+Check(result.Driver=="Driver A"&&result.Fuel==18.5);
+var corrupted=one.Pack(msg);corrupted[^1]^=1;Check(two.Open(corrupted)==null);
+Check(two.Open(one.Pack(msg with{Utc=DateTime.UtcNow.AddHours(-1)}))==null);
+Check(two.Open([])==null);
+using var wrong=new Peer(0,new(System.Net.IPAddress.Loopback,pa),"different-phrase-test");
+Check(wrong.Open(one.Pack(msg))==null);
+Console.WriteLine($"Verified {count} checks");
