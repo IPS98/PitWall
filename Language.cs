@@ -1,0 +1,150 @@
+using System.Windows;
+using System.Windows.Controls;
+public partial class PitWindow {
+ RadioButton[] Navs()=>[RadioNav,TeamNav,VoiceNav,HistoryNav,KeysNav];
+ static readonly Dictionary<string,string[]> Phrases="""
+Race radio|Радіозв’язок|Радиосвязь
+Race history|Історія заїздів|История заездов
+Voice & AI|Голос і ШІ|Голос и ИИ
+Endurance|Команда|Команда
+Controls|Керування|Управление
+Assistant|Асистент|Ассистент
+Connect to iRacing|Під’єднати iRacing|Подключить iRacing
+Back to demo|До деморежиму|В деморежим
+RACE ENGINEER|ГОНОЧНИЙ ІНЖЕНЕР|ГОНОЧНЫЙ ИНЖЕНЕР
+INTERFACE|МОВА ІНТЕРФЕЙСУ|ЯЗЫК ИНТЕРФЕЙСА
+DEMO|ДЕМО|ДЕМО
+LIVE|НА ТРАСІ|НА ТРАССЕ
+Waiting|Очікування|Ожидание
+Get Whisper|Завантажити Whisper|Скачать Whisper
+Downloading…|Завантаження…|Загрузка…
+Ready to talk|Готовий слухати|Готов слушать
+Assistant off|Асистент вимкнений|Ассистент выключен
+Text mode|Текстовий режим|Текстовый режим
+Hands free|Без кнопки|Без кнопки
+Hold to talk|Затисни й говори|Зажми и говори
+Talk|Говорити|Говорить
+Recognizing…|Розпізнаю…|Распознаю…
+● Listening|● Слухаю|● Слушаю
+No speech detected|Не чую голосу. Перевір мікрофон.|Не слышу голос. Проверь микрофон.
+OVERALL  /  CLASS|ПОЗИЦІЯ  /  КЛАС|ПОЗИЦИЯ  /  КЛАСС
+FUEL  •  L|ПАЛЬНЕ  •  Л|ТОПЛИВО  •  Л
+EST. LAPS  /  AVG L|КОЛА  /  Л НА КОЛО|КРУГИ  /  Л НА КРУГ
+AIR  /  TRACK  •  °C|ПОВІТРЯ / ТРАСА  °C|ВОЗДУХ / ТРАССА  °C
+Low fuel alert|Мало пального|Мало топлива
+DRIVER PROFILE|ПРОФІЛЬ ПІЛОТА|ПРОФИЛЬ ПИЛОТА
+MIC LANGUAGE|МОВА КОМАНД|ЯЗЫК КОМАНД
+REPLY LANGUAGE|МОВА ВІДПОВІДІ|ЯЗЫК ОТВЕТА
+LAPS LEFT  •  BLANK = AUTO|КІЛ ДО ФІНІШУ • АВТО|ДО ФИНИША • АВТО
+Save profile|Зберегти профіль|Сохранить профиль
+Voice reply|Озвучення|Озвучка
+YOU SAID|РОЗПІЗНАНА ФРАЗА|РАСПОЗНАННАЯ ФРАЗА
+ENGINEER|ВІДПОВІДЬ ІНЖЕНЕРА|ОТВЕТ ИНЖЕНЕРА
+Radio log|Журнал розмови|Журнал разговора
+Send|Надіслати|Отправить
+Position|Позиція|Позиция
+Weather|Погода|Погода
+Fuel|Пальне|Топливо
+Strategy|Стратегія|Стратегия
+No tires|Без заміни шин|Без замены шин
+No fuel|Без заправки|Без заправки
+Add 20 liters|Додати 20 л|Добавить 20 л
+Confirm|Підтвердити|Подтвердить
+Cancel|Скасувати|Отменить
+Rejoin|Після піт-стопу|После пит-стопа
+Ahead|Попереду|Впереди
+Behind|Позаду|Сзади
+Sectors|Сектори|Секторы
+Fuel saving|Економія|Экономия
+Next driver|Наступний пілот|Следующий пилот
+Best lap|Найкраще коло|Лучший круг
+Who am I|Моє ім’я|Моё имя
+Clear all|Скасувати всі роботи|Отменить все работы
+Save settings|Зберегти налаштування|Сохранить настройки
+Saved|Збережено|Сохранено
+Push to talk|Утримувати для розмови|Удерживать для разговора
+Keyboard & wheel|Клавіатура та кермо|Клавиатура и руль
+Choose a slot, then press a key or a wheel button. Esc cancels. Delete clears the slot.|Вибери поле й натисни клавішу або кнопку керма. Esc скасовує, Delete видаляє прив’язку.|Выбери поле и нажми клавишу или кнопку руля. Esc отменяет, Delete удаляет привязку.
+Scan controllers|Знайти пристрої|Найти устройства
+Reset bindings|Скинути прив’язки|Сбросить привязки
+No controller detected|Кермо не знайдено|Руль не найден
+Already in use|Вже призначено іншій дії|Уже назначено другому действию
+Keyboard|Клавіша|Клавиша
+Wheel button|Кнопка керма|Кнопка руля
+Controller|Пристрій|Устройство
+Press now…|Натисни…|Нажми…
+Timed out|Час вийшов|Время истекло
+Features|Функції|Функции
+Pit requests with confirmation|Зміни піт-стопу з підтвердженням|Изменения пит-стопа с подтверждением
+Pit requests disabled|Керування піт-стопом вимкнено|Управление пит-стопом отключено
+Save lap history|Записувати історію кіл|Записывать историю кругов
+Show strategy details|Деталі стратегії|Детали стратегии
+Show quick commands|Швидкі команди|Быстрые команды
+Radio settings|Голосове керування|Голосовое управление
+Reply language|Мова відповіді|Язык ответа
+Test voice|Перевірити голос|Проверить голос
+Microphone   /   Playback   /   Reply voice|Мікрофон   /   Навушники   /   Голос інженера|Микрофон   /   Наушники   /   Голос инженера
+Calibrate • stay quiet 3 s|Калібрувати • 3 с тиші|Калибровать • 3 с тишины
+Radio filter|Ефект рації|Эффект рации
+Address me by name|Звертатися до мене на ім’я|Обращаться ко мне по имени
+Announce closing rivals and driver changes|Сповіщати про зближення та зміну пілотів|Сообщать о сближении и смене пилотов
+Local AI  /  Ollama|Локальний ШІ  /  Ollama|Локальный ИИ  /  Ollama
+Allow local AI advice for questions (read only)|Поради ШІ без керування піт-стопом|Советы ИИ без управления пит-стопом
+Get Ollama|Встановити Ollama|Установить Ollama
+List installed|Список моделей|Список моделей
+Download / update model|Завантажити чи оновити|Скачать или обновить
+Stop download|Зупинити|Остановить
+Stint planner|План змін пілотів|План смен пилотов
+Team   /   Event or track   /   Maximum laps per stint|Команда   /   Подія чи траса   /   Ліміт кіл на зміну|Команда   /   Событие или трасса   /   Лимит кругов на смену
+Pit loss including service (seconds)   /   Tank capacity override (liters, blank = sim)|Втрата часу на піт-стопі, с   /   Бак, л (порожнє поле — з гри)|Потеря на пит-стопе, с   /   Бак, л (пустое поле — из игры)
+Follow driver changes by iRacing name (use matching roster names)|Визначати зміну пілота за іменем в iRacing|Определять смену пилота по имени в iRacing
+Rotation from now, current driver first (comma separated)|Черга через кому, поточний пілот перший|Очередь через запятую, текущий пилот первый
+Save & calculate|Зберегти й розрахувати|Сохранить и рассчитать
+Hand over to next driver|Передати наступному пілоту|Передать следующему пилоту
+Direct team link|Прямий зв’язок|Прямая связь
+Connect peer|Під’єднати напарника|Подключить напарника
+Use peer rotation|Застосувати чергу напарника|Применить очередь напарника
+Driver comparison|Порівняння пілотів|Сравнение пилотов
+Choose sync folder|Вибрати спільну папку|Выбрать общую папку
+Local only|Лише локально|Только локально
+Refresh|Оновити|Обновить
+Race archive|Архів заїздів|Архив заездов
+Refresh archive|Оновити архів|Обновить архив
+Export CSV|Експорт CSV|Экспорт CSV
+Saved laps by event, session and driver • selected history folder|Кола за подією, сесією та пілотом|Круги по событию, сессии и пилоту
+Live laps only. Choose a local sync folder shared by your team to exchange lap records. Team, event, driver, UTC time and lap data will be visible there.|У спільній папці будуть доступні команда, сесія, пілот, час і дані кіл.|В общей папке будут доступны команда, сессия, пилот, время и данные кругов.
+LAN or VPN • one peer on UDP 47851. Enter peer IPv4 and a shared secret (16+ characters). Shares driver, lap, fuel, roster and recent lap history for the same team and event.|LAN або VPN • UDP 47851. Введи IPv4 напарника та спільну фразу від 16 символів. Надсилаються пілот, коло, пальне, черга й історія кіл цієї команди та події.|LAN или VPN • UDP 47851. Введи IPv4 напарника и общую фразу от 16 символов. Передаются пилот, круг, топливо, очередь и история кругов этой команды и события.
+Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Only push-to-talk can request pit changes by voice.|Для постійного прослуховування використовуй навушники. Слово активації «Пітвол». Для зміни піт-стопу затисни кнопку розмови.|Для постоянного прослушивания используй наушники. Слово активации «Питвол». Для изменения пит-стопа зажми кнопку разговора.
+Unmatched questions go to your local model when enabled. AI cannot send pit commands. Use AI or ШІ to ask directly.|Почни зі «ШІ» для прямого запиту. Рішення щодо піт-стопів залишаються за тобою.|Начни с «ИИ» для прямого запроса. Решения о пит-стопах остаются за тобой.
+""".Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Trim().Split('|')).ToDictionary(x=>x[0]);
+ string T(string key)=>Phrases.TryGetValue(key,out var values)?values[UiLanguage.SelectedIndex switch{0=>1,2=>2,_=>0}]:key;
+ string U(string ua,string en,string ru)=>UiLanguage.SelectedIndex switch{0=>ua,2=>ru,_=>en};
+ readonly Dictionary<FrameworkElement,string> originals=new();
+ void Translate(DependencyObject node){
+    if(node is FrameworkElement el){
+        string s=el switch{TextBlock t=>t.Text,Expander exp=>exp.Header as string,ContentControl c=>c.Content as string,_=>null};
+        if(originals.TryGetValue(el,out var old))s=old;
+        if(s!=null&&Phrases.ContainsKey(s)){
+            originals[el]=s;
+            if(el is TextBlock t)t.Text=T(s);
+            else if(el is Expander exp)exp.Header=T(s);else if(el is ContentControl c){if(c is Button b&&b.Tag==null)b.Tag=s;c.Content=T(s);}
+        }
+    }
+    if(node is ComboBox or TextBox)return;
+    foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>().ToArray())Translate(child);
+ }
+ void Localize(){
+    Translate(this);
+    Heading.Text=Navs().First(x=>x.IsChecked==true).Content.ToString();
+    Mode.Content=T(demo?"Connect to iRacing":"Back to demo");
+    AiInstructions.Text=U("Лише для вільних запитань. Запусти Ollama, завантаж модель один раз і ввімкни поради. Для радіокоманд Ollama не потрібна.","Optional. Start Ollama, download one model once and enable advice. Radio commands work independently.","Только для свободных вопросов. Запусти Ollama, скачай модель один раз и включи советы. Для радиокоманд Ollama не нужна.");
+    RefreshSlots();ModelState();VoiceButton();
+ }
+ void UpdateGuide(){
+    if(!started)return;
+    Talk.IsEnabled=master&&Voice.Ready&&!installing;
+    MicState.Text=T(!master?"Assistant off":!Voice.Ready?"Text mode":Listening.SelectedIndex>0?"Hands free":"Ready to talk");
+    var sample=InputLang.SelectedIndex switch{1=>"How much fuel is left?",2=>"Сколько топлива осталось?",_=>"Скільки палива залишилось?"};
+    Hint.Text=!master?U("Мікрофон і голосові відповіді вимкнені.","Microphone and voice replies are off.","Микрофон и озвучка отключены."):!Voice.Ready?U("Завантаж Whisper один раз. Можна вже вводити текст.","Download Whisper once. You can already type below.","Скачай Whisper один раз. Уже можно вводить текст."):U("Скажи","Try","Скажи")+$" «{sample}»"+(demo?"   →   18.5 L":"");
+ }
+}

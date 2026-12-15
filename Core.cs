@@ -9,11 +9,11 @@ static class Radio {
     if(s is "без заміни гуми" or "неміняй гуму" or "безаміни гуми" or "не міняй шини" or "no tires" or "no tyres" or "don't change tires" or "do not change tires" or "без гуми" or "не міняй гуму" or "не змінюй гуму" or "не замінюй гуму" or "не меняй резину" or "без замены шин")return new(7);
     if(s is "no fuel" or "скасуй заправку" or "без дозаправки" or "отмени заправку")return new(11);
     if(s is "clear all" or "скасуй усе" or "скасуй все" or "отмени всё" or "отмени все")return new(0);
-    var m=Regex.Match(s,@"^(?:дозаправка|заправ|заправити|долий|додай|залий|заправь|добавь|залей|add|fuel|refuel) (?:мені |мне )?(.+)$");
+    var m=Regex.Match(s,@"^(?:дозаправка|заправ|заправити|долий|додай|залий|заправь|дозаправь|добавь|залей|add|fuel|refuel) (?:мені |мне )?(.+)$");
     if(!m.Success)return null;
     string number=Regex.Replace(m.Groups[1].Value,@"(?: |(?<=\d))(?:л|l|liters?|litres?|літр(?:и|ів)?|литр(?:а|ов)?)$","");
     int n=SpokenNumbers.Parse(number);
-    return n is >0 and <=150?new(2,n):null;
+    return n is >0 and <=999?new(2,n):null;
  }
  public static bool Verified(Order o,int flags,double amount)=> flags>=0 && (o.Mode switch{
     7=>(flags&15)==0,11=>(flags&16)==0,0=>(flags&127)==0,2=>(flags&16)!=0 && Math.Abs(amount-o.Liters)<.1,_=>false});

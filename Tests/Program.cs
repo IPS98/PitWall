@@ -3,13 +3,16 @@ using System.Reflection;
 int count=0;
 void Check(bool ok){if(!ok)throw new Exception("Failed test "+(count+1));count++;}
 foreach(string s in new[]{"Дозаправка 20 літрів.","Заправ двадцять літрів!","Add 20 liters","Заправь двадцать литров"})Check(Radio.Parse(s)==new Order(2,20));
-foreach(string s in new[]{"не заправ 20","заправ 2.5","add 20 or 30","add 0","fuel 151","не міняй гуму і заправ 10","do not add 20","заправ мінус 2"})Check(Radio.Parse(s)==null);
+foreach(string s in new[]{"не заправ 20","заправ 2.5","add 20 or 30","add 0","fuel 1000","не міняй гуму і заправ 10","do not add 20","заправ мінус 2"})Check(Radio.Parse(s)==null);
 Check(Radio.Parse("Не міняй гуму.")==new Order(7));
 Check(Radio.Verified(new(7),16,10));
 Check(!Radio.Verified(new(7),17,10));
 Check(!Radio.Verified(new(2,20),16,12));
 Check(Radio.Verified(new(2,20),16,20));
 Check(!Radio.Verified(new(2,20),0,20));
+Check(Radio.Parse("дозаправка сто п’ятдесят один літр")==new Order(2,151));
+Check(Radio.Parse("Заправь двести сорок литров")==new Order(2,240));
+Check(Radio.Parse("add nine hundred and ninety-nine liters")==new Order(2,999));
 var st=new Stint();st.Track(0,40,false);st.Track(1,39,false);st.Track(2,36.5,false);
 Check(st.Avg(5)==2.5);Check(st.Need(12,18.5)==14);
 st.Track(2,60,true);st.Track(3,58,false);Check(st.Burns.Count==1);

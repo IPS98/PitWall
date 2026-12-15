@@ -9,6 +9,30 @@ public partial class PitWindow {
     void Require(bool ok,string label){if(!ok)throw new Exception(label);LogStep("PASS "+label);}
     try{
         Speak.IsChecked=false;
+        Run("Скільки палива?");
+        Require(Reply.Text.Contains("18,5")||Reply.Text.Contains("18.5"),"Fuel demo in Ukrainian");
+        Run("Яка моя позиція?");
+        Require(Reply.Text.Contains("7")&&Reply.Text.Contains("4"),"Position demo");
+        await Dispatcher.InvokeAsync(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        UpdateLayout();
+        var preview=new System.Windows.Media.Imaging.RenderTargetBitmap((int)ActualWidth,(int)ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+        preview.Render(this);
+        var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(preview));
+        using(var png=File.Create("Preview.png"))encoder.Save(png);
+        UiLanguage.SelectedIndex=1;Require(Heading.Text=="Race radio","English navigation");
+        UiLanguage.SelectedIndex=2;Require(Heading.Text=="Радиосвязь","Russian navigation");
+        UiLanguage.SelectedIndex=0;Require(Heading.Text=="Радіозв’язок","Ukrainian navigation");
+        EnabledVoice.IsChecked=false;Require(!master&&!Talk.IsEnabled,"Voice switch");
+        EnabledVoice.IsChecked=true;
+        BeginBind(1,true);Assign(0,"demo/65");
+        Require(slots[1].Pad=="demo/65","Wheel binding");
+        BeginBind(2,true);Assign(0,"demo/65");Require(slots[2].Pad=="","Reject duplicate");
+        BeginBind(0,false);Assign(118,"");Require(K(0)=="F7","Keyboard remap");
+        Defaults(null,null);
+        Run("заправ двісті літрів");Require(pending==new Order(2,200),"Fuel above 150 in demo");Cancel(null,null);
+        AllowPit.IsChecked=false;Run("add 20 liters");Require(pending==null,"Disabled pit control");AllowPit.IsChecked=true;
+        
         Require(demo&&ToGo()==12&&Predicted==8,"Demo initial state");
         Run("Не міняй гуму");Require(pending?.Mode==7,"Ukrainian tire request");
         Cancel(null,null);Require(D("PitSvFlags")==31,"Cancel leaves pit state unchanged");

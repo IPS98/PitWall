@@ -14,10 +14,10 @@ public partial class PitWindow {
  Engineer engineer=new();
  int wheelId=-1;
  uint wheelButton;
- long bindEnd,mutedUntil,announceAfter;
+ long mutedUntil,announceAfter;
  bool ambient,asking;
  int revision;
- uint[] held=new uint[16];
+ 
  string NamePrefix=>UseName.IsChecked==true&&!string.IsNullOrWhiteSpace(Driver.Text)?Driver.Text.Trim()+", ":"";
  SpeechPack SelectedPack=>SpeechPack.All.FirstOrDefault(x=>x.Name==Voices.SelectedItem?.ToString());
  bool downloadingVoice;
@@ -58,7 +58,7 @@ public partial class PitWindow {
     }catch(Exception ex){Say(ex.Message,false);}
     Driver.SelectionChanged+=(_,_)=>{engineer=new();revision++;pending=null;};
     Listening.SelectionChanged+=(_,_)=>{if(ambient&&recording)voice.Stop();revision++;};
-    Garage();ReadArchive(null,null);WheelText();
+    Garage();SetupControls();ReadArchive(null,null);
     if(Driver.Text.Length>0)Say(NamePrefix+L("радіо готове","radio ready","радио готово"));
  }
  void Persist(){
@@ -70,9 +70,11 @@ public partial class PitWindow {
     }catch(Exception ex){Status.Text=ex.Message;Say(ex.Message,false);}
  }
  void Page(object sender,RoutedEventArgs e){
-    var index=int.Parse((string)((Button)sender).Tag);
-    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage};
-    for(int i=0;i<3;i++)pages[i].Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
+    EndBind("");
+    var index=Array.IndexOf(Navs(),sender);
+    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage,KeysPage};
+    for(int i=0;i<pages.Length;i++)pages[i].Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
+    Heading.Text=Navs()[index].Content.ToString();Scroll.ScrollToTop();
     if(index==3)ReadArchive(null,null);if(index==1)Reload(null,null);
  }
  void Apply(object sender,RoutedEventArgs e){
@@ -110,7 +112,7 @@ public partial class PitWindow {
     }catch(Exception ex){Results.Text=ex.Message;}
  }
  void SaveLap(){
-    if(demo||string.IsNullOrWhiteSpace(Driver.Text)||D("LapLastLapTime")<=0||!double.IsFinite(D("LapLastLapTime")))return;
+    if(RecordHistory.IsChecked!=true||demo||string.IsNullOrWhiteSpace(Driver.Text)||D("LapLastLapTime")<=0||!double.IsFinite(D("LapLastLapTime")))return;
     var row=new LapRow(DateTime.UtcNow,Team.Text.Trim(),Driver.Text.Trim(),EventName.Text.Trim(),(int)D("LapCompleted"),D("LapLastLapTime"),Guid.NewGuid().ToString("N")){
         Session=sim.Info.Session is "" or "0"?raceId:sim.Info.Session+"-"+D("SessionNum"),
         Track=sim.Info.Track,Position=(int)D("PlayerCarClassPosition"),Fuel=D("FuelLevel"),
@@ -145,22 +147,5 @@ public partial class PitWindow {
         var result=await engineer.Ask(Model.Text.Trim(),question,context,OutputLang.Text,Personality.Text);
         if(rev==revision&&pending==null&&checking==null&&AI.IsChecked==true)Say(NamePrefix+result);
     }catch(Exception ex){Say("Ollama • "+ex.Message,false);}finally{asking=false;}
- }
- void WheelText()=>WheelInfo.Text=wheelButton==0?"F8 only":$"Device {wheelId+1} • Button {System.Numerics.BitOperations.TrailingZeroCount(wheelButton)+1}";
- void Bind(object sender,RoutedEventArgs e){
-    for(int i=0;i<16;i++)held[i]=Wheel.Buttons(i);
-    bindEnd=Now+8000;WheelInfo.Text="Press a wheel button within 8 seconds";
- }
- void Unbind(object sender,RoutedEventArgs e){bindEnd=0;wheelId=-1;wheelButton=0;WheelText();}
- bool PollWheel(){
-    if(bindEnd>Now){
-        for(int i=0;i<16;i++){
-            uint b=Wheel.Buttons(i),hit=b&~held[i];held[i]=b;
-            if(hit!=0){wheelId=i;wheelButton=hit&(~hit+1);bindEnd=0;WheelText();break;}
-        }
-        return false;
-    }
-    if(bindEnd!=0){bindEnd=0;WheelText();}
-    return wheelButton!=0&&(Wheel.Buttons(wheelId)&wheelButton)!=0;
  }
 }
