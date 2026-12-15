@@ -1,0 +1,31 @@
+name: Standalone radar
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Standalone/**', 'Proximity.cs', 'RadarDisplay.cs', '.github/workflows/radar.yml']
+permissions:
+  contents: read
+jobs:
+  radar:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project Tests -c Release
+      - run: dotnet publish Standalone/PitWallRadar.csproj -c Release -o radar-dist
+      - name: Check the published HUD and its geometry
+        shell: pwsh
+        run: |
+          $app = Start-Process ./radar-dist/PitWallRadar.exe -ArgumentList "--check" -PassThru
+          if (!$app.WaitForExit(60000) -or $app.ExitCode -ne 0) { throw "Radar test failed" }
+          Get-FileHash ./radar-dist/PitWallRadar.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PitWallRadar-win-x64
+          path: radar-dist/PitWallRadar.exe

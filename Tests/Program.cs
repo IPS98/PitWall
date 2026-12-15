@@ -134,10 +134,11 @@ Check(Radio.Parse("Заправ двадцять, ні, тридцять літ�
 // Replay a four-lap run through a synthetic iRacing memory map, including a driver change.
 using(var replay=MemoryMappedFile.CreateNew(null,65536))
 using(var view=replay.CreateViewAccessor())
+using(var independent=new Telemetry())
 using(var reader=new Sim()){
     typeof(Sim).GetField("view",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(reader,view);
     var names="FuelLevel LapCompleted LapDistPct SessionTime PitSvFlags PitSvFuel IsOnTrack CarIdxClassPosition PlayerCarIdx CarLeftRight IsReplayPlaying OnPitRoad CarIdxLapDistPct CarIdxOnPitRoad".Split();
-    view.Write(4,1);view.Write(24,names.Length);view.Write(28,128);view.Write(32,1);view.Write(52,4096);
+    view.Write(4,1);view.Write(36,512);view.Write(24,names.Length);view.Write(28,128);view.Write(32,1);view.Write(52,4096);
     for(int i=0;i<names.Length;i++){
         int addr=128+i*144;
         view.Write(addr,new[]{4,2,4,5,3,4,1,2,2,2,1,1,4,1}[i]);view.Write(addr+4,i*8);view.Write(addr+8,i is 7 or 12 or 13?2:1);
@@ -161,15 +162,18 @@ using(var reader=new Sim()){
         view.Write(4196,(float)(((tick%500)/500.0+1+(tick%101-50)/40000.0)%1));
         view.Write(4168,3);var dynamicSide=reader.RadarSample();
         Check(dynamicSide.Right==1&&Math.Abs(dynamicSide.First-(tick%101-50)/10.0)<.001);
+        Check(independent.Sample(view,tick*20L)==dynamicSide);
         view.Write(4201,(byte)1);Check(double.IsNaN(reader.RadarSample().First));view.Write(4201,(byte)0);
         view.Write(4168,1);Check(!reader.RadarSample().Occupied);
+        Check(!independent.Sample(view,tick*20L).Occupied);
         view.Write(4168,6);Check(reader.RadarSample().Right==2);
-        view.Write(4184,(byte)1);Check(reader.RadarSample()==null);view.Write(4184,(byte)0);
-        view.Write(4176,(byte)1);Check(reader.RadarSample()==null);view.Write(4176,(byte)0);
+        view.Write(4184,(byte)1);Check(independent.Sample(view,tick*20L)==null);Check(reader.RadarSample()==null);view.Write(4184,(byte)0);
+        view.Write(4176,(byte)1);Check(independent.Sample(view,tick*20L)==null);Check(reader.RadarSample()==null);view.Write(4176,(byte)0);
         meter.Track((int)frame["LapCompleted"],frame["FuelLevel"],false);
         clock.Sample(reader.Info.Boundaries,frame["LapDistPct"],frame["SessionTime"],false);
         if(tick==1)Check(reader.Info.Drivers[0]=="Driver A");
         if(tick==2000){
+            Check(independent.Sample(view,tick*20L+251)==null);
             Check(reader.Info.Drivers[0]=="Driver B");Check(frame["CarIdxClassPosition1"]==2);
             Check(frame["IsOnTrack"]==1);Check(frame["SessionTime"]==400);
             Check(Radio.Verified(new(2,20),(int)frame["PitSvFlags"],frame["PitSvFuel"]));

@@ -10,7 +10,7 @@
   <ImplicitUsings>enable</ImplicitUsings><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
  </PropertyGroup>
  <ItemGroup>
-  <Compile Remove="Tests/**/*.cs"/>
+  <Compile Remove="Tests/**/*.cs;Standalone/**/*.cs"/>
   <Resource Include="PitWall.ico"/>
   <PackageReference Include="Whisper.net" Version="1.9.0"/>
   <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.0"/>

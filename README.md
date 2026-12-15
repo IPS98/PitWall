@@ -122,3 +122,9 @@ Planned refueling is a separate local command. â€œRefuel to finish plus one lapâ
 ### Moving radar
 
 Solid bars move up as an overlapping rival advances and down as they fall back. The side comes from CarLeftRight. The vertical offset is estimated from relative lap progress and track length, including start-line wrap. If the nearby car count is ambiguous, both sides are occupied or telemetry is missing, dashed indicators report side only. Lateral clearance is unknown. DEMO cycles through passing maneuvers. Exit edit mode to see movement.
+
+## PitWall Radar standalone
+
+Build with `dotnet publish Standalone/PitWallRadar.csproj -c Release` or use the Standalone radar workflow. Run PitWallRadar.exe on Windows x64 without the main assistant. This target reads only the SDK shared telemetry mapping. It does not include the assistant, voice models, pit command sender or network client. No third-party NuGet packages are required. Position, size, opacity and language are stored separately in %LOCALAPPDATA%/PitWallRadar/layout.json.
+
+Use borderless windowed mode, F12 or Move radar to drag, then double-click to lock. F12 polling is optional. Exit demo and editing for live data. A solid marker represents estimated track progress, with a nominal 4.2 m scale for both vehicles. Dashed bars show side only. The SDK spotter controls visibility. This is an estimate, not proof of clearance or anti-cheat certification.
