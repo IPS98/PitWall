@@ -1,0 +1,30 @@
+name: Local model integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ollama.yml
+      - Intent.cs
+permissions:
+  contents: read
+jobs:
+  local-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Start a local CPU-only Ollama instance
+        run: |
+          docker run -d --name pitwall-ai -p 127.0.0.1:11434:11434 ollama/ollama
+          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+          docker exec pitwall-ai ollama pull qwen3:4b > /tmp/model.log 2>&1 || { tail -c 400 /tmp/model.log; exit 1; }
+      - name: Check real predictions and validation in three languages
+        env:
+          PITWALL_MODEL_TEST: qwen3:4b
+        run: dotnet run --project Tests -c Release
