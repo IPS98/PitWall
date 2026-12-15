@@ -54,7 +54,8 @@ public partial class PitWindow:Window {
  }
  double sentTick;
  long deadline,start,next;
- bool manualQueued;
+ bool manualQueued,pttOpened;
+ long pttReply=-1;
 
  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
  public PitWindow(){
@@ -72,6 +73,9 @@ public partial class PitWindow:Window {
     };
     Driver.ItemsSource=profiles.Keys.ToList();
     if(profiles.Count>0)Driver.SelectedIndex=0;
+    Driver.LostKeyboardFocus+=(_,_)=>{
+        if(!Driver.IsKeyboardFocusWithin&&!Driver.IsDropDownOpen&&Driver.Text.Trim() is {Length:>0 and <=40} name&&Driver.SelectedItem as string!=name)SaveDriver(name);
+    };
     ModelState();Demo();InitOptions();
     Voice.Configure(CpuOnly.IsChecked==true);Loaded+=(_,_)=>WarmVoice();
     Status.Text=U("Демо • iRacing можна не запускати","Demo • iRacing can stay closed","Демо • iRacing можно не запускать");
@@ -93,11 +97,16 @@ public partial class PitWindow:Window {
     InstallBtn.IsEnabled=!Voice.Ready;UpdateGuide();
  }
  void Save(object sender,RoutedEventArgs e){
-    string n=Driver.Text.Trim();
-    if(n.Length is <1 or >40){Say("Enter a profile name (1–40 characters)",false);return;}
+    SaveDriver(Driver.Text.Trim());
+ }
+ bool SaveDriver(string n){
+    if(n.Length is <1 or >40){Say("Enter a profile name (1–40 characters)",false);return false;}
     profiles[n]=new(InputLang.SelectedIndex,OutputLang.SelectedIndex,Speak.IsChecked==true,Alerts.IsChecked==true);
     try{Directory.CreateDirectory(Voice.Folder);File.WriteAllText(settings,JsonSerializer.Serialize(profiles));
-    Driver.ItemsSource=profiles.Keys.ToList();Driver.SelectedItem=n;Persist();Say(T("Saved")+" • "+n,false);}catch(Exception ex){Say(ex.Message,false);}
+    if(!Driver.Items.Contains(n))Driver.ItemsSource=profiles.Keys.ToList();
+    Driver.SelectedItem=n;Driver.Text=n;Identity.Text=n;
+    if(!Persist())return false;
+    Say(T("Saved")+" • "+n,false);return true;}catch(Exception ex){Say(ex.Message,false);return false;}
  }
  async void Download(object sender,RoutedEventArgs e){
     installing=true;Recognition.IsEnabled=false;InstallBtn.IsEnabled=false;InstallBtn.Content=T("Downloading…");
@@ -115,6 +124,7 @@ public partial class PitWindow:Window {
         if(ambient&&recording){revision++;voice.Stop();}
         if((SelectedPack is {Ready:false}||OutputLang.SelectedIndex==0&&!Lada.Ready&&Voices.SelectedIndex<=2)&&!downloadingVoice)
             Status.Text=U("Голос і ШІ → завантаж вибраний голос. Спробую голос Windows.","Voice & AI → download the selected voice. Trying Windows.","Голос и ИИ → скачай выбранный голос. Пробую голос Windows.");
+        Playback.SkipIntro=pttReply==questionId;pttReply=-1;
         Playback.Device=Outputs.SelectedIndex-1;Playback.Filter=RadioEffect.IsChecked==true;
         mutedUntil=Now+45000;
         int seq=++speechId;
@@ -209,11 +219,44 @@ public partial class PitWindow:Window {
  }
  void Submit(object sender,RoutedEventArgs e){Run(Command.Text);Command.Clear();}
  void Key(object sender,KeyEventArgs e){if(e.Key==System.Windows.Input.Key.Enter)Submit(sender,e);}
- void Example(object sender,RoutedEventArgs e)=>Run(((Button)sender).Tag.ToString());
+ void Example(object sender,RoutedEventArgs e){
+    string tag=((Button)sender).Tag.ToString();
+    if(tag=="Who am I"&&Command.Text.Trim().Length>0){
+        var typed=Command.Text.Trim();
+        if(IsNameQuery(typed)){Command.Clear();Run(tag);return;}
+        var name=IntroducedName(typed)??typed;
+        if(!ValidName(name)||Radio.Parse(name)!=null||PitChange.Requested(name)||Radio.Savings(name)){
+            Say(L("Введи лише ім’я в профілі.","Enter just your name in the profile.","Введи только имя в профиле."),false);return;
+        }
+        if(!SaveDriver(name))return;
+        Command.Clear();Say(name);return;
+    }
+    Run(tag);
+ }
+ static bool IsNameQuery(string text)=>Radio.Clean(text) is "who am i" or "my name" or "what is my name" or "what's my name" or "моє ім'я" or "моє імя" or "як мене звати" or "хто я" or "как меня зовут" or "моё имя" or "мое имя";
+ static bool ValidName(string n)=>n.Length is >0 and <=40&&System.Text.RegularExpressions.Regex.IsMatch(n,@"^\p{L}[\p{L}\p{M}’'-]*(?: +\p{L}[\p{L}\p{M}’'-]*){0,2}$");
+ static string IntroducedName(string text){
+    var m=System.Text.RegularExpressions.Regex.Match(text.Trim().TrimEnd('.','!'),@"^(?:мене звати|меня зовут|називай мене|называй меня|my name is|call me|моє ім[’']?я|мо[её] имя)\s*[:,–—-]?\s+(.+)$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    return m.Success&&ValidName(m.Groups[1].Value)?m.Groups[1].Value:null;
+ }
+ bool NameRequest(string text,bool passive){
+    if(!passive&&IntroducedName(text) is string introduced){
+        if(SaveDriver(introduced))Say(L("Запам’ятав, ","Got it, ","Запомнил, ")+introduced+".");
+        return true;
+    }
+    if(!IsNameQuery(text))return false;
+    string n=Driver.Text.Trim();
+    if(n.Length==0){
+        Say(L("Введи ім’я в профілі або скажи, мене звати.","Enter your name or say my name is.","Введи имя или скажи, меня зовут."));
+        if(!passive&&RadioPage.IsVisible){ProfileSection.IsExpanded=true;Driver.BringIntoView();Driver.Focus();}
+    }else if(passive||SaveDriver(n))Say(n);
+    return true;
+ }
  void Run(string text,bool passive=false){
     if(checking!=null)return;
     if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
     questionId++;Heard.Text=text;Say("› "+text,false);
+    if(NameRequest(text,passive))return;
     if(!connected){Say(T("Waiting")+" • iRacing",false);return;}
     if(PitChange.Requested(text)){
         if(AllowPit.IsChecked==true&&(!passive||Listening.SelectedIndex==1||AmbientPit.IsChecked==true))UndoPit();
@@ -264,7 +307,6 @@ public partial class PitWindow:Window {
     if(s.StartsWith("ai ")||s.StartsWith("ші ")||s.StartsWith("ии ")){Ask(text);return;}
     if(Has("rejoin","після піт","после пит","pit exit","after pit"))Say(Rejoin());
     else if(Has("driving style","стиль водіння","стиль езды"))Say(DriverMemory());
-    else if(Has("who am i","як мене звати","хто я","как меня зовут"))Say(Driver.Text.Length>0?Driver.Text:L("Введи ім’я","Enter a name","Введи имя"));
     else if(Has("next driver","наступний пілот","следующий пилот"))Say(NextName());
     else if(Has("сектор","sector"))Say(Sectors());
     else if(Has("позаду","наздоганяє","сзади","догоняет","behind"))Say(NamePrefix+RivalInfo(race.Behind,false));
@@ -325,7 +367,8 @@ public partial class PitWindow:Window {
         MicState.Text=T("● Listening");
         var lang=new[]{"uk","en","ru","auto"}[InputLang.SelectedIndex];
         var captureTask=voice.Start(Devices.SelectedIndex-1,passive);
-        if(!passive)KeySound(true);
+        pttOpened=!passive&&PttSound.IsChecked==true;
+        if(pttOpened)KeySound(true);
         var bytes=await captureTask.WaitAsync(TimeSpan.FromSeconds(13));
         recording=false;
         if(rev!=revision||passive&&(Now<mutedUntil||pending!=null||checking!=null))return;
@@ -341,6 +384,7 @@ public partial class PitWindow:Window {
             if(!match.Success)return;
             s=match.Groups[1].Value;
         }
+        if(!passive&&PttSound.IsChecked==true)pttReply=questionId+1;
         Run(s,passive);
     }catch(Exception ex){Listening.SelectedIndex=0;Say(ex.GetBaseException().Message,false);}
     finally{voice.Release();ambient=busy=recording=false;ModelState();}

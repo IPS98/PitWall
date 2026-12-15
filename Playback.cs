@@ -2,14 +2,14 @@ using System.IO;
 using NAudio.Wave;
 using NAudio.Dsp;
 using NAudio.Wave.SampleProviders;
-class RadioFilter(ISampleProvider source):ISampleProvider {
+class RadioFilter(ISampleProvider source,bool opening=true):ISampleProvider {
  readonly BiQuadFilter high=BiQuadFilter.HighPassFilter(source.WaveFormat.SampleRate,390,.75f);
  readonly BiQuadFilter low=BiQuadFilter.LowPassFilter(source.WaveFormat.SampleRate,2950,.76f);
  readonly BiQuadFilter presence=BiQuadFilter.PeakingEQ(source.WaveFormat.SampleRate,1750,1.1f,4f);
  readonly Random noise=new(917);
  // A short key-up and a longer squelch release. Timings are in mono samples.
  public const int ReleaseMs=240;
- int intro=source.WaveFormat.SampleRate/40,tail=source.WaveFormat.SampleRate*ReleaseMs/1000;
+ int intro=opening?source.WaveFormat.SampleRate/40:0,tail=source.WaveFormat.SampleRate*ReleaseMs/1000;
  float envelope;
  bool ended;
  public WaveFormat WaveFormat=>source.WaveFormat;
@@ -45,33 +45,36 @@ static class Playback {
  // Short, local-only cues. Never enqueue these in the microphone or speech stream.
  public static byte[] CuePcm(bool open){
     const int hz=24000;
-    // Use the engineer's actual filter with an empty speech stream.
+    // A single continuous squelch, with no splice or second attack.
     using var silence=new RawSourceWaveStream(new MemoryStream(),new WaveFormat(hz,16,1));
-    var radio=new RadioFilter(silence.ToSampleProvider());
-    int intro=hz/40,release=hz*RadioFilter.ReleaseMs/1000;
-    var burst=new float[intro+release];
+    var radio=new RadioFilter(silence.ToSampleProvider(),false);
+    var burst=new float[hz*RadioFilter.ReleaseMs/1000];
     radio.Read(burst,0,burst.Length);
-    int count=open?intro:release;
+    int count=open?hz*180/1000:burst.Length;
     var bytes=new byte[count*2];
     for(int i=0;i<count;i++){
-        float x=burst[(open?0:intro)+i];
-        if(open&&count-i<=72)x*=(count-1-i)/72f;
+        float x=burst[i]*Math.Min(1,i/72f);
+        if(open)x*=Math.Min(1,(count-1-i)/1440f);
         BitConverter.TryWriteBytes(bytes.AsSpan(i*2,2),(short)(Math.Clamp(x,-1,1)*32767));
     }
     return bytes;
  }
  static readonly byte[] keyDown=CuePcm(true),keyUp=CuePcm(false);
+ static WaveOutEvent cueOutput;
  public static async Task Cue(bool open,int device){
+    cueOutput?.Stop();
     using var clip=new RawSourceWaveStream(new MemoryStream(open?keyDown:keyUp,false),new WaveFormat(24000,16,1));
-    using var output=new WaveOutEvent{DeviceNumber=device,DesiredLatency=45};
+    using var output=new WaveOutEvent{DeviceNumber=device,DesiredLatency=90};
     var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     output.PlaybackStopped+=(_,e)=>done.TrySetResult();
-    output.Init(clip);output.Play();await done.Task.WaitAsync(TimeSpan.FromSeconds(2));
+    cueOutput=output;
+    try{output.Init(clip);output.Play();await done.Task.WaitAsync(TimeSpan.FromSeconds(2));}
+    finally{if(cueOutput==output)cueOutput=null;}
  }
 
  public static float Rate=1.25f;
  public static int Device=-1;
- public static bool Filter;
+ public static bool Filter,SkipIntro;
  static WaveOutEvent current;
  static int generation;
  public static int Interrupt(){
@@ -85,7 +88,7 @@ static class Playback {
     var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     output.PlaybackStopped+=(_,e)=>{if(e.Exception!=null)done.TrySetException(e.Exception);else done.TrySetResult();};
     ISampleProvider samples=file;
-    if(Filter)samples=new RadioFilter(samples);
+    if(Filter)samples=new RadioFilter(samples,!SkipIntro);
     output.Init(samples);
     current=output;
     try{output.Play();await done.Task.WaitAsync(TimeSpan.FromSeconds(90));}

@@ -101,6 +101,17 @@ public partial class PitWindow {
         Driver.Text="Driver A";Speak.IsChecked=false;Save(null,null);
         Require(File.Exists(settings)&&File.Exists(config),"Profile persistence");
         Run("Яка позиція?");Require(Log.Text.Contains("Driver A, Позиція 7"),"Driver greeting");
+        Command.Text="Ваня";Example(NameButton,null);
+        Require(Driver.Text=="Ваня"&&Reply.Text=="Ваня"&&Command.Text=="","Name button saves typed name");
+        Run("Мене звати Олег.");Require(Driver.Text=="Олег","Spoken introduction");
+        Run("Мене звати Андрій",true);Require(Driver.Text=="Олег","Ambient cannot overwrite profile");
+        Driver.Text="Ваня";Example(NameButton,null);
+        Require(Reply.Text=="Ваня","Profile name button");
+        var reopened=new PitWindow();
+        reopened.Run("Як мене звати?");
+        Require(reopened.Driver.Text=="Ваня"&&reopened.Reply.Text=="Ваня","Active name survives reopening");
+        reopened.Close();
+        Driver.Text="Driver A";Save(null,null);
         Run("Яка погода?");Require(Log.Text.Contains("24")&&Log.Text.Contains("36"),"Weather");
         Run("Скільки кіл до фінішу?");Require(Reply.Text.Contains("12"),"Race laps separate");
         Run("На скільки кіл вистачить палива?");Require(Reply.Text.Contains("7,4")||Reply.Text.Contains("7.4"),"Fuel endurance separate");
@@ -111,11 +122,19 @@ public partial class PitWindow {
         Require(PttSound.IsChecked==true,"PTT sounds default");
         foreach(var open in new[]{true,false}){
             var cue=Playback.CuePcm(open);
-            Require(cue.Length==(open?25:240)*48&&cue.Any(v=>v!=0)&&BitConverter.ToInt16(cue,cue.Length-2)==0,"PTT PCM "+(open?"press":"release"));
+            for(int i=0;i<cue.Length-48*60;i+=48*10){
+                double rms=Math.Sqrt(Enumerable.Range(0,240).Average(j=>Math.Pow(BitConverter.ToInt16(cue,i+j*2)/32768.0,2)));
+                Require(rms>.003,"Continuous PTT "+open+" "+i);
+            }
+            Require(cue.Length==(open?180:240)*48&&cue.Any(v=>v!=0)&&BitConverter.ToInt16(cue,cue.Length-2)==0,"PTT PCM "+(open?"press":"release"));
         }
         foreach(int hz in new[]{16000,22050,44100,48000}){
             var silence=new RawSourceWaveStream(new MemoryStream(new byte[hz*2]),new WaveFormat(hz,16,1));
             using(silence){
+                var withoutIntro=new RadioFilter(silence.ToSampleProvider(),false);
+                var first=new float[hz/20];withoutIntro.Read(first,0,first.Length);
+                Require(first.Max(x=>Math.Abs(x))<.01,"No second opening after PTT "+hz);
+                silence.Position=0;
                 var radio=new RadioFilter(silence.ToSampleProvider());
                 var block=new float[317];var samples=new List<float>();int read;
                 while((read=radio.Read(block,0,block.Length))>0)samples.AddRange(block.Take(read));
