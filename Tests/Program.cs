@@ -269,6 +269,26 @@ foreach(var noun in new[]{"шину","резину","покрышку","покр
 foreach(string part in new[]{"замени правую шину","заміни передню шину","замени переднюю правую или левую шину","не меняй переднюю правую шину","замени левое колесо","change front tire"})Check(PitPlan.Parse(part)==null);
 Check(PitPlan.Parse("Чини на заміну тільки передні.")?.Plan==new PitPlan(3));
 foreach(var unclear in new[]{"чини передні","чини на заміну","чини на заміну тільки передні?","чини на заміну не передні","чини на заміну передні або задні","не чини на заміну тільки передні","чини на заміну тільки передні і заправ 30 літрів"})Check(PitPlan.Parse(unclear)==null);
+foreach(var (utterance,selection) in new[]{("Замена передней и правой шины.",2),("Замена передней правой шины.",2),("Замена всех шин.",15),("Заміна всіх шин",15),("Заміна передньої правої шини",2),("Замена левой задней шины",4),("Замена заднего правого колеса",8),("Замена передних колёс",3),("Замена всех четырёх колёс",15),("Замена обоих задних колес",12),("Заміна обох лівих шин",5)})
+    Check(PitPlan.Parse(utterance)?.Plan==new PitPlan(selection));
+foreach(string unclear in new[]{"Замена передней шины","Замена передних и правых шин","Отмена замены всех шин","Замена всех шин?","Без замены передней правой шины","Замена левой или правой шины"})Check(PitPlan.Parse(unclear)==null);
+const string complex="Коли заїду в бокси, заміни тільки передні шини";
+Check(Intent.Decode("""{"kind":"front_pair","liters":0}""")?.Validate(complex)?.Plan==new PitPlan(3));
+Check(new Intent("rear_pair",0).Validate(complex)==null);
+Check(new Intent("front_right",0).Validate("Я хочу, чтобы ты заменил переднюю правую шину")?.Plan==new PitPlan(2));
+Check(new Intent("refuel",20).Validate("When I pit, add twenty liters for me")==new Order(2,20));
+Check(new Intent("refuel",30).Validate("Коли заїду в бокси, залий двадцять літрів")==null);
+foreach(string unsafeText in new[]{"додай 20 або 30 літрів","when I pit add 20 liters?","if wet add 20 liters","не заправ 20 літрів","я вже залив 20 літрів","я заменил переднюю правую шину","I want you to add 20 liters and replace front tires","when i pit add 20","коли заїду в бокси, нічого не міняй","скасуй усе"})
+    Check(Intent.Evidence(unsafeText)==null);
+foreach(string badResponse in new[]{"","null","[]","{}","not JSON","{\"kind\":\"unknown\"}","{\"kind\":\"clear_all\",\"liters\":0}","{\"kind\":\"refuel\",\"liters\":-1}","{\"kind\":\"front_pair\",\"liters\":2}","{\"kind\":\"position\",\"liters\":0,\"exec\":true}"})Check(Intent.Decode(badResponse)==null);
+if(Environment.GetEnvironmentVariable("PITWALL_MODEL_TEST") is string modelTag){
+    using var modelClient=new HttpClient{Timeout=TimeSpan.FromSeconds(120)};
+    foreach(var (words,kind) in new[]{(complex,"front_pair"),("Я хочу, чтобы ты заменил переднюю правую шину","front_right"),("When I pit, add twenty liters for me","refuel")}){
+        var prediction=Intent.Classify(modelClient,modelTag,words,CancellationToken.None).GetAwaiter().GetResult();
+        Console.WriteLine($"Ollama {words} => {prediction}");
+        Check(prediction?.Kind==kind&&prediction.Validate(words)!=null);
+    }
+}
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.15 RC3 · Windows x64 · C# / WPF · .NET 10**
+**0.16 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -45,7 +45,7 @@ Whisper transcribes microphone input. Keep the existing model under %LOCALAPPDAT
 
 Separate pit actions with commas or “and”. Include liters in refuel requests. The pit grammar accepts whole numbers 1–999 in digits or words. Speech recognition can mishear numbers or negations. Check the service screen after each change.
 
-- **Controls** maps 20 functions to separate keyboard and DirectInput wheel slots (up to 128 buttons per supported device). Choose a slot, press the desired key or button within 12 seconds, or use Delete to unbind. Prior WinMM bindings require remapping. F8, F9 and F10 are defaults. Choose a microphone under **Voice & AI**. Recording is limited to nine seconds.
+- **Controls** maps 21 functions to separate keyboard and DirectInput wheel slots (up to 128 buttons per supported device). Choose a slot, press the desired key or button within 12 seconds, or use Delete to unbind. Prior WinMM bindings require remapping. F8, F9 and F10 are defaults. Choose a microphone under **Voice & AI**. Recording is limited to nine seconds.
 - Wake phrase mode accepts pit requests after “PitWall”. Continuous listening requires separate permission for pit requests. Use headphones. Restart returns to push-to-talk.
 - Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For English (Ryan, Lessac) or Russian (Ruslan, Irina, Dmitri, Denis) choose **Get voice** to download the selected [offline voice](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (compact ~21 MB, Russian FP32 ~67 MB, English High ~116 MB). For Ukrainian select **Get voices** to download one [Piper model with Lada, Mykyta and Tetiana](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium) (~77 MB). The app verifies SHA-256 and performs inference in process via ONNX Runtime. Select playback, voice and optional radio filter. Click **Test voice**. Use a Ukrainian spelling for spoken names. Old 0.5 external Piper installs are ignored.
 - Calibrate in push-to-talk mode with usual background noise and three seconds of silence. The calibrated threshold controls speech detection in continuous modes. Click Save settings. The microphone is only active during push-to-talk, calibration or explicitly enabled listening.
@@ -111,3 +111,9 @@ Use push to talk for “My name is Alex”. “Can you hear me?” works without
 ## Natural language
 
 Service requests combine an action, wheel location and optional qualifiers in different orders. “Swap only the front tires” and “Front tires only please replace” share a target when the wording is unambiguous. Unknown service words, alternatives and questions cannot authorize a change. Supported race topics include consumption, tire wear, position, lap times and distance to finish.
+
+## 0.16 · Local intent recognition
+
+Fast commands, including Russian noun phrases like “Замена всех шин”, stay offline. Install Ollama and a local model such as qwen3:4b for optional semantic routing. Under Voice & AI → Local AI, enable complex pit requests separately from read-only advice. Save settings. Use Test interpretation to warm up the model without dispatching a command. Try “When I pit, add twenty liters for me” in DEMO.
+
+Only typed or push-to-talk requests with a single verified tire selection or explicit fuel quantity can use this path. The model receives one transcript. Its structured answer must match independent local evidence, current settings and an unchanged pit menu within eight seconds. Existing confirmation and undo rules still apply. Read-only topics use live telemetry. Run the optional integration suite with PITWALL_MODEL_TEST=qwen3:4b and a running local Ollama instance.

@@ -81,7 +81,7 @@ public partial class PitWindow:Window {
     Status.Text=U("Демо • iRacing можна не запускати","Demo • iRacing can stay closed","Демо • iRacing можно не запускать");
     var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(45)};
     timer.Tick+=(_,_)=>Tick();timer.Start();
-    Closed+=(_,_)=>{radar?.Close();timer.Stop();voice.Stop();sim.Dispose();};
+    Closed+=(_,_)=>{StopIntent();radar?.Close();timer.Stop();voice.Stop();sim.Dispose();};
  }
  string lastTiming="";
  async void WarmVoice(){
@@ -161,7 +161,7 @@ public partial class PitWindow:Window {
     Reset();sim.Dispose();if(demo)Demo();else Refresh();
  }
  void Reset(){
-    ClearServices();ClearChanges();epoch++;revision++;raceId=Guid.NewGuid().ToString("N");activeDriver="";weather=new();sectorClock=new();samples=0;brake=throttle=0;oldRain=double.NaN;engineer=new();race=new();connected=false;d.Clear();pending=checking=null;warning=false;stint=new();Laps.Clear();Render();
+    StopIntent();ClearServices();ClearChanges();epoch++;revision++;raceId=Guid.NewGuid().ToString("N");activeDriver="";weather=new();sectorClock=new();samples=0;brake=throttle=0;oldRain=double.NaN;engineer=new();race=new();connected=false;d.Clear();pending=checking=null;warning=false;stint=new();Laps.Clear();Render();
  }
  void Refresh(){
     if(demo){Render();return;}
@@ -275,7 +275,7 @@ public partial class PitWindow:Window {
     if(checking!=null)return;
     if(!microphone&&busy)revision++;
     if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
-    questionId++;Heard.Text=text;Say("› "+text,false);
+    StopIntent();questionId++;Heard.Text=text;Say("› "+text,false);
     if(NameRequest(text,passive,microphone))return;
     if(!connected){Say(T("Waiting")+" • iRacing",false);return;}
     if(PitChange.Requested(text)){
@@ -284,16 +284,10 @@ public partial class PitWindow:Window {
     }
     pending=null;
     if(PitPlan.Parse(text) is Order o){
-        if(AllowPit.IsChecked!=true){Reply.Text=T("Pit requests disabled");Say(Reply.Text,false);return;}
-        if(passive&&Listening.SelectedIndex!=1&&AmbientPit.IsChecked!=true){
-            Say(L("Для піт-команди затисни кнопку.","Hold to talk for pit service.","Для пит-команды зажми кнопку."));return;
-        }
-        if(microphone&&o.Mode==2&&!Radio.HasLitres(text)){
-            Say(L("Повтори кількість зі словом літрів.","Repeat the amount with the word liters.","Повтори количество со словом литров."));return;
-        }
-        if(Direct.IsChecked==true){ExecuteOrder(o);return;}
-        pending=o;deadline=Now+12000;
-        Say((demo?L("Демо. ","Demo. ","Демо. "):"")+Describe(o)+L(". Підтвердь",". Confirm",". Подтверди"));return;
+        SubmitOrder(o,passive,microphone,text);return;
+    }
+    if(master&&!passive&&SmartPit.IsChecked==true&&AllowPit.IsChecked==true&&Intent.Evidence(text)!=null){
+        _=Interpret(text,true,microphone);return;
     }
     var s=Radio.Clean(text);
     bool Has(params string[] words)=>words.Any(w=>s.Contains(w));
@@ -348,7 +342,7 @@ public partial class PitWindow:Window {
     else if(Has("strategy","стратег","фініш","финиш","finish"))Say(Plan());
     else if(Has("скільки полива залишилось","скільки лишилось","сколько горючего","на сколько кругов","пальн","палив","палива","топлива","скільки бензину","бензин","топлив","скільки кіл","сколько круг","fuel left","how much fuel","how much gas","how many laps")||s=="fuel")Say(Fuel());
     else if(Has("додай","заправ","долий","літр","литр","гума","гуму","резину","add ","liter","litre","tyres","tires"))Say(L("Змін немає. Уточни одну команду.","No changes. Repeat one command.","Без изменений. Уточни одну команду."));
-    else if(AI.IsChecked==true)Ask(text);
+    else if(AI.IsChecked==true&&master)_=Interpret(text,false,microphone);
     else Say(L("Не зрозумів. Змін немає.","Unrecognized. No changes.","Не понял. Без изменений."));
  }
  void Cancel(object sender,RoutedEventArgs e){if(pending!=null){pending=null;Say(L("Скасовано","Cancelled","Отменено"));}}
@@ -398,7 +392,7 @@ public partial class PitWindow:Window {
  }
  async void Listen(bool passive=false){
     if(!master)return;
-    if(!passive)Playback.Interrupt();
+    if(!passive){StopIntent();Playback.Interrupt();}
     ambient=passive;int rev=revision,listen=Listening.SelectedIndex;
     long initialQuestion=questionId;var awaiting=pending;busy=recording=true;start=Now;int generation=epoch;
     try{
@@ -423,7 +417,7 @@ public partial class PitWindow:Window {
             s=match.Groups[1].Value;
         }
         if(!passive&&PttSound.IsChecked==true)pttReply=questionId+1;
-        if(watch.ElapsedMilliseconds>12000&&(PitPlan.Parse(s)!=null||PitChange.Requested(s))){
+        if(watch.ElapsedMilliseconds>12000&&(PitPlan.Parse(s)!=null||Intent.Evidence(s)!=null||PitChange.Requested(s))){
             Heard.Text=s;Say(L("Команда застаріла. Повтори.","Command expired. Please repeat.","Команда устарела. Повтори."));return;
         }
         Run(s,passive,true);

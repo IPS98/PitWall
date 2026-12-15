@@ -59,6 +59,37 @@ public partial class PitWindow {
         BeginBind(0,false);Assign(118,"");Require(K(0)=="F7","Keyboard remap");
         Defaults(null,null);
         Require(Direct.IsChecked==true,"Direct default");
+        var actualClassifier=classify;
+        const string complexRequest="Коли заїду в бокси, заміни тільки передні шини";
+        SmartPit.IsChecked=true;
+        int interpretations=0;
+        classify=(_,_,_)=>{interpretations++;return Task.FromResult(new Intent("front_pair",0));};
+        OutputLang.SelectedIndex=2;
+        foreach(string phrase in new[]{"Замена передней и правой шины.","Замена передней правой шины."}){
+            Run(phrase,false,true);Require(D("PitSvFlags")==18&&D("PitSvFuel")==12,"Screenshot corner "+phrase);
+            Run("Замена всех шин.",false,true);Require(D("PitSvFlags")==31&&D("PitSvFuel")==12,"Screenshot all tires");
+        }
+        Require(interpretations==0,"Screenshot phrases work offline");
+        OutputLang.SelectedIndex=0;
+        Run(complexRequest,false,true);
+        Require(interpretations==1&&D("PitSvFlags")==19,"Validated intent applies only front");
+        Run("undo");Require(D("PitSvFlags")==31,"Intent undo");
+        classify=(_,_,_)=>Task.FromResult(new Intent("rear_pair",0));
+        Run(complexRequest,false,true);Require(D("PitSvFlags")==31,"Mismatched AI selection rejected");
+        var delayed=new TaskCompletionSource<Intent>();
+        classify=(_,_,_)=>delayed.Task;
+        var waiting=Interpret(complexRequest,true,true);
+        Run("Яка позиція?");delayed.SetResult(new Intent("front_pair",0));await waiting;
+        Require(D("PitSvFlags")==31&&Reply.Text.Contains("7"),"Superseded inference discarded");
+        var manual=new TaskCompletionSource<Intent>();
+        classify=(_,_,_)=>manual.Task;
+        var resolving=Interpret(complexRequest,true,true);d["PitSvFuel"]=33;manual.SetResult(new Intent("front_pair",0));await resolving;
+        Require(D("PitSvFlags")==31&&D("PitSvFuel")==33,"Manual change during AI protected");
+        Demo();classify=(_,_,_)=>Task.FromException<Intent>(new IOException());
+        Run(complexRequest,false,true);Require(D("PitSvFlags")==31&&Reply.Text.Contains("Ollama"),"Offline model does not dispatch");
+        AI.IsChecked=true;classify=(_,_,_)=>Task.FromResult(new Intent("position",0));
+        Run("Де я у пелотоні?");Require(Reply.Text.Contains("7")&&Heard.Text=="Де я у пелотоні?","Intent uses telemetry");
+        AI.IsChecked=false;SmartPit.IsChecked=false;classify=actualClassifier;
         Run("Заправ 23.",false,true);Require(D("PitSvFuel")==12&&pending==null&&Reply.Text.Contains("Повтори"),"Unitless speech blocked");
         OutputLang.SelectedIndex=2;busy=true;Run("Заправь 20 литров");busy=false;
         Require(pending==null&&D("PitSvFuel")==20&&Reply.Text=="Хорошо, заправлю 20 литров.","Direct Russian refuel");

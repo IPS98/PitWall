@@ -204,10 +204,14 @@
 </StackPanel></Expander></Border>
 <Border Style="{StaticResource card}"><Expander Header="Local AI  /  Ollama" Foreground="#DCEAF6" IsExpanded="False"><StackPanel Margin="0,10,0,0">
 <TextBlock Name="AiInstructions" Margin="0,6" Foreground="#B4C7DC" TextWrapping="Wrap"/><CheckBox x:Name="AI" Foreground="White" Content="Allow local AI advice for questions (read only)" Margin="0,10"/>
+<CheckBox x:Name="SmartPit" Content="Interpret complex pit requests with Ollama" Margin="0,4,0,10"/>
 <TextBox x:Name="Model" Text="qwen3:4b" MaxLength="80"/>
 <WrapPanel><Button Click="OllamaSite">Get Ollama</Button><Button Click="Models">List installed</Button><Button Click="Pull">Download / update model</Button><Button Click="CancelDownload">Stop download</Button></WrapPanel>
 <TextBlock x:Name="ModelInfo" TextWrapping="Wrap" Foreground="#59E4C0"/>
-<TextBlock Margin="0,8" TextWrapping="Wrap" Foreground="#9BABBF">Unmatched questions go to your local model when enabled. AI cannot send pit commands. Use AI or ШІ to ask directly.</TextBlock>
+<TextBlock Margin="0,8" TextWrapping="Wrap" Foreground="#9BABBF">Use push to talk for AI pit requests. Only one tire selection or one fuel amount in liters. Test below without changing the pit menu.</TextBlock>
+<TextBox Name="IntentPhrase" MaxLength="300" Margin="0,6" Text="Коли заїду в бокси, заміни тільки передні шини"/>
+<WrapPanel><Button Name="IntentTest" Content="Test interpretation" Click="TestIntent"/></WrapPanel>
+<TextBlock Name="IntentResult" TextWrapping="Wrap" Foreground="#68E5CD" Margin="0,6"></TextBlock>
 </StackPanel></Expander></Border>
 </StackPanel>
 <StackPanel x:Name="KeysPage" Visibility="Collapsed">

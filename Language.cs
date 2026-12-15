@@ -183,7 +183,9 @@ Saved laps by event, session and driver • selected history folder|Кола з�
 Live laps only. Choose a local sync folder shared by your team to exchange lap records. Team, event, driver, UTC time and lap data will be visible there.|У спільній папці будуть доступні команда, сесія, пілот, час і дані кіл.|В общей папке будут доступны команда, сессия, пилот, время и данные кругов.
 LAN or VPN • one peer on UDP 47851. Enter peer IPv4 and a shared secret (16+ characters). Shares driver, lap, fuel, roster and recent lap history for the same team and event.|LAN або VPN • UDP 47851. Введи IPv4 напарника та спільну фразу від 16 символів. Надсилаються пілот, коло, пальне, черга й історія кіл цієї команди та події.|LAN или VPN • UDP 47851. Введи IPv4 напарника и общую фразу от 16 символов. Передаются пилот, круг, топливо, очередь и история кругов этой команды и события.
 Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Push-to-talk and wake phrases support pit requests.|Для постійного прослуховування використовуй навушники. Слово активації «Пітвол». Для піт-команд використовуй кнопку або слово активації.|Для постоянного прослушивания используй наушники. Слово активации «Питвол». Для пит-команд используй кнопку или слово активации.
-Unmatched questions go to your local model when enabled. AI cannot send pit commands. Use AI or ШІ to ask directly.|Почни зі «ШІ» для прямого запиту. Рішення щодо піт-стопів залишаються за тобою.|Начни с «ИИ» для прямого запроса. Решения о пит-стопах остаются за тобой.
+Interpret complex pit requests with Ollama|Розуміння складних піт-команд через Ollama|Разбор сложных пит-команд через Ollama
+Test interpretation|Перевірити розуміння|Проверить понимание
+Use push to talk for AI pit requests. Only one tire selection or one fuel amount in liters. Test below without changing the pit menu.|Для голосових піт-команд через ШІ затисни кнопку розмови. Одна команда на шини або заправку в літрах. Тест нижче не змінює піт-меню.|Для голосовых пит-команд через ИИ зажми кнопку разговора. Одна команда на шины или заправку в литрах. Тест ниже не меняет пит-меню.
 Voice model|Модель розпізнавання|Модель распознавания
 """.Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Trim().Split('|')).ToDictionary(x=>x[0]);
  string T(string key)=>Phrases.TryGetValue(key,out var values)?values[UiLanguage.SelectedIndex switch{0=>1,2=>2,_=>0}]:key;
@@ -210,7 +212,7 @@ Voice model|Модель розпізнавання|Модель распозн�
     Translate(this);
     Heading.Text=Navs().First(x=>x.IsChecked==true).Content.ToString();
     Mode.Content=T(demo?"Connect to iRacing":"Back to demo");
-    AiInstructions.Text=U("Лише для вільних запитань. Запусти Ollama, завантаж модель один раз і ввімкни поради. Для радіокоманд Ollama не потрібна.","Optional. Start Ollama, download one model once and enable advice. Radio commands work independently.","Только для свободных вопросов. Запусти Ollama, скачай модель один раз и включи советы. Для радиокоманд Ollama не нужна.");
+    AiInstructions.Text=U("Запусти Ollama й завантаж модель один раз. Звичайні команди працюють без ШІ.","Optional. Start Ollama, download one model once and enable advice. Radio commands work independently.","Запусти Ollama и скачай модель один раз. Обычные команды работают без ИИ.");
     RefreshSlots();ModelState();VoiceButton();
     refreshAt=0;Render();
     if(!recording){

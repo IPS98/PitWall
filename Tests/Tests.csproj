@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-<ItemGroup><Compile Include="../Natural.cs"/><Compile Include="../PitPlan.cs"/><Compile Include="../Proximity.cs"/><Compile Include="../PitUndo.cs"/><Compile Include="../Spoken.cs"/><Compile Include="../AudioPrep.cs"/><Compile Include="../Numbers.cs"/><Compile Include="../Engineer.cs"/><Compile Include="../Strategy.cs"/><Compile Include="../Peer.cs"/><Compile Include="../Race.cs"/><Compile Include="../Core.cs"/><Compile Include="../Sim.cs"/></ItemGroup>
+<ItemGroup><Compile Include="../Intent.cs"/><Compile Include="../Natural.cs"/><Compile Include="../PitPlan.cs"/><Compile Include="../Proximity.cs"/><Compile Include="../PitUndo.cs"/><Compile Include="../Spoken.cs"/><Compile Include="../AudioPrep.cs"/><Compile Include="../Numbers.cs"/><Compile Include="../Engineer.cs"/><Compile Include="../Strategy.cs"/><Compile Include="../Peer.cs"/><Compile Include="../Race.cs"/><Compile Include="../Core.cs"/><Compile Include="../Sim.cs"/></ItemGroup>
 </Project>

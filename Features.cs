@@ -6,7 +6,7 @@ using NAudio.Wave;
 using Microsoft.Win32;
 
 public partial class PitWindow {
- record Options(string Driver,string Team,string Event,string Limit,string Roster,string Sync,int Device,int Style,bool Name,bool Announce,bool Ai,string Model);
+ record Options(string Driver,string Team,string Event,string Limit,string Roster,string Sync,int Device,int Style,bool Name,bool Announce,bool Ai,string Model,bool Smart=false);
  string config=>Path.Combine(Voice.Folder,"options.json");
  string sync="",logName="pitwall-"+Guid.NewGuid().ToString("N")+".jsonl";
  string PathLog=>string.IsNullOrEmpty(sync)?Path.Combine(Voice.Folder,"laps"):sync;
@@ -51,18 +51,21 @@ public partial class PitWindow {
             Team.Text=o.Team;EventName.Text=o.Event;Limit.Text=o.Limit;Roster.Text=o.Roster;
             sync=o.Sync??"";Devices.SelectedIndex=Math.Clamp(o.Device,0,Devices.Items.Count-1);
             Personality.SelectedIndex=Math.Clamp(o.Style,0,2);
-            UseName.IsChecked=o.Name;Updates.IsChecked=o.Announce;AI.IsChecked=o.Ai;Model.Text=o.Model;
+            UseName.IsChecked=o.Name;Updates.IsChecked=o.Announce;AI.IsChecked=o.Ai;SmartPit.IsChecked=o.Smart;Model.Text=o.Model;
         }
     }catch(Exception ex){Say(ex.Message,false);}
     Driver.SelectionChanged+=(_,_)=>{engineer=new();revision++;pending=null;};
     Listening.SelectionChanged+=(_,_)=>{if(ambient&&recording)voice.Stop();revision++;UpdateGuide();};
+    SmartPit.Unchecked+=(_,_)=>StopIntent();
+    AI.Unchecked+=(_,_)=>StopIntent();
+    Model.TextChanged+=(_,_)=>StopIntent();
     Garage();SetupControls();ReadArchive(null,null);
     if(master&&Driver.Text.Length>0)Say(NamePrefix+L("радіо готове","radio ready","радио готово"));
  }
  bool Persist(){
     try{
         Directory.CreateDirectory(Voice.Folder);
-        LocalSettings.Write(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim())));
+        LocalSettings.Write(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim(),SmartPit.IsChecked==true)));
         SaveOverlay();
         RememberSpeaker();
         LocalSettings.Write(prefs,JsonSerializer.Serialize(new Preferences(Outputs.SelectedIndex,voice.Threshold,RadioEffect.IsChecked==true,Voices.Text,Loss.Text,Capacity.Text,FollowDriver.IsChecked==true,Voice.Choice==1,Voice.Choice,PttSound.IsChecked==true,ShortCommands.IsChecked==true,CpuOnly.IsChecked==true,speakers,InputLang.SelectedIndex,OutputLang.SelectedIndex)));
