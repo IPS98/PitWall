@@ -1,0 +1,1 @@
+Ukrainian High voices by Roman Stasyshyn, Apache-2.0. Downloaded on demand from https://huggingface.co/RomanStasyshyn (uk_UA-mykyta-high, uk_UA-tetiana-high, uk_UA-oleksa-high). PitWall appends Piper runtime metadata after verifying each original file.

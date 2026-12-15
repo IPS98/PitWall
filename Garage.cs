@@ -44,7 +44,7 @@ public partial class PitWindow {
  void VoiceList(){
     Voices.Items.Clear();
     if(OutputLang.SelectedIndex==0)foreach(var item in new[]{"Лада","Микита","Тетяна"})Voices.Items.Add(item);
-    else foreach(var pack in SpeechPack.All.Where(x=>x.Code.StartsWith(OutputLang.SelectedIndex==1?"en_":"ru_")))Voices.Items.Add(pack.Name);
+    foreach(var pack in SpeechPack.All.Where(x=>x.Code.StartsWith(new[]{"uk_","en_","ru_"}[OutputLang.SelectedIndex])))Voices.Items.Add(pack.Name);
     Voices.Items.Add("Windows SAPI");
     try{
         dynamic v=Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpVoice"));

@@ -90,9 +90,17 @@ public partial class PitWindow {
             LogStep("Fetching "+pack.Name);
             await pack.Install();
             var path=Path.GetFullPath(pack.Code+pack.Tier+".wav");
-            await pack.Synthesize(pack.Code.StartsWith("ru")?"Позиция семь, в классе четыре.":"Position seven, fourth in class.",path);
+            await pack.Synthesize(pack.Code.StartsWith("uk")?"Заправ двадцять літрів.":pack.Code.StartsWith("ru")?"Позиция семь, в классе четыре.":"Position seven, fourth in class.",path);
             using var sound=new AudioFileReader(path);
             Require(sound.TotalTime.TotalSeconds>.75,"Voice "+pack.Name);
+            if(pack.Code.StartsWith("uk")){
+                var pcm=new SampleToWaveProvider16(new WdlResamplingSampleProvider(new RadioFilter(sound),16000));
+                using var audio=new MemoryStream();var buf=new byte[4096];int n;
+                while((n=pcm.Read(buf,0,buf.Length))>0)audio.Write(buf,0,n);
+                var decoded=await Task.Run(()=>voice.Decode(audio.ToArray(),"uk"));
+                LogStep($"High {pack.Name} heard: {decoded}");
+                Require(decoded.Length>0,"High decode "+pack.Name);
+            }
             if(pack.Code.StartsWith("ru")){
                 Rate.Value=1;
                 var normal=Path.GetFullPath("normal-"+pack.Code+pack.Tier+".wav");
