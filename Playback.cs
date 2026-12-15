@@ -42,6 +42,30 @@ class RadioFilter(ISampleProvider source):ISampleProvider {
  }
 }
 static class Playback {
+ // Short, local-only cues. Never enqueue these in the microphone or speech stream.
+ public static byte[] CuePcm(bool open){
+    const int hz=24000;
+    int n=hz*(open?65:RadioFilter.ReleaseMs)/1000;
+    var bytes=new byte[n*2];var rng=new Random(open?827:917);
+    var hp=BiQuadFilter.HighPassFilter(hz,390,.75f);
+    var lp=BiQuadFilter.LowPassFilter(hz,2950,.76f);
+    for(int i=0;i<n;i++){
+        float t=Math.Min(1,(n-i)/(open?1200f:3840f));
+        float fade=t*t*(3-2*t);
+        float x=lp.Transform(hp.Transform((rng.NextSingle()*2-1)*(open?.16f:.19f)*fade));
+        BitConverter.TryWriteBytes(bytes.AsSpan(i*2,2),(short)(Math.Clamp(x,-1,1)*32767));
+    }
+    return bytes;
+ }
+ static readonly byte[] keyDown=CuePcm(true),keyUp=CuePcm(false);
+ public static async Task Cue(bool open,int device){
+    using var clip=new RawSourceWaveStream(new MemoryStream(open?keyDown:keyUp,false),new WaveFormat(24000,16,1));
+    using var output=new WaveOutEvent{DeviceNumber=device,DesiredLatency=45};
+    var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    output.PlaybackStopped+=(_,e)=>done.TrySetResult();
+    output.Init(clip);output.Play();await done.Task.WaitAsync(TimeSpan.FromSeconds(2));
+ }
+
  public static float Rate=1.25f;
  public static int Device=-1;
  public static bool Filter;

@@ -105,6 +105,11 @@ public partial class PitWindow {
         Run("Скільки кіл до фінішу?");Require(Reply.Text.Contains("12"),"Race laps separate");
         Run("На скільки кіл вистачить палива?");Require(Reply.Text.Contains("7,4")||Reply.Text.Contains("7.4"),"Fuel endurance separate");
         Run("Чи вистачить палива до фінішу?");Require(Reply.Text.Contains("Не вистачить"),"Fuel decision from telemetry");
+        Require(PttSound.IsChecked==true,"PTT sounds default");
+        foreach(var open in new[]{true,false}){
+            var cue=Playback.CuePcm(open);
+            Require(cue.Length==(open?65:240)*48&&cue.Any(v=>v!=0)&&BitConverter.ToInt16(cue,cue.Length-2)==0,"PTT PCM "+(open?"press":"release"));
+        }
         foreach(int hz in new[]{16000,22050,44100,48000}){
             var silence=new RawSourceWaveStream(new MemoryStream(new byte[hz*2]),new WaveFormat(hz,16,1));
             using(silence){

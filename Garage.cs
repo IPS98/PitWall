@@ -11,7 +11,7 @@ using NAudio.Wave;
 using Microsoft.Win32;
 public partial class PitWindow {
  bool calibrating;
- record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false,int ModelIndex=-1);
+ record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false,int ModelIndex=-1,bool Cues=true);
  string prefs=>Path.Combine(Voice.Folder,"garage.json");
  void Garage(){
     Recognition.ItemsSource=Voice.Names.Select((name,i)=>$"{name} • {Voice.Sizes[i]} MB").ToArray();
@@ -32,7 +32,7 @@ public partial class PitWindow {
             var p=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(prefs));
             Recognition.SelectedIndex=p.ModelIndex is >=0 and <=2?p.ModelIndex:p.Small?1:0;
             Outputs.SelectedIndex=Math.Clamp(p.Output,0,Outputs.Items.Count-1);
-            voice.Threshold=Math.Clamp(p.Threshold,300,16000);RadioEffect.IsChecked=p.Filter;
+            voice.Threshold=Math.Clamp(p.Threshold,300,16000);RadioEffect.IsChecked=p.Filter;PttSound.IsChecked=p.Cues;
             Loss.Text=p.Loss;Capacity.Text=p.Capacity;FollowDriver.IsChecked=p.Follow;
             if(Voices.Items.Contains(p.Speaker))Voices.SelectedItem=p.Speaker;
         }

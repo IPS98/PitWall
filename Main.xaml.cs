@@ -289,6 +289,11 @@ public partial class PitWindow:Window {
     }
     ReadControls();
  }
+ async void KeySound(bool open){
+    if(!master||PttSound.IsChecked!=true)return;
+    try{await Playback.Cue(open,Outputs.SelectedIndex-1);}
+    catch(Exception ex){Status.Text="PTT • "+ex.GetBaseException().Message;}
+ }
  async void Listen(bool passive=false){
     if(!master)return;
     if(!passive)Playback.Interrupt();
@@ -297,7 +302,9 @@ public partial class PitWindow:Window {
     try{
         MicState.Text=T("● Listening");
         var lang=new[]{"uk","en","ru","auto"}[InputLang.SelectedIndex];
-        var bytes=await voice.Start(Devices.SelectedIndex-1,passive).WaitAsync(TimeSpan.FromSeconds(13));
+        var captureTask=voice.Start(Devices.SelectedIndex-1,passive);
+        if(!passive)KeySound(true);
+        var bytes=await captureTask.WaitAsync(TimeSpan.FromSeconds(13));
         recording=false;
         if(rev!=revision||passive&&(Now<mutedUntil||pending!=null||checking!=null))return;
         MicState.Text=T("Recognizing…");

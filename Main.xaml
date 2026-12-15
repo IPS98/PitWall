@@ -168,7 +168,7 @@
 <TextBlock FontSize="22">Radio settings</TextBlock><TextBlock Margin="0,7" Foreground="#ACBED4">Reply language</TextBlock><ComboBox x:Name="VoiceLanguage"/>
 <WrapPanel><Button x:Name="LadaButton" Click="InstallLada">Get Ukrainian voices</Button><Button Click="TryVoice">Test voice</Button></WrapPanel>
 <TextBlock Margin="0,8">Microphone   /   Playback   /   Reply voice</TextBlock><UniformGrid Columns="3"><ComboBox x:Name="Devices"/><ComboBox x:Name="Outputs"/><ComboBox x:Name="Voices"/></UniformGrid>
-<WrapPanel><Button Click="Calibrate">Calibrate • stay quiet 3 s</Button><TextBlock x:Name="Noise" Margin="8,0" VerticalAlignment="Center"/><CheckBox Foreground="White" x:Name="RadioEffect" VerticalAlignment="Center" Content="Radio filter"/></WrapPanel>
+<WrapPanel><Button Click="Calibrate">Calibrate • stay quiet 3 s</Button><TextBlock x:Name="Noise" Margin="8,0" VerticalAlignment="Center"/><CheckBox Foreground="White" x:Name="RadioEffect" VerticalAlignment="Center" Content="Radio filter"/><CheckBox x:Name="PttSound" Margin="12,0" VerticalAlignment="Center" IsChecked="True" Content="PTT sounds"/></WrapPanel>
 <DockPanel Margin="4,10"><TextBlock VerticalAlignment="Center" Text="Speech speed" Margin="0,0,14,0"/><TextBlock Name="RateLabel" DockPanel.Dock="Right" Width="72" Foreground="#68EDD5" FontWeight="SemiBold" TextAlignment="Right"/><Slider x:Name="Rate" Minimum="0.9" Maximum="1.6" Value="1.25" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"/></DockPanel>
 <CheckBox Name="Direct" Content="Apply pit commands immediately" IsChecked="True" Margin="0,7"/>
 <CheckBox Name="AmbientPit" Content="Allow pit requests in always listening mode" Margin="0,7"/>

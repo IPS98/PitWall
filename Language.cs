@@ -89,6 +89,7 @@ Reply language|Мова відповіді|Язык ответа
 Test voice|Перевірити голос|Проверить голос
 Microphone   /   Playback   /   Reply voice|Мікрофон   /   Навушники   /   Голос інженера|Микрофон   /   Наушники   /   Голос инженера
 Calibrate • stay quiet 3 s|Калібрувати • 3 с тиші|Калибровать • 3 с тишины
+PTT sounds|Звуки PTT|Звуки PTT
 Radio filter|Ефект рації|Эффект рации
 Address me by name|Звертатися до мене на ім’я|Обращаться ко мне по имени
 Announce closing rivals and driver changes|Сповіщати про зближення та зміну пілотів|Сообщать о сближении и смене пилотов
