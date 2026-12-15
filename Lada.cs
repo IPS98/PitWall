@@ -39,6 +39,9 @@ static class Lada {
  static long[] Input(string text){
     const string alphabet="_^$ !',-.:;?абвгґдеєжзиіїйклмнопрстуфхцчшщьюя\u0301\u0306\u0308—";
     text=Regex.Replace(text.ToLowerInvariant().Replace('’','\'').Replace("f9","еф дев'ять").Replace("%"," відсотків").Replace(" л "," літрів "),@"([0-9]+)(?:[.,]([0-9]+))?",m=>Number(m.Groups[1].Value)+(m.Groups[2].Success?" і "+Number(m.Groups[2].Value):""));
+    // Mark word stress for the text-based Ukrainian model, including expanded digits.
+    text=Regex.Replace(text,@"\bдвадцять\b","два́дцять");
+    text=Regex.Replace(text,@"\bлітрів\b","лі́трів");
     List<long> ids=[1,0];
     foreach(char c in text.Take(360)){
         int token=alphabet.IndexOf(c);
@@ -58,7 +61,7 @@ static class Lada {
         var input=new[]{
             NamedOnnxValue.CreateFromTensor("input",new DenseTensor<long>(ids,new int[]{1,ids.Length})),
             NamedOnnxValue.CreateFromTensor("input_lengths",new DenseTensor<long>(new long[]{ids.Length},new int[]{1})),
-            NamedOnnxValue.CreateFromTensor("scales",new DenseTensor<float>(new float[]{.5f,1f/Playback.Rate,.5f},new int[]{3})),
+            NamedOnnxValue.CreateFromTensor("scales",new DenseTensor<float>(new float[]{.5f,1f/Playback.Rate,.25f},new int[]{3})),
             NamedOnnxValue.CreateFromTensor("sid",new DenseTensor<long>(new long[]{speaker},new int[]{1}))
         };
         using var result=session.Run(input);
