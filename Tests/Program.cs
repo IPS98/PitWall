@@ -185,6 +185,20 @@ Check(Spoken.Clean("—",0)=="");
 Check(Spoken.Clean("Ваня, 7,4.",0)=="Ваня, 7 і чотири десятих.");
 Check(Spoken.Clean("Fuel 3.05",1)=="Fuel 3 point 0 5");
 Check(Spoken.Clean("-3°C",1)=="minus 3 degrees");
+foreach(var phrase in new[]{"Скасуй останню зміну!","верни как было","Undo last command."})Check(PitChange.Requested(phrase));
+foreach(var phrase in new[]{"Не скасуй","Отмени заправку","undo?","Скасуй усе"})Check(!PitChange.Requested(phrase));
+for(int mask=0;mask<128;mask++){
+    var startMenu=new PitMenu(mask,12);
+    foreach(var op in new[]{new Order(2,20),new Order(7),new Order(11),new Order(0)}){
+        var afterMenu=startMenu.Apply(op);
+        var restored=afterMenu;
+        foreach(var step in startMenu.RestoreFrom(afterMenu))restored=restored.Apply(step);
+        Check(startMenu.Matches(restored));
+    }
+}
+Check(new PitMenu(16,12.5).RestoreFrom(new PitMenu(16,20)).Count==0);
+var change=new PitChange(new(16,12),new(16,20),60000);
+Check(change.Valid(new(16,20),59999));Check(!change.Valid(new(16,20),60000));Check(!change.Valid(new(16,25),100));
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

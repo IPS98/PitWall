@@ -3,6 +3,24 @@ using System.IO;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 public partial class PitWindow {
+ // CI-only telemetry source. Commands and readback are deliberately asynchronous.
+ sealed class SimSession:Sim {
+    public Dictionary<string,double> Frame=new(){
+        ["_tick"]=1,["IsOnTrack"]=1,["IsReplayPlaying"]=0,["OnPitRoad"]=0,
+        ["PitSvFlags"]=127,["PitSvFuel"]=12,["FuelLevel"]=18.5,["SessionTime"]=15,
+        ["SessionNum"]=1,["LapDistPct"]=.3,["LapCompleted"]=1,["PlayerCarIdx"]=0
+    };
+    public List<Order> Sent=[];
+    public bool Lost,Reject;
+    public override Dictionary<string,double> Read()=>Lost?throw new IOException():new(Frame);
+    public override bool Send(int mode,int liters){
+        if(Reject)return false;
+        Sent.Add(new(mode,liters));return true;
+    }
+    public void Next(int flags,int fuel){
+        Frame["_tick"]++;Frame["SessionTime"]+=.2;Frame["PitSvFlags"]=flags;Frame["PitSvFuel"]=fuel;
+    }
+ }
  async Task Acceptance(){
     string report=Path.GetFullPath("acceptance.log");
     void LogStep(string s)=>File.AppendAllText(report,s+Environment.NewLine);
@@ -36,10 +54,36 @@ public partial class PitWindow {
         OutputLang.SelectedIndex=2;busy=true;Run("Заправь 20 литров");busy=false;
         Require(pending==null&&D("PitSvFuel")==20&&Reply.Text=="Хорошо, заправлю 20 литров.","Direct Russian refuel");
         OutputLang.SelectedIndex=0;Run("Не міняй гуму");Require(D("PitSvFlags")==16,"Direct tires");
+        Run("Скасуй останню зміну");Require(D("PitSvFlags")==31&&D("PitSvFuel")==20,"Demo undo tires");
+        Run("Заправ 35 літрів");Run("Отмени последнюю команду");Require(D("PitSvFuel")==20,"Demo undo fuel");
+        var live=new SimSession();var original=sim;sim=live;demo=false;Reset();Refresh();
+        Run("Заправь 20 литров");
+        Require(live.Sent.SequenceEqual(new[]{new Order(2,20)})&&checking!=null,"SDK dispatch");
+        live.Frame["PitSvFuel"]=20;Refresh();Require(checking!=null,"No acknowledgement on stale frame");
+        live.Next(127,20);Refresh();Require(checking==null&&lastChange!=null,"New frame confirms fuel");
+        Run("Скасуй останню команду");Require(live.Sent.Last()==new Order(2,12),"Restore prior litres");
+        live.Next(127,12);Refresh();Require(Reply.Text==Restored()&&lastChange==null,"Undo confirmed");
+        Run("undo");Require(live.Sent.Count==2,"No double undo");
+        Run("Не міняй гуму");live.Next(112,12);Refresh();Run("Верни как было");
+        Require(live.Sent.TakeLast(4).Select(x=>x.Mode).SequenceEqual(new[]{3,4,5,6}),"Restore four tire selections");
+        live.Next(113,12);Refresh();Require(checking!=null,"Partial restore not confirmed");
+        live.Next(127,12);Refresh();Require(checking==null&&Reply.Text==Restored(),"Full tire restore");
+        Run("add 20 liters");live.Next(127,20);Refresh();live.Next(127,25);Refresh();
+        var count=live.Sent.Count;Run("undo");Require(live.Sent.Count==count,"Manual change protected");
+        live.Frame["IsReplayPlaying"]=1;Run("add 10 liters");live.Frame["IsReplayPlaying"]=0;
+        live.Frame["OnPitRoad"]=1;Run("add 10 liters");live.Frame["OnPitRoad"]=0;
+        Require(live.Sent.Count==count,"Replay and pit lane blocked");
+        live.Reject=true;Run("add 10 liters");Require(checking==null,"Rejected broadcast");
+        live.Reject=false;Run("add 10 liters");deadline=Now-1;Tick();
+        Require(checking==null&&lastChange==null,"Timeout clears pending operation");
+        Run("add 20 liters");live.Next(127,20);Refresh();live.Frame["SessionNum"]=2;Refresh();
+        Require(lastChange==null,"Session change invalidates undo");
+        Run("add 10 liters");live.Lost=true;Refresh();Require(!connected&&checking==null&&lastChange==null,"Disconnect clears pending operation");
+        sim=original;demo=true;Reset();Demo();
         Demo();Run("Заправь 20 литров",true);Require(D("PitSvFuel")==12,"Ambient blocked");
         AmbientPit.IsChecked=true;Run("Заправь 20 литров",true);Require(D("PitSvFuel")==20,"Ambient opt-in");
         AmbientPit.IsChecked=false;Demo();Direct.IsChecked=false;
-        Run("заправ двісті літрів");Require(pending==new Order(2,200),"Fuel above 150 in demo");Cancel(null,null);
+        Run("заправ двісті літрів");Require(pending==new Order(2,200),"Fuel above 150 in demo");Run("скасуй");Require(pending==null&&D("PitSvFuel")==12,"Cancel pending only");
         AllowPit.IsChecked=false;Run("add 20 liters");Require(pending==null,"Disabled pit control");AllowPit.IsChecked=true;
         
         foreach(var nav in Navs()){nav.IsChecked=true;Page(nav,null);UpdateLayout();Require(Heading.Text==nav.Content.ToString(),"Page "+Heading.Text);}
@@ -59,6 +103,7 @@ public partial class PitWindow {
         Run("Яка погода?");Require(Log.Text.Contains("24")&&Log.Text.Contains("36"),"Weather");
         Run("Скільки кіл до фінішу?");Require(Reply.Text.Contains("12"),"Race laps separate");
         Run("На скільки кіл вистачить палива?");Require(Reply.Text.Contains("7,4")||Reply.Text.Contains("7.4"),"Fuel endurance separate");
+        Run("Чи вистачить палива до фінішу?");Require(Reply.Text.Contains("Не вистачить"),"Fuel decision from telemetry");
         await Voice.Install();LogStep("PASS Whisper checksum");
         await Lada.Install();LogStep("PASS Ukrainian voice checksums");
         Direct.IsChecked=true;Rate.Value=1;

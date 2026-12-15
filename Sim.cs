@@ -15,7 +15,7 @@ class Sim : IDisposable {
     public void Dispose(){
         view?.Dispose(); file?.Dispose(); view=null; file=null; fields.Clear(); last=version=-1; Info=Metadata.Empty;
     }
-    public Dictionary<string,double> Read(){
+    public virtual Dictionary<string,double> Read(){
         if(view==null){
             if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException();
             file=MemoryMappedFile.OpenExisting(@"Local\IRSDKMemMapFileName", MemoryMappedFileRights.Read);
@@ -66,7 +66,7 @@ class Sim : IDisposable {
     }
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
-    public static bool Send(int mode,int liters){
+    public virtual bool Send(int mode,int liters){
         uint msg=RegisterWindowMessage("IRSDK_BROADCASTMSG");
         return msg!=0 && PostMessageW(65535,msg,9|(mode<<16),liters);
     }

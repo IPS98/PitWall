@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.9 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.10 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -83,3 +83,8 @@ dotnet publish PitWall.csproj -c Release -o dist
 Core.cs contains the strict command parser. Sim.cs reads the simulator memory map and sends pit requests. Race.cs handles pace, scheduling and history. Voice.cs and Lada.cs handle local audio. Engineer.cs provides a read-only AI client and joystick access. The WPF window and Features.cs coordinate these services.
 
 Keep changes to pit actions covered by positive, negative and readback tests. Run Demo and a Test Drive before racing. Do not commit binaries, models, profile data or logs. Third-party notices are in Notices. This independent project is not affiliated with iRacing.
+
+### 0.10
+Choose a Ukrainian High voice (Mykyta, Tetiana or Oleksa by Roman Stasyshyn). The initial download also installs the compact Ryan pack for shared eSpeak data. Voice synthesis runs locally.
+
+Say **Undo last command** within 60 seconds to restore the last verified pit selection, or cancel a pending request. The assistant refuses to overwrite external changes or approximate fractional litres. Check the sim if acknowledgement times out, since restoring multiple services requires separate broadcasts. Windows tests exercise delayed telemetry, partial acknowledgement, rejected messages, disconnect and manual edits with an isolated simulator.

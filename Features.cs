@@ -140,11 +140,11 @@ public partial class PitWindow {
  }
  async void Ask(string question){
     if(asking||AI.IsChecked!=true){Say("Enable Ollama in Voice & AI or wait for a reply.",false);return;}
-    int rev=revision;asking=true;Say("Ollama …",false);
+    long request=questionId;int rev=revision;asking=true;Say("Ollama …",false);
     try{
         string context=$"Demo={demo}. Position={Pos("PlayerCarPosition")}. Fuel remaining in liters={F(D("FuelLevel"))}. Estimated fuel endurance in laps={F(Range)}. Race laps to finish={ToGo()}. Average liters per lap={F(stint.Avg(5))}. Air Celsius={F(D("AirTemp"))}. Track Celsius={F(Track)}. Gap ahead seconds={F(race.Ahead?.Gap??double.NaN)}. Gap behind seconds={F(race.Behind?.Gap??double.NaN)}.";
         var result=await engineer.Ask(Model.Text.Trim(),question,context,OutputLang.Text,Personality.Text);
-        if(rev==revision&&pending==null&&checking==null&&AI.IsChecked==true){
+        if(request==questionId&&master&&rev==revision&&pending==null&&checking==null&&AI.IsChecked==true){
             if(Spoken.SafeAdvice(result))Say(NamePrefix+result);
             else Say(L("Нечітка відповідь ШІ. Перевір показники.","Unclear AI reply. Check telemetry.","Неясный ответ ИИ. Проверь показатели."),false);
         }
