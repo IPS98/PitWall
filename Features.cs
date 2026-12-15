@@ -62,9 +62,9 @@ public partial class PitWindow {
  bool Persist(){
     try{
         Directory.CreateDirectory(Voice.Folder);
-        File.WriteAllText(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim())));
+        LocalSettings.Write(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim())));
         SaveOverlay();
-        File.WriteAllText(prefs,JsonSerializer.Serialize(new Preferences(Outputs.SelectedIndex,voice.Threshold,RadioEffect.IsChecked==true,Voices.Text,Loss.Text,Capacity.Text,FollowDriver.IsChecked==true,Voice.Choice==1,Voice.Choice,PttSound.IsChecked==true,ShortCommands.IsChecked==true,CpuOnly.IsChecked==true)));
+        LocalSettings.Write(prefs,JsonSerializer.Serialize(new Preferences(Outputs.SelectedIndex,voice.Threshold,RadioEffect.IsChecked==true,Voices.Text,Loss.Text,Capacity.Text,FollowDriver.IsChecked==true,Voice.Choice==1,Voice.Choice,PttSound.IsChecked==true,ShortCommands.IsChecked==true,CpuOnly.IsChecked==true)));
         Status.Text=U("Збережено. Після перезапуску мікрофон працює за кнопкою.","Saved. Listening resets to push-to-talk on restart.","Сохранено. После перезапуска микрофон работает по кнопке.");
         return true;
     }catch(Exception ex){Status.Text=ex.Message;Say(ex.Message,false);return false;}

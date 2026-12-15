@@ -102,7 +102,7 @@ public partial class PitWindow:Window {
  bool SaveDriver(string n){
     if(n.Length is <1 or >40){Say("Enter a profile name (1–40 characters)",false);return false;}
     profiles[n]=new(InputLang.SelectedIndex,OutputLang.SelectedIndex,Speak.IsChecked==true,Alerts.IsChecked==true);
-    try{Directory.CreateDirectory(Voice.Folder);File.WriteAllText(settings,JsonSerializer.Serialize(profiles));
+    try{Directory.CreateDirectory(Voice.Folder);LocalSettings.Write(settings,JsonSerializer.Serialize(profiles));
     if(!Driver.Items.Contains(n))Driver.ItemsSource=profiles.Keys.ToList();
     Driver.SelectedItem=n;Driver.Text=n;Identity.Text=n;
     if(!Persist())return false;
@@ -167,7 +167,7 @@ public partial class PitWindow:Window {
     if(demo){Render();return;}
     Dictionary<string,double> fresh;
     try{fresh=sim.Read();}catch{sim.Dispose();if(connected)Reset();return;}
-    if(connected && (fresh.GetValueOrDefault("SessionNum")!=D("SessionNum") || fresh.GetValueOrDefault("SessionTime")<D("SessionTime")-1))Reset();
+    if(connected && (fresh.GetValueOrDefault("SessionNum",double.NaN).Equals(D("SessionNum"))==false || fresh.GetValueOrDefault("SessionTime")<D("SessionTime")-1))Reset();
     d=fresh;connected=true;TrackService();Analytics();RaceTick();
     if(D("IsOnTrack")==1 && D("IsReplayPlaying")==0)
         stint.Track((int)D("LapCompleted"),D("FuelLevel"),D("OnPitRoad")==1);
@@ -272,6 +272,7 @@ public partial class PitWindow:Window {
  }
  void Run(string text,bool passive=false,bool microphone=false){
     if(checking!=null)return;
+    if(!microphone&&busy)revision++;
     if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
     questionId++;Heard.Text=text;Say("› "+text,false);
     if(NameRequest(text,passive))return;
@@ -326,6 +327,9 @@ public partial class PitWindow:Window {
     }
     if(Has("на скільки кіл","на сколько кругов","fuel range","laps of fuel")){Say(Fuel());return;}
     if(s.StartsWith("ai ")||s.StartsWith("ші ")||s.StartsWith("ии ")){Ask(text);return;}
+    if(RegexPitIntent(s)){
+        Say(L("Не розібрав план. Нічого не змінено.","Unclear pit request. Nothing changed.","Не разобрал план. Без изменений."));return;
+    }
     if(RaceQuestion(s))return;
     if(Has("rejoin","після піт","после пит","pit exit","after pit"))Say(Rejoin());
     else if(Has("driving style","стиль водіння","стиль езды"))Say(DriverMemory());
@@ -360,8 +364,12 @@ public partial class PitWindow:Window {
         if(o.Mode==2)d["PitSvFuel"]=o.Liters;
         Remember(previous,PitMenu.Read(d),o);Render();Say(Applied(o));return;
     }
+    if(PitMenu.Read(d) is not PitMenu snapshot||D("IsOnTrack")!=1||D("IsReplayPlaying")!=0||D("OnPitRoad")!=0){
+        Say(L("Піт-меню недоступне.","Pit menu unavailable.","Пит-меню недоступно."));return;
+    }
+    if(snapshot.Apply(o).Matches(snapshot)){Say(L("Вже налаштовано.","Already set.","Уже настроено."));return;}
     if(o.Mode==2&&((Tank>0&&o.Liters>Tank)||(sim.Info.Tank>0&&o.Liters>sim.Info.Tank))){Say(L("Це більше за об’єм бака.","Above tank capacity.","Это больше объёма бака."));return;}
-    if(D("IsOnTrack")!=1||D("IsReplayPlaying")!=0||D("OnPitRoad")!=0||!double.IsFinite(D("PitSvFlags"))||!sim.Send(o.Mode,o.Liters)){
+    if(!sim.Send(o.Mode,o.Liters)){
         Say(L("Не виконано. Потрібно бути на трасі поза піт-лейном.","Not applied. Drive outside pit lane.","Не выполнено. Нужно быть на трассе вне пит-лейна."));return;
     }
     lastChange=null;sentMenu=PitMenu.Read(d);restoreTarget=null;sentTick=D("_tick");checking=o;deadline=Now+3000;
@@ -369,9 +377,11 @@ public partial class PitWindow:Window {
  }
  void Tick(){
     if(Now>=next){next=Now+200;Refresh();}
+    else if(RadarOn.IsChecked==true&&connected&&!demo)FastRadar();
     if(Now>=deadline){
         if(pending!=null)Cancel(null,null);
-        if(checking!=null){restoreTarget=null;checking=null;Say(L("Перевір піт-меню","Check pit menu","Проверь пит-меню"));}
+        if(checking!=null){restoreTarget=null;checking=null;advancedTarget=null;
+            Say(L("Гра не підтвердила всі зміни. Перевір піт-меню.","Not fully confirmed. Check the pit menu.","Игра не подтвердила все изменения. Проверь пит-меню."));}
     }
     ReadControls();
  }
@@ -384,7 +394,7 @@ public partial class PitWindow:Window {
     if(!master)return;
     if(!passive)Playback.Interrupt();
     ambient=passive;int rev=revision,listen=Listening.SelectedIndex;
-    var awaiting=pending;busy=recording=true;start=Now;int generation=epoch;
+    long initialQuestion=questionId;var awaiting=pending;busy=recording=true;start=Now;int generation=epoch;
     try{
         MicState.Text=T("● Listening");
         var lang=new[]{"uk","en","ru","auto"}[InputLang.SelectedIndex];
@@ -399,7 +409,7 @@ public partial class PitWindow:Window {
         var watch=System.Diagnostics.Stopwatch.StartNew();
         var s=await Task.Run(()=>voice.Decode(bytes,lang));
         if(s.Length>0)lastTiming=$"Whisper {voice.Backend} · {watch.ElapsedMilliseconds} ms";
-        if(generation!=epoch||rev!=revision||!master||awaiting!=pending||checking!=null)return;
+        if(generation!=epoch||rev!=revision||!master||awaiting!=pending||checking!=null||initialQuestion!=questionId)return;
         if(string.IsNullOrWhiteSpace(s)){if(!passive)Heard.Text=T("No speech detected");return;}
         if(passive&&listen==1){
             var match=System.Text.RegularExpressions.Regex.Match(s.Trim().ToLowerInvariant(),@"^(?:pit ?wall|піт ?волл?|пит ?волл?)[, .!]+(.+)$");
@@ -407,6 +417,9 @@ public partial class PitWindow:Window {
             s=match.Groups[1].Value;
         }
         if(!passive&&PttSound.IsChecked==true)pttReply=questionId+1;
+        if(watch.ElapsedMilliseconds>12000&&(PitPlan.Parse(s)!=null||PitChange.Requested(s))){
+            Heard.Text=s;Say(L("Команда застаріла. Повтори.","Command expired. Please repeat.","Команда устарела. Повтори."));return;
+        }
         Run(s,passive,true);
     }catch(Exception ex){Listening.SelectedIndex=0;Say(ex.GetBaseException().Message,false);}
     finally{voice.Release();ambient=busy=recording=false;ModelState();}

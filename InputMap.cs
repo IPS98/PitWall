@@ -26,7 +26,7 @@ public partial class PitWindow {
     if(!started)return;
     try{
         Directory.CreateDirectory(Voice.Folder);
-        File.WriteAllText(layoutPath,JsonSerializer.Serialize(new Layout(UiLanguage.SelectedIndex,slots,master,AllowPit.IsChecked==true,RecordHistory.IsChecked==true,ShowDetails.IsChecked==true,Quick.IsChecked==true,Direct.IsChecked==true,Rate.Value,AmbientPit.IsChecked==true)));
+        LocalSettings.Write(layoutPath,JsonSerializer.Serialize(new Layout(UiLanguage.SelectedIndex,slots,master,AllowPit.IsChecked==true,RecordHistory.IsChecked==true,ShowDetails.IsChecked==true,Quick.IsChecked==true,Direct.IsChecked==true,Rate.Value,AmbientPit.IsChecked==true)));
     }catch(Exception ex){Status.Text=ex.Message;}
  }
  void SetupControls(){
@@ -61,7 +61,7 @@ public partial class PitWindow {
     foreach(var box in new[]{EnabledVoice,AllowPit,RecordHistory,ShowDetails,Quick,Direct,AmbientPit}){
         box.Checked+=Toggle;box.Unchecked+=Toggle;
     }
-    InputLang.SelectionChanged+=(_,_)=>UpdateGuide();
+    InputLang.SelectionChanged+=(_,_)=>{revision++;UpdateGuide();};
     Rate.ValueChanged+=(_,_)=>{SetSpeed();SaveLayout();};
     SetSpeed();started=true;Localize();Toggle(null,null);
  }
@@ -153,7 +153,9 @@ public partial class PitWindow {
         switch(i){
             case 0: manualQueued=true;if(ambient&&recording){revision++;voice.Stop();recording=false;}break;
             case 1:Confirm(null,null);break;
-            case 2:Cancel(null,null);break;
+            case 2:
+                if(busy){revision++;if(recording){recording=false;voice.Stop();}MicState.Text=T("Cancel");}
+                Cancel(null,null);break;
             case 4:Speak.IsChecked=Speak.IsChecked!=true;if(Speak.IsChecked!=true)Playback.Interrupt();break;
             default:if(pending==null&&(!busy||ambient))Run(Actions[i]);break;
         }

@@ -10,11 +10,13 @@ class Sim : IDisposable {
     Dictionary<string,int> counts=new();
     public Metadata Info=Metadata.Empty;
     int version=-1;
+    static readonly string[] Cars=["CarIdxClassPosition","CarIdxLastLapTime","CarIdxLapDistPct","CarIdxLapCompleted","CarIdxOnPitRoad","CarIdxClass"];
+    static readonly string[][] Labels=Cars.Select(key=>Enumerable.Range(0,64).Select(i=>key+i).ToArray()).ToArray();
     int last=-1;
     long changed;
     int I(int p)=>view.ReadInt32(p);
     public void Dispose(){
-        view?.Dispose(); file?.Dispose(); view=null; file=null; fields.Clear(); last=version=-1; Info=Metadata.Empty;
+        view?.Dispose(); file?.Dispose(); view=null; file=null; fields.Clear();counts.Clear(); last=version=-1; Info=Metadata.Empty;
     }
     public virtual Dictionary<string,double> Read(){
         if(view==null){
@@ -46,24 +48,50 @@ class Sim : IDisposable {
             var h=Enumerable.Range(0,I(32)).Select(i=>48+16*i).MaxBy(I);
             int tick=I(h), start=I(h+4);
             if(last!=tick) {last=tick; changed=Environment.TickCount64;}
-            if(Environment.TickCount64-changed>2000) throw new InvalidOperationException();
-            var data=new Dictionary<string,double>();
+            if(Environment.TickCount64-changed>500) throw new InvalidOperationException();
+            var data=new Dictionary<string,double>(448);
             foreach(string key in TelemetryKeys){
                 if(!fields.TryGetValue(key,out var f))continue;
                 int p=start+f.off;
                 data[key]=f.type switch{1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),5=>view.ReadDouble(p),_=>double.NaN};
             }
-            foreach(var key in new[]{"CarIdxClassPosition","CarIdxLastLapTime","CarIdxLapDistPct","CarIdxLapCompleted","CarIdxOnPitRoad","CarIdxClass"}){
+            for(int column=0;column<Cars.Length;column++){
+                var key=Cars[column];
                 if(!fields.TryGetValue(key,out var f))continue;
                 int stride=f.type==1?1:4;
                 for(int i=0;i<Math.Min(64,counts[key]);i++){
                     int p=start+f.off+stride*i;
-                    data[key+i]=f.type switch{1=>view.ReadByte(p),2=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
+                    data[Labels[column][i]]=f.type switch{1=>view.ReadByte(p),2=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
                 }
             }
             if(I(h)==tick && data.ContainsKey("FuelLevel")){data["_tick"]=tick;return data;}
         }
         throw new InvalidOperationException();
+    }
+    // Fast path for the overlay. Do not publish partial frames to the race logic.
+    readonly Dictionary<string,double> nearFrame=new(140);
+    static readonly string[] FastKeys=["IsOnTrack","IsReplayPlaying","OnPitRoad","PlayerCarIdx","LapDistPct","CarLeftRight"];
+    public Proximity RadarSample(){
+        if(view==null||I(32) is <1 or >4||(I(4)&1)==0||I(24)!=fields.Count)return null;
+        int h=48;
+        for(int i=1;i<I(32);i++)if(I(48+16*i)>I(h))h=48+16*i;
+        int tick=I(h),start=I(h+4);
+        if(tick==last&&Environment.TickCount64-changed>450)return null;
+        nearFrame.Clear();
+        foreach(var key in FastKeys){
+            if(!fields.TryGetValue(key,out var f))continue;
+            int p=start+f.off;
+            nearFrame[key]=f.type switch{1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
+        }
+        if(nearFrame.GetValueOrDefault("IsOnTrack")!=1||nearFrame.GetValueOrDefault("OnPitRoad",1)!=0||nearFrame.GetValueOrDefault("IsReplayPlaying",1)!=0)return null;
+        for(int c=2;c<=4;c+=2){
+            if(!fields.TryGetValue(Cars[c],out var field))continue;
+            for(int i=0;i<Math.Min(64,counts[Cars[c]]);i++){
+                int pos=start+field.off;
+                nearFrame[Labels[c][i]]=field.type==1?view.ReadByte(pos+i):field.type==4?view.ReadSingle(pos+4*i):I(pos+4*i);
+            }
+        }
+        return I(h)==tick?Proximity.Read(nearFrame,Info.Metres):null;
     }
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);

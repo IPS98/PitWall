@@ -70,11 +70,19 @@ public partial class PitWindow {
     UpdateModules();
  }
  void SaveOverlay(){
-    File.WriteAllText(overlayFile,JsonSerializer.Serialize(new OverlayPrefs(RadarX.Value,RadarY.Value,RadarSize.Value,RadarAlpha.Value,RadarRange.Value)));
+    LocalSettings.Write(overlayFile,JsonSerializer.Serialize(new OverlayPrefs(RadarX.Value,RadarY.Value,RadarSize.Value,RadarAlpha.Value,RadarRange.Value)));
+ }
+ void FastRadar(){
+    if(radar?.IsVisible!=true)return;
+    Proximity sample;
+    try{sample=sim.RadarSample();}catch{sample=null;}
+    if(sample==null){radar.Hide();return;}
+    if(radar.Face.Reading!=sample){radar.Face.Reading=sample;radar.Face.InvalidateVisual();}
  }
  void UpdateModules(){
     if(PreviewHost.Child==null)return;
-    var state=demo?new Proximity(1,0,14,7,true):connected&&D("IsOnTrack")==1&&D("IsReplayPlaying")==0&&D("OnPitRoad")==0?Proximity.Read(d,sim.Info.Metres):null;
+    double phase=(Now%12000)/12000.0;
+    var state=demo?new Proximity(phase<.5?1:0,phase>=.5?1:0,Math.Round(14+9*Math.Sin(phase*2*Math.PI),1),Math.Round(15+10*Math.Cos(phase*2*Math.PI),1),true):connected&&D("IsOnTrack")==1&&D("IsReplayPlaying")==0&&D("OnPitRoad")==0?Proximity.Read(d,sim.Info.Metres):null;
     void Draw(RadarFace face){
         int range=(int)RadarRange.Value;
         if(face.Reading==state&&face.Range==range&&face.Demo==demo)return;

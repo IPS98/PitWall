@@ -74,6 +74,10 @@ public partial class PitWindow {
         Run("Fast repair and clean windshield");Require(D("PitSvFlags")==127,"Repair and glass");
         RadarOn.IsChecked=true;Require(radar?.IsVisible==true,"Overlay visible");RadarOn.IsChecked=false;Require(!radar.IsVisible,"Overlay off");
         var live=new SimSession();var original=sim;sim=live;demo=false;Reset();Refresh();
+        ShowMicResult("Заправ 35 літрів",125);
+        Require(live.Sent.Count==0&&MicReport.Text.Contains("35")&&MicReport.Text.Contains("125"),"Microphone preview isolated from simulator");
+        Run("Заміни передні й відключи невідоме");Require(live.Sent.Count==0&&Reply.Text.Contains("Нічого"),"Unclear mixed instruction");
+        Run("Заправ 12 літрів");Require(live.Sent.Count==0&&checking==null,"Already applied fuel not repeated");
         Run("Стан шин");Require(Reply.Text==UnknownRadio(),"No invented tire data");
         live.Frame["PitstopActive"]=0;Refresh();live.Frame["PitstopActive"]=1;Refresh();
         live.Frame["SessionTime"]+=26.5;live.Frame["PitstopActive"]=0;Refresh();
@@ -98,6 +102,7 @@ public partial class PitWindow {
         live.Next(116,25);Refresh();Require(checking!=null,"Partial plan rejected");
         live.Next(124,25);Refresh();Require(checking==null&&lastChange!=null,"Rear only verified");
         Run("undo");live.Next(127,25);Refresh();Require(checking==null&&Reply.Text==Restored(),"Restore live selection");
+        Run("fit wets");Require(checking==null,"Refuse unidentified compound");
         live.Reject=true;Run("add 10 liters");Require(checking==null,"Rejected broadcast");
         live.Reject=false;Run("add 10 liters");deadline=Now-1;Tick();
         Require(checking==null&&lastChange==null,"Timeout clears pending operation");

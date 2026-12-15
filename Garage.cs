@@ -53,7 +53,7 @@ public partial class PitWindow {
         for(int i=0;i<list.Count;i++)Voices.Items.Add(list.Item(i).GetDescription());
     }catch{}
     Voices.SelectedIndex=0;
-    if(SelectedPack is {Ready:false} && SpeechPack.All.FirstOrDefault(p=>p.Ready&&Voices.Items.Contains(p.Name)) is SpeechPack available)Voices.SelectedItem=available.Name;
+    if((SelectedPack is {Ready:false}||OutputLang.SelectedIndex==0&&!Lada.Ready) && SpeechPack.All.FirstOrDefault(p=>p.Ready&&Voices.Items.Contains(p.Name)) is SpeechPack available)Voices.SelectedItem=available.Name;
     VoiceButton();
  }
  async void Calibrate(object sender,RoutedEventArgs e){

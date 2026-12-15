@@ -1,10 +1,11 @@
 record Proximity(int Left,int Right,double Ahead,double Behind,bool Available){
  public static Proximity Read(Dictionary<string,double> d,double length){
     int side=(int)d.GetValueOrDefault("CarLeftRight");
+    if(d.GetValueOrDefault("IsReplayPlaying")==1||d.GetValueOrDefault("OnPitRoad")==1)return new(0,0,double.PositiveInfinity,double.PositiveInfinity,false);
     double front=double.PositiveInfinity,rear=double.PositiveInfinity;
     int player=(int)d.GetValueOrDefault("PlayerCarIdx",-1);
     double pos=d.GetValueOrDefault("LapDistPct",-1);
-    if(length>100&&player>=0&&pos is >=0 and <=1){
+    if(double.IsFinite(length)&&length>100&&player is >=0 and <64&&pos is >=0 and <=1){
         for(int i=0;i<64;i++){
             if(i==player||d.GetValueOrDefault("CarIdxOnPitRoad"+i)==1)continue;
             var pct=d.GetValueOrDefault("CarIdxLapDistPct"+i,-1);

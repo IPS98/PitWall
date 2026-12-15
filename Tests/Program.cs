@@ -136,15 +136,15 @@ using(var replay=MemoryMappedFile.CreateNew(null,65536))
 using(var view=replay.CreateViewAccessor())
 using(var reader=new Sim()){
     typeof(Sim).GetField("view",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(reader,view);
-    var names="FuelLevel LapCompleted LapDistPct SessionTime PitSvFlags PitSvFuel IsOnTrack CarIdxClassPosition".Split();
+    var names="FuelLevel LapCompleted LapDistPct SessionTime PitSvFlags PitSvFuel IsOnTrack CarIdxClassPosition PlayerCarIdx CarLeftRight IsReplayPlaying OnPitRoad CarIdxLapDistPct CarIdxOnPitRoad".Split();
     view.Write(4,1);view.Write(24,names.Length);view.Write(28,128);view.Write(32,1);view.Write(52,4096);
     for(int i=0;i<names.Length;i++){
         int addr=128+i*144;
-        view.Write(addr,new[]{4,2,4,5,3,4,1,2}[i]);view.Write(addr+4,i*8);view.Write(addr+8,i==7?2:1);
+        view.Write(addr,new[]{4,2,4,5,3,4,1,2,2,2,1,1,4,1}[i]);view.Write(addr+4,i*8);view.Write(addr+8,i is 7 or 12 or 13?2:1);
         view.WriteArray(addr+16,System.Text.Encoding.ASCII.GetBytes(names[i]),0,names[i].Length);
     }
     void Driver(string name,int rev){
-        var yaml=System.Text.Encoding.ASCII.GetBytes("Drivers:\n - CarIdx: 0\n   UserName: "+name+"\n - SectorStartPct: 0\n - SectorStartPct: 0.30\n - SectorStartPct: 0.70");
+        var yaml=System.Text.Encoding.ASCII.GetBytes("TrackLength: 4 km\nDrivers:\n - CarIdx: 0\n   UserName: "+name+"\n - SectorStartPct: 0\n - SectorStartPct: 0.30\n - SectorStartPct: 0.70");
         view.WriteArray(8192,yaml,0,yaml.Length);view.Write(16,yaml.Length);view.Write(20,8192);view.Write(12,rev);
     }
     Driver("Driver A",1);
@@ -153,7 +153,13 @@ using(var reader=new Sim()){
         if(tick==1500)Driver("Driver B",2);
         view.Write(48,tick);view.Write(4096,50f-tick/200f);view.Write(4104,tick/500);view.Write(4112,(tick%500)/500f);
         view.Write(4120,tick*.2);view.Write(4128,16);view.Write(4136,20f);view.Write(4144,(byte)1);view.Write(4156,2);
+        view.Write(4168,2);view.Write(4196,(float)(((tick%500)/500.0+.003)%1));
         var frame=reader.Read();
+        var close=reader.RadarSample();
+        Check(close!=null&&close.Left==1&&Math.Abs(close.Ahead-12)<.001);
+        view.Write(4168,3);Check(reader.RadarSample().Right==1);
+        view.Write(4184,(byte)1);Check(reader.RadarSample()==null);view.Write(4184,(byte)0);
+        view.Write(4176,(byte)1);Check(reader.RadarSample()==null);view.Write(4176,(byte)0);
         meter.Track((int)frame["LapCompleted"],frame["FuelLevel"],false);
         clock.Sample(reader.Info.Boundaries,frame["LapDistPct"],frame["SessionTime"],false);
         if(tick==1)Check(reader.Info.Drivers[0]=="Driver A");
@@ -226,6 +232,20 @@ var sheet=Metadata.Parse("TrackLength: 4 km\n - TireIndex: 3\n   TireCompoundTyp
 Check(sheet.IndexFor(true)==3&&sheet.IndexFor(false)==2&&sheet.Metres==4000);
 var near=Proximity.Read(new(){{"PlayerCarIdx",0},{"CarLeftRight",4},{"LapDistPct",.999},{"CarIdxLapDistPct1",.002},{"CarIdxLapDistPct2",.995},{"CarIdxLapDistPct3",.998},{"CarIdxOnPitRoad3",1}},4000);
 Check(near.Left==1&&near.Right==1&&Math.Abs(near.Ahead-12)<.001&&Math.Abs(near.Behind-16)<.001);
+foreach(var line in new[]{"Заправ 30 літрів заміни тільки передні колеса не роби ремонт","Please add 30 liters change front tires no fast repair","Заправь 30 литров поменяй передние колеса без ремонта"}){
+    Check(PitPlan.Parse(line)?.Plan==new PitPlan(3,30,0));
+}
+foreach(var line in new[]{"заправ 20 літрів? заміни всі","заправ 20 літрів і 35","заправ 20 літрів, ні, 35 літрів","заправ 20 літрів та заміни невідомі колеса","add 15 liters and no fuel","заміни передні й задні","change all and no tires","fit wets and fit slicks","pressure front left 150.5 kpa"})Check(PitPlan.Parse(line)==null);
+foreach(int litres in Enumerable.Range(1,999)){
+    foreach(var fragment in new[]{$"Заправ {litres} літрів",$"Заправь {litres} литров",$"Add {litres} liters"}){
+        Check(PitPlan.Parse(fragment)==new Order(2,litres));
+        Check(PitPlan.Parse(fragment+"?")==null);
+    }
+}
+for(int sideCode=0;sideCode<=6;sideCode++){
+    var signal=Proximity.Read(new(){{"CarLeftRight",sideCode}},0);
+    Check(signal.Available==(sideCode!=0)&&signal.Left==new[]{0,0,1,0,1,2,0}[sideCode]&&signal.Right==new[]{0,0,0,1,1,0,2}[sideCode]);
+}
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

@@ -17,13 +17,18 @@ record PitPlan(int Mask=-1,int Fuel=-1,int Repair=-1,int Glass=-1,int Compound=-
     return 0;
  }
  public static Order Parse(string text){
-    if(string.IsNullOrWhiteSpace(text)||text.TrimEnd().EndsWith('?'))return null;
+    if(string.IsNullOrWhiteSpace(text)||text.Contains('?')||text.Length>300)return null;
     var s=Radio.Clean(text);
     const string stop=@"(?:на наступному (?:піт[ -]?стопі|піті)|на следующем пит[ -]?стопе|on the next (?:pit )?stop)";
     s=Regex.Replace(s,"^"+stop+@",? | "+stop+"$","");
+    s=Regex.Replace(s,@"^(?:будь ласка|пожалуйста|please),? |,? (?:будь ласка|пожалуйста|please)$","");
+    s=Regex.Replace(s,@"(?<=\d)[ -](?=літр|литр|lit[er])"," ");
+    s=Regex.Replace(s,@"\b(?:кіло ?паскал(?:ів|я)|килопаскал(?:ей|я)|kilopascals?)\b","кпа");
     if(Radio.Parse(s) is Order simple)return simple;
+    // Speech recognition often omits delimiters between complete instructions.
+    s=Regex.Replace(s,@"(?<=\b(?:літрів|литров|liters|litres|гуму|резину|tires|колеса|шини|шины|repair|ремонт|скло|стекло|windshield)) (?=(?:заміни|поміняй|замени|поменяй|постав|не роби ремонт|без ремонту|очисти|заправ|додай|залей|change|add|no fast repair|clean windshield)\b)",", ");
     var plan=new PitPlan();
-    var parts=Regex.Split(s,@",\s*(?:(?:і|та|и|and) )?| (?:і|та|и|and) ");
+    var parts=Regex.Split(s,@",\s*(?:(?:і|й|та|и|and) )?| (?:і|й|та|и|and) ");
     foreach(string part in parts){
         var basic=Radio.Parse(part);
         if(basic?.Mode==2&&plan.Fuel<0&&Radio.HasLitres(part))plan=plan with{Fuel=basic.Liters};
