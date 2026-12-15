@@ -252,11 +252,11 @@ public partial class PitWindow:Window {
     Run(tag);
  }
  static bool ValidName(string n)=>n.Length is >0 and <=40&&System.Text.RegularExpressions.Regex.IsMatch(n,@"^\p{L}[\p{L}\p{M}’'-]*(?: +\p{L}[\p{L}\p{M}’'-]*){0,2}$");
- bool NameRequest(string text,bool passive){
+ bool NameRequest(string text,bool passive,bool microphone){
     if(RadioCheck(text)){
         Say(NamePrefix+L("Чую тебе, прийом.","I hear you. Over.","Слышу тебя, приём."));return true;
     }
-    if(IntroducedName(text) is string introduced){
+    if((microphone?VoiceName(text):IntroducedName(text)) is string introduced){
         if(passive){
             Say(L("Щоб змінити ім’я, затисни кнопку розмови й повтори.","Hold push to talk and repeat to change your name.","Чтобы изменить имя, зажми кнопку разговора и повтори."));return true;
         }
@@ -276,7 +276,7 @@ public partial class PitWindow:Window {
     if(!microphone&&busy)revision++;
     if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
     questionId++;Heard.Text=text;Say("› "+text,false);
-    if(NameRequest(text,passive))return;
+    if(NameRequest(text,passive,microphone))return;
     if(!connected){Say(T("Waiting")+" • iRacing",false);return;}
     if(PitChange.Requested(text)){
         if(AllowPit.IsChecked==true&&(!passive||Listening.SelectedIndex==1||AmbientPit.IsChecked==true))UndoPit();

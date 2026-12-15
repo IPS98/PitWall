@@ -26,10 +26,10 @@ static class Natural {
     s=Regex.Replace(s,@"\b(?:на (?:наступному |следующем |ближайшем |найближчому )?(?:піт[ -]?стопі|піті|пит[ -]?стопе|пите)|(?:at|on) (?:the )?(?:next )?pit stop)\b", " ");
     s=Regex.Replace(s,@"\bна (передній|задній|передней|задней) (осі|оси)\b","$1 вісь");
     s=Regex.Replace(s,@"\bна (перед|зад)\b","$1");
-    s=Regex.Replace(s,@"\b(?:на заміну|під заміну|на замену|заміна|замена|t[yi]re change)\b","заміни");
+    s=Regex.Replace(s,@"\b(?:на заміну|під заміну|на замену|заміна|замена|t[yi]re change)\b","замінити");
     s=Regex.Replace(s,@"\b(?:будь ласка|пожалуйста|please)\b"," ");
     s=Regex.Replace(s,@"\s+"," ").Trim(' ');
-    s=Regex.Replace(s,@"(?<=заміни|замени|change|шини|шины|tires) *[,:–—-] *(?=тільки |лише |только |only |передн|задн|front |rear )"," ");
+    s=Regex.Replace(s,@"(?<=замінити|заміни|замени|change|шини|шины|tires) *[,:–—-] *(?=тільки |лише |только |only |передн|задн|front |rear )"," ");
     return Regex.Replace(s,@"^(?:, )|(?:,)$","");
  }
  public static Order Service(string part){
@@ -79,7 +79,7 @@ static class Natural {
     }
     if(Has("піт","пит","pit","сектор","sector","поперед","позад","вперед","сзади","ahead","behind"))return s;
     if(gas&&finish&&Has("вистач","достат","дої","хват","доед","дотяг","enough","make","last"))return "enough fuel to finish";
-    if(gas&&Has("витрат","розхід","расход","спожив","жрет","жрёт","спал","burn","consum","using"))return "fuel consumption";
+    if(!tires&&Has("витрат","розхід","расход","спожив","витрач","трачу","жрет","жрёт","спал","burn","consum","using"))return "fuel consumption";
     if(gas&&!Has("стратег","strategy"))return "fuel";
     if(laps){
         if(Has("різниц","разниц","delta","gap","повіль","медлен"))return s;

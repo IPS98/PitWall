@@ -11,9 +11,20 @@ public partial class PitWindow {
  }
  static bool RadioCheck(string text){
     var s=Radio.Clean(ConversationText(text));
+    // A short radio check is read-only, so tolerate phonetic variants and filler words.
+    var parts=Regex.Split(s,@"[ ,.!?]+");
+    if(parts.Length<=12&&parts.Any(w=>w is "чути" or "чутно" or "чуєш" or "чуєте" or "чуті" or "слышно" or "слышишь" or "слышите" or "hear" or "copy")&&
+       parts.All(w=>w is "а" or "ну" or "і" or "раз" or "два" or "три" or "зараз" or "мене" or "мане" or "меня" or "мєня" or "ти" or "ви" or "як" or "йок" or "якось" or "я" or "чи" or "там" or "тут" or "добре" or "чітко" or "нормально" or "чути" or "чуті" or "чутно" or "чуєш" or "чуєте" or "мені" or "как" or "хорошо" or "сейчас" or "ты" or "вы" or "ли" or "слышно" or "слышишь" or "слышите" or "по" or "рації" or "рации" or "радіо" or "радио" or "can" or "do" or "you" or "hear" or "copy" or "me" or "loud" or "and" or "clear" or "now" or "okay" or "how" or "well" or "clearly"))return true;
     return Regex.IsMatch(s,@"^(?:(?:як|як добре|наскільки добре|як ти|як ви|чи|чи добре|ти|ви|добре|нормально)? ?(?:мене |меня |мєня )?(?:чути|чутно|чуєш|чуєте|слышно|слышишь|слышите)(?: мене| меня)?(?: добре| нормально| зараз)?|(?:как|как хорошо|насколько хорошо|как ты|как вы|ты|вы|хорошо|нормально) (?:меня |мене )?(?:слышно|слышишь|слышите|чути)(?: меня)?(?: хорошо| нормально)?|перевірка (?:радіо|зв'?язку|мікрофона)|проверка (?:радио|связи|микрофона)|ти на зв'?язку|ты на связи|radio check|mic check|sound check|do you copy|(?:how (?:well )?(?:can|do)|can|do) you hear me(?: now| clearly| okay)?|are you there)$");
  }
  static bool IsNameQuery(string text)=>Radio.Clean(ConversationText(text)) is "who am i" or "my name" or "what is my name" or "what's my name" or "моє ім'я" or "моє імя" or "яке моє ім'я" or "яке моє імя" or "як мене звати" or "як мене зовуть" or "хто я" or "как меня зовут" or "моё имя" or "мое имя" or "как моё имя" or "как мое имя";
+ string VoiceName(string text){
+    string name=IntroducedName(text);
+    if(name==null||profiles.ContainsKey(name))return name;
+    // Restrict homophone correction to the name slot in spoken introductions.
+    // An explicitly saved spelling always wins.
+    return name.ToLowerInvariant() switch{"воно"=>"Вано",_=>name};
+ }
  static string IntroducedName(string text){
     var s=ConversationText(text).TrimEnd('.','!','…');
     var m=Regex.Match(s,@"(?i)^(?:мене (?:звати|зовуть|зовут|кличуть)|меня (?:зовут|зовуть)|(?:називай|клич|зви) мене|(?:называй|зови) меня|my name is|call me|мо[єеё] [іи]м'?я|(?:запам'ятай|запомни),? (?:мо[єеё] [іи]м'?я|мене звати|меня зовут))(?: *[,:–—.-] *| +)(?:це |это )?(.+)$");

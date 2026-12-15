@@ -16,7 +16,7 @@ public partial class PitWindow {
     string transcript=string.IsNullOrWhiteSpace(text)?T("No speech detected"):text;
     string action="";
     if(RadioCheck(text))action=U("Перевірка зв’язку","Radio check","Проверка связи");
-    else if(IntroducedName(text) is string name)action=U("Ім’я","Name","Имя")+" · "+name;
+    else if(VoiceName(text) is string name)action=U("Ім’я","Name","Имя")+" · "+name;
     else if(IsNameQuery(text))action=T("Who am I");
     else if(PitPlan.Parse(text) is Order order)
         action=order.Mode==2&&!Radio.HasLitres(text)?U("Повтори з одиницею виміру","Repeat with units","Повтори с единицей измерения"):Describe(order);

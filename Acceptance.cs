@@ -174,13 +174,14 @@ public partial class PitWindow {
         Require(Driver.Text=="Ваня"&&Reply.Text=="Ваня"&&Command.Text=="","Name button saves typed name");
         foreach(var phrase in new[]{"моє імя вано","Моє імʼя — Вано.","Пітвол, моє ім’я, Вано!","Моє ім я Вано","Моє ім'я це Вано","Мене зовуть Вано","Моё имя Вано","Call me Вано"})
             Require(IntroducedName(phrase)=="Вано","Introduction "+phrase);
+        Require(VoiceName("Моє ім’я Воно.")=="Вано"&&IntroducedName("Моє ім’я Воно.")=="Воно","Speech-only homophone correction");
         Run("моє імя вано",false,true);
         Require(Driver.Text=="Вано"&&Reply.Text.Contains("Вано"),"Voice nickname");
         Run("Яке моє ім’я?");Require(Reply.Text=="Вано","Recall nickname");
         ShowMicResult("Моє ім’я Олег",100);
         Require(MicReport.Text.Contains("· Олег")&&Driver.Text=="Вано","Preview does not change name");
         connected=false;
-        foreach(var phrase in new[]{"Як мене чути?","Пітвол, ти мене чуєш?","Алло, як мене чутно?","Перевірка зв’язку","Как меня слышно?","Ты меня слышишь?","Radio check","Can you hear me?"}){
+        foreach(var phrase in new[]{"Як мене чути?","Йок мане чути.","А зараз мене нормально чути?","Пітвол, ти мене чуєш?","Алло, як мене чутно?","Перевірка зв’язку","Как меня слышно?","Ты меня слышишь?","Radio check","Can you hear me?"}){
             Run(phrase,false,true);Require(Reply.Text.Contains("Чую тебе")&&Driver.Text=="Вано","Radio check "+phrase);
         }
         connected=true;
@@ -244,7 +245,7 @@ public partial class PitWindow {
             using var speech=new MemoryStream();var block=new byte[4096];int read;
             while((read=pcm.Read(block,0,block.Length))>0)speech.Write(block,0,read);
             var heard=await Task.Run(()=>voice.Decode(speech.ToArray(),"uk"));
-            LogStep($"Conversation {phrase} heard: {heard} / check={RadioCheck(heard)} / name={IntroducedName(heard)} / tires={PitPlan.Parse(heard)?.Plan?.Mask}");
+            LogStep($"Conversation {phrase} heard: {heard} / check={RadioCheck(heard)} / name={VoiceName(heard)} / tires={PitPlan.Parse(heard)?.Plan?.Mask}");
         }
         for(int i=0;i<3;i++){
             var path=Path.GetFullPath($"speech{i}.wav");
