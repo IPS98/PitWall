@@ -169,6 +169,19 @@ public partial class PitWindow {
         Run("Яка позиція?");Require(Log.Text.Contains("Driver A, Позиція 7"),"Driver greeting");
         Command.Text="Ваня";Example(NameButton,null);
         Require(Driver.Text=="Ваня"&&Reply.Text=="Ваня"&&Command.Text=="","Name button saves typed name");
+        foreach(var phrase in new[]{"моє імя вано","Моє імʼя — Вано.","Пітвол, моє ім’я, Вано!","Моє ім я Вано","Моє ім'я це Вано","Мене зовуть Вано","Моё имя Вано","Call me Вано"})
+            Require(IntroducedName(phrase)=="Вано","Introduction "+phrase);
+        Run("моє імя вано",false,true);
+        Require(Driver.Text=="Вано"&&Reply.Text.Contains("Вано"),"Voice nickname");
+        Run("Яке моє ім’я?");Require(Reply.Text=="Вано","Recall nickname");
+        ShowMicResult("Моє ім’я Олег",100);
+        Require(MicReport.Text.Contains("· Олег")&&Driver.Text=="Вано","Preview does not change name");
+        connected=false;
+        foreach(var phrase in new[]{"Як мене чути?","Пітвол, ти мене чуєш?","Алло, як мене чутно?","Перевірка зв’язку","Как меня слышно?","Ты меня слышишь?","Radio check","Can you hear me?"}){
+            Run(phrase,false,true);Require(Reply.Text.Contains("Чую тебе")&&Driver.Text=="Вано","Radio check "+phrase);
+        }
+        connected=true;
+        Require(IntroducedName("Моє ім’я не Вано")==null&&IntroducedName("Моє ім’я Вано?")==null&&IntroducedName("Моє ім’я Вано і заправ")==null,"Reject ambiguous names");
         Run("Мене звати Олег.");Require(Driver.Text=="Олег","Spoken introduction");
         Run("Мене звати Андрій",true);Require(Driver.Text=="Олег","Ambient cannot overwrite profile");
         Driver.Text="Ваня";Example(NameButton,null);
@@ -218,6 +231,15 @@ public partial class PitWindow {
         await voice.Preload();LogStep("Preloaded Whisper "+voice.Backend);
         await Lada.Install();LogStep("PASS Ukrainian voice checksums");
         Direct.IsChecked=true;Rate.Value=1;
+        foreach(string phrase in new[]{"Як мене чути?","Моє ім’я Вано."}){
+            await Lada.Synthesize(phrase,"conversation.wav",0);
+            using var input=new AudioFileReader("conversation.wav");
+            var pcm=new SampleToWaveProvider16(new WdlResamplingSampleProvider(input,16000));
+            using var speech=new MemoryStream();var block=new byte[4096];int read;
+            while((read=pcm.Read(block,0,block.Length))>0)speech.Write(block,0,read);
+            var heard=await Task.Run(()=>voice.Decode(speech.ToArray(),"uk"));
+            LogStep($"Conversation {phrase} heard: {heard} / check={RadioCheck(heard)} / name={IntroducedName(heard)}");
+        }
         for(int i=0;i<3;i++){
             var path=Path.GetFullPath($"speech{i}.wav");
             await Lada.Synthesize("Заправ двадцять літрів.",path,i);

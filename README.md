@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.15 RC2 · Windows x64 · C# / WPF · .NET 10**
+**0.15 RC3 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -106,3 +106,4 @@ Superseded or late voice results are discarded. The optional radar polls indepen
 The live overlay appears only for CarLeftRight codes 2–6. Mint is the player, orange shows side and count. These are symbolic slots. No distances or exact offsets are inferred. DEMO simulates traffic.
 
 F12 toggles radar placement even when voice is off. Remap it under Controls → Radar edit mode, including a wheel button. Existing F12 assignments take priority. One orange bar represents each car alongside.
+Use push to talk for “My name is Alex”. “Can you hear me?” works without telemetry. Microphone test previews the intent without saving a profile.

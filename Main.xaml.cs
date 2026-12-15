@@ -251,14 +251,15 @@ public partial class PitWindow:Window {
     }
     Run(tag);
  }
- static bool IsNameQuery(string text)=>Radio.Clean(text) is "who am i" or "my name" or "what is my name" or "what's my name" or "моє ім'я" or "моє імя" or "як мене звати" or "хто я" or "как меня зовут" or "моё имя" or "мое имя";
  static bool ValidName(string n)=>n.Length is >0 and <=40&&System.Text.RegularExpressions.Regex.IsMatch(n,@"^\p{L}[\p{L}\p{M}’'-]*(?: +\p{L}[\p{L}\p{M}’'-]*){0,2}$");
- static string IntroducedName(string text){
-    var m=System.Text.RegularExpressions.Regex.Match(text.Trim().TrimEnd('.','!'),@"^(?:мене звати|меня зовут|називай мене|называй меня|my name is|call me|моє ім[’']?я|мо[её] имя)\s*[:,–—-]?\s+(.+)$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    return m.Success&&ValidName(m.Groups[1].Value)?m.Groups[1].Value:null;
- }
  bool NameRequest(string text,bool passive){
-    if(!passive&&IntroducedName(text) is string introduced){
+    if(RadioCheck(text)){
+        Say(NamePrefix+L("Чую тебе, прийом.","I hear you. Over.","Слышу тебя, приём."));return true;
+    }
+    if(IntroducedName(text) is string introduced){
+        if(passive){
+            Say(L("Щоб змінити ім’я, затисни кнопку розмови й повтори.","Hold push to talk and repeat to change your name.","Чтобы изменить имя, зажми кнопку разговора и повтори."));return true;
+        }
         if(SaveDriver(introduced))Say(L("Запам’ятав, ","Got it, ","Запомнил, ")+introduced+".");
         return true;
     }
