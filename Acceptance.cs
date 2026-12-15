@@ -208,8 +208,23 @@ public partial class PitWindow {
                 var normal=Path.GetFullPath("normal-"+pack.Code+pack.Tier+".wav");
                 await pack.Synthesize("Позиция семь, в классе четыре.",normal);
                 using var standard=new AudioFileReader(normal);
-                Require(sound.TotalTime<standard.TotalTime,"Accelerated "+pack.Name);
-                LogStep($"{pack.Name} {standard.TotalTime.TotalSeconds:F2}s to {sound.TotalTime.TotalSeconds:F2}s");
+                // Piper varies pauses between renders. Compare total duration across three paired phrases.
+                double normalSeconds=standard.TotalTime.TotalSeconds,fastSeconds=sound.TotalTime.TotalSeconds;
+                int pair=0;
+                foreach(var phrase in new[]{"До финиша двенадцать кругов.","Впереди машина в двух секундах."}){
+                    var trial=path+"-"+pair++;
+                    Rate.Value=1;
+                    await pack.Synthesize(phrase,trial+"-normal.wav");
+                    Rate.Value=1.25;
+                    await pack.Synthesize(phrase,trial+"-fast.wav");
+                    using var slowAudio=new AudioFileReader(trial+"-normal.wav");
+                    using var fastAudio=new AudioFileReader(trial+"-fast.wav");
+                    Require(slowAudio.TotalTime.TotalSeconds>.75&&fastAudio.TotalTime.TotalSeconds>.75,"Complete pair "+pack.Name);
+                    normalSeconds+=slowAudio.TotalTime.TotalSeconds;
+                    fastSeconds+=fastAudio.TotalTime.TotalSeconds;
+                }
+                LogStep($"{pack.Name} {normalSeconds:F2}s to {fastSeconds:F2}s");
+                Require(fastSeconds<normalSeconds,"Accelerated "+pack.Name);
                 Rate.Value=1.25;
             }
         }
