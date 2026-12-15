@@ -66,11 +66,16 @@ sealed class Telemetry : IDisposable {
                 file=MemoryMappedFile.OpenExisting(@"Local\IRSDKMemMapFileName",MemoryMappedFileRights.Read);
                 view=file.CreateViewAccessor(0,0,MemoryMappedFileAccess.Read);
             }
-            return Sample(view,now);
+            for(int attempt=0;attempt<3;attempt++){
+                var result=Sample(view,now);
+                if(!torn)return result;
+            }
+            return null;
         }catch(Exception){Dispose();retry=now+900;return null;}
     }
+    bool torn;
     internal Proximity Sample(MemoryMappedViewAccessor source,long now){
-        view=source;
+        torn=false;view=source;
         int buffers=I(32);
         if((I(4)&1)==0||buffers is <1 or >4){Dispose();retry=now+500;return null;}
         int h=48;
@@ -87,7 +92,8 @@ sealed class Telemetry : IDisposable {
                 p+=field.Type<=1?1:4;
             }
         }
-        if(tick!=I(h)||start!=I(h+4)||(I(4)&1)==0)return null;
+        if(tick!=I(h)||start!=I(h+4)){torn=true;return null;}
+        if((I(4)&1)==0){Active=Connected=false;return null;}
         Connected=true;
         Active=frame.GetValueOrDefault("IsOnTrack")==1&&frame.GetValueOrDefault("OnPitRoad",-1)==0&&frame.GetValueOrDefault("IsReplayPlaying",-1)==0;
         return Active?Proximity.Read(frame,length):null;

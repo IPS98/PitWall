@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
@@ -12,8 +13,13 @@ sealed class RadarPanel : Window {
     readonly string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PitWallRadar");
     string FileName=>Path.Combine(folder,"layout.json");
     Config config=new();
-    readonly Telemetry source=new();
-    readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(24)};
+    RadarFeed source;
+    readonly Stopwatch demoClock=new();
+    readonly Stopwatch clock=Stopwatch.StartNew();
+    long lastUpdate=-100;
+    (double width,double opacity,double x,double y,Rect desktop)? placement;
+    void StopFeed(){source?.Dispose();source=null;}
+    readonly DispatcherTimer timer=new(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(32)};
     RadarWindow hud;
     readonly RadarFace sample=new(){Extended=true,Height=168};
     readonly TextBlock status=new(),sizeLabel=new(),alphaLabel=new(),help=new(),note=new();
@@ -36,7 +42,7 @@ sealed class RadarPanel : Window {
         testing=check;
         if(!testing)try{if(File.Exists(FileName))config=JsonSerializer.Deserialize<Config>(File.ReadAllText(FileName))??new();}catch{}
         config=config with{X=Math.Clamp(config.X,0,100),Y=Math.Clamp(config.Y,0,100),Lang=Math.Clamp(config.Lang,0,2)};
-        Title="PitWall Radar";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
+        Title="PitWall Radar 1.1";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
         MinWidth=420;MinHeight=350;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=ColorOf("#091321");Foreground=Brushes.White;FontFamily=new("Segoe UI");FontSize=15;
         var layout=new StackPanel{Margin=new(22,18,22,16)};
@@ -44,7 +50,7 @@ sealed class RadarPanel : Window {
         var header=new DockPanel();
         DockPanel.SetDock(languages,Dock.Right);languages.VerticalAlignment=VerticalAlignment.Center;
         languages.SelectedIndex=config.Lang;header.Children.Add(languages);
-        header.Children.Add(new TextBlock{Text="PitWall Radar",FontSize=27,FontWeight=FontWeights.Bold});
+        header.Children.Add(new TextBlock{Text="PitWall Radar 1.1",FontSize=27,FontWeight=FontWeights.Bold});
         layout.Children.Add(header);
         status.Margin=new(0,6,0,10);status.Foreground=ColorOf("#61EBD2");layout.Children.Add(status);
         var preview=new StackPanel();preview.Children.Add(sample);
@@ -68,12 +74,20 @@ sealed class RadarPanel : Window {
         center.Click+=(_,_)=>{config=config with{X=50,Y=50};Save();Tick();};
         languages.SelectionChanged+=(_,_)=>{config=config with{Lang=languages.SelectedIndex};Labels();Tick();};
         visible.Unchecked+=(_,_)=>{editing=false;Labels();Tick();};
-        demo.Checked+=(_,_)=>{source.Dispose();Tick();};
-        demo.Unchecked+=(_,_)=>Tick();
+        visible.Checked+=(_,_)=>Tick();
+        demo.Checked+=(_,_)=>{StopFeed();demoClock.Restart();Tick();};
+        demo.Unchecked+=(_,_)=>{demoClock.Reset();Tick();};
         Labels();
-        timer.Tick+=(_,_)=>Tick();
-        Loaded+=(_,_)=>{if(!testing){Tick();timer.Start();}};
-        Closed+=(_,_)=>{timer.Stop();hud?.Close();source.Dispose();Save();};
+        // Rendering follows the compositor. A timer wakes hidden windows when no frames are being produced.
+        timer.Tick+=(_,_)=>{if(clock.ElapsedMilliseconds-lastUpdate>=30)Tick();};
+        Loaded+=(_,_)=>{if(!testing)StartLoop();};
+        Closed+=(_,_)=>{CompositionTarget.Rendering-=RenderFrame;timer.Stop();hud?.Close();StopFeed();Save();};
+    }
+    void StartLoop(){
+        Tick();timer.Start();CompositionTarget.Rendering+=RenderFrame;
+    }
+    void RenderFrame(object sender,EventArgs args){
+        if(clock.ElapsedMilliseconds-lastUpdate>=7)Tick();
     }
     void Labels(){
         visible.Content=L("Показувати радар","Show radar","Показывать радар");
@@ -103,23 +117,42 @@ sealed class RadarPanel : Window {
             Y=Math.Clamp(100*(hud.Top-SystemParameters.VirtualScreenTop)/Math.Max(1,SystemParameters.VirtualScreenHeight-hud.Height),0,100)};
         Save();Tick();
     }
+    bool updating;
     void Tick(){
-        if(hud?.Moving==true)return;
+        if(updating)return;
+        updating=true;
+        try{UpdateRadar();}finally{updating=false;}
+    }
+    void UpdateRadar(){
+        lastUpdate=clock.ElapsedMilliseconds;
+        bool moving=hud?.Moving==true;
         bool down=!testing&&key.IsChecked==true&&GetAsyncKeyState(123)<0;
-        if(down&&!wasDown){wasDown=true;Toggle();return;}
+        if(!moving&&down&&!wasDown)Toggle();
         wasDown=down;
-        long now=Environment.TickCount64;
         bool simulation=demo.IsChecked==true;
-        var reading=editing?Proximity.Side(4) with{First=0}:simulation?Proximity.Demo(now):testing||visible.IsChecked!=true?null:source.Read(now);
+        bool enabled=visible.IsChecked==true;
+        if(!enabled||simulation||testing)StopFeed();
+        else source??=new RadarFeed();
+        var live=source?.Current();
+        var reading=simulation?Proximity.Demo(demoClock.ElapsedMilliseconds):live?.Reading;
+        // A placement guide is only needed without an active pass. Never mask the demo.
+        if(editing&&!simulation&&reading?.Occupied!=true)reading=Proximity.Side(4) with{First=0};
         string label=editing?L("ПЕРЕТЯГНИ","DRAG","ПЕРЕТАЩИ"):simulation?"DEMO":"";
-        status.Text=editing?label:visible.IsChecked!=true?L("Вимкнено","Off","Выключено"):simulation?"DEMO":source.Active?"iRacing  ·  LIVE":source.Connected?L("Очікую виїзду на трасу","Waiting for track","Ожидание выезда"):L("Очікую на iRacing","Waiting for iRacing","Ожидание iRacing");
+        string message=editing?label:!enabled?L("Вимкнено","Off","Выключено"):simulation?"DEMO":live?.Active==true?"iRacing  ·  LIVE":live?.Connected==true?L("Очікую виїзду на трасу","Waiting for track","Ожидание выезда"):L("Очікую на iRacing","Waiting for iRacing","Ожидание iRacing");
+        if(status.Text!=message)status.Text=message;
         if(WindowState!=WindowState.Minimized)sample.Set(reading,label);
+        if(moving){hud.Face.Set(reading,label);return;}
         if(hud!=null&&hud.Editable!=editing){hud.Close();hud=null;}
-        if(!editing&&(visible.IsChecked!=true||reading?.Occupied!=true)){if(hud?.IsVisible==true)hud.Hide();return;}
-        if(hud==null){hud=new RadarWindow(editing,Drop,Toggle);hud.Face.Extended=true;}
-        hud.Width=size.Value;hud.Height=size.Value*190/300;hud.Opacity=editing?1:alpha.Value/100;
-        hud.Left=SystemParameters.VirtualScreenLeft+(SystemParameters.VirtualScreenWidth-hud.Width)*config.X/100;
-        hud.Top=SystemParameters.VirtualScreenTop+(SystemParameters.VirtualScreenHeight-hud.Height)*config.Y/100;
+        if(!editing&&(!enabled||reading?.Occupied!=true)){if(hud?.IsVisible==true)hud.Hide();return;}
+        if(hud==null){hud=new RadarWindow(editing,Drop,Toggle);hud.Face.Extended=true;placement=null;}
+        var desktop=new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight);
+        double opacity=editing?1:alpha.Value/100;
+        if(placement!=(size.Value,opacity,config.X,config.Y,desktop)){
+            placement=(size.Value,opacity,config.X,config.Y,desktop);
+            hud.Width=size.Value;hud.Height=size.Value*190/300;hud.Opacity=opacity;
+            hud.Left=desktop.Left+(desktop.Width-hud.Width)*config.X/100;
+            hud.Top=desktop.Top+(desktop.Height-hud.Height)*config.Y/100;
+        }
         hud.Face.Set(reading,label);
         if(!hud.IsVisible)hud.Show();
     }
@@ -143,11 +176,47 @@ sealed class RadarPanel : Window {
         }
         Console.WriteLine("PASS placement, visibility, equal scales, motion and separation");
     }
+    void CheckMotion(){
+        // Exercise the actual WPF pump and both windows across the centre of an overtake.
+        demo.IsChecked=true;
+        StartLoop();
+        var loop=new DispatcherFrame();
+        var probe=new DispatcherTimer(DispatcherPriority.Normal){Interval=TimeSpan.FromMilliseconds(40)};
+        var positions=new HashSet<int>();
+        var pixels=new HashSet<int>();
+        bool before=false,after=false,unlocked=false;
+        int editFrames=0;
+        probe.Tick+=(_,_)=>{
+            long t=demoClock.ElapsedMilliseconds;
+            if(t>=3650){loop.Continue=false;return;}
+            var p=hud?.Face.Reading;
+            if(p?.Right!=1||p!=sample.Reading||!double.IsFinite(p.First))throw new Exception("Lost demo marker");
+            if(positions.Add((int)Math.Round(p.First*100))&&editing)editFrames++;
+            var face=hud.Face;
+            int width=(int)Math.Ceiling(face.ActualWidth),height=(int)Math.Ceiling(face.ActualHeight);
+            if(width>0&&height>0){
+                var bmp=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
+                bmp.Render(face);
+                var column=new byte[height*4];
+                bmp.CopyPixels(new Int32Rect((int)(width*193.0/300),0,1,height),column,4,0);
+                int top=Array.FindIndex(column,b=>b>0);
+                if(top>=0)pixels.Add(top/4);
+            }
+            if(p.First< -2)before=true;
+            if(p.First>2)after=true;
+            if(t>=950&&!editing&&!unlocked)Toggle();
+            if(t>=2650&&editing){Toggle();unlocked=true;}
+        };
+        probe.Start();Dispatcher.PushFrame(loop);probe.Stop();
+        if(!before||!after||!unlocked||editFrames<10||positions.Count<25||pixels.Count<20)throw new Exception("Demo stalled");
+        demo.IsChecked=false;
+        if(hud?.IsVisible==true)throw new Exception("Demo left a stale car");
+    }
     [STAThread] static int Main(string[] args){
         var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
         bool check=args.Contains("--check");
         var panel=new RadarPanel(check);
-        if(check){panel.Show();panel.Check();panel.Close();return 0;}
+        if(check){panel.Show();panel.Check();panel.CheckMotion();panel.Close();return 0;}
         return app.Run(panel);
     }
 }
