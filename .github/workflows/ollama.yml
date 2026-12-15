@@ -22,7 +22,7 @@ jobs:
       - name: Start a local CPU-only Ollama instance
         run: |
           docker run -d --name pitwall-ai -p 127.0.0.1:11434:11434 ollama/ollama
-          curl --retry 10 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+          curl --retry 25 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
           docker exec pitwall-ai ollama pull qwen3:4b > /tmp/model.log 2>&1 || { tail -c 400 /tmp/model.log; exit 1; }
       - name: Check real predictions and validation in three languages
         env:
