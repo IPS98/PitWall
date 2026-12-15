@@ -24,7 +24,7 @@ class RadarFace:FrameworkElement {
     void Box(double x,double y,double w,double h,string c,double r=4)=>g.DrawRoundedRectangle(Paint(c),null,new Rect(x-w/2,y-h/2,w,h),r,r);
     // Leave the track visible around the indicators. Only the preview gets a label.
     if(Label!=""){
-        Box(0,-58,138,24,"#DF091321",7);
+        Box(0,-58,Label=="DEMO"?65:138,24,"#DF091321",7);
         var text=new FormattedText(Label,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI Bold"),14,Paint("#A7C9DD"),VisualTreeHelper.GetDpi(this).PixelsPerDip);
         g.DrawText(text,new Point(-text.Width/2,-68));
     }
@@ -37,8 +37,19 @@ class RadarFace:FrameworkElement {
         int cars=(sign<0?Reading?.Left:Reading?.Right)??0;
         for(int i=0;i<cars;i++){
             double x=sign*(43+17*i);
-            Box(x,0,14,80,"#F0091321",7);
-            Box(x,0,10,76,"#FF812B",5);
+            double gap=i==0?Reading.First:Reading.Second;
+            if(double.IsFinite(gap)){
+                // Above the driver means ahead. Keep the marker within the HUD.
+                double y=-Math.Clamp(gap*10,-48,48);
+                Box(x,y,15,46,"#F0091321",7);
+                Box(x,y,11,42,"#FF812B",5);
+            }else{
+                // A broken line is a side warning without a position estimate.
+                for(int j=-1;j<=1;j++){
+                    Box(x,j*28,13,25,"#F0091321",5);
+                    Box(x,j*28,9,21,"#FFAD47",4);
+                }
+            }
         }
     }
     g.Pop();g.Pop();
@@ -108,7 +119,7 @@ public partial class PitWindow {
  void CenterRadar(object sender,RoutedEventArgs e){
     radarX=radarY=50;StorePosition();UpdateModules();
  }
- static readonly Proximity example=Proximity.Side(4);
+ static readonly Proximity example=Proximity.Side(4) with{First=0};
  void DisplayRadar(Proximity state){
     if(radar?.Moving==true)return;
     if(radar!=null&&radar.Editable!=Editing){radar.Close();radar=null;}
@@ -127,13 +138,14 @@ public partial class PitWindow {
  void FastRadar(){
     if(Editing)return;
     Proximity sample;
-    try{sample=sim.RadarSample();}catch{sample=null;}
+    try{sample=demo?Proximity.Demo(Now):sim.RadarSample();}catch{sample=null;}
     DisplayRadar(sample);
+    if(OverlayPage.IsVisible)preview.Set(sample,demo?"DEMO":"");
  }
  void UpdateModules(){
     if(PreviewHost.Child==null)return;
-    var state=demo?Proximity.Side((Now/2500%6) switch{0=>2,1=>1,2=>3,3=>4,4=>5,_=>1}):
-        connected&&D("IsOnTrack")==1&&D("IsReplayPlaying")==0&&D("OnPitRoad")==0?Proximity.Side(D("CarLeftRight")):null;
+    var state=demo?Proximity.Demo(Now):
+        connected&&D("IsOnTrack")==1&&D("IsReplayPlaying")==0&&D("OnPitRoad")==0?Proximity.Read(d,sim.Info.Metres):null;
     preview.Set(Editing?example:state,Editing?U("ПРИКЛАД","PREVIEW","ПРИМЕР"):demo?"DEMO":"");
     RadarValues.Text=$"{RadarSize.Value:0} px   ·   {RadarAlpha.Value:0}%";
     DisplayRadar(state);

@@ -11,7 +11,7 @@ class Sim : IDisposable {
     public Metadata Info=Metadata.Empty;
     int version=-1;
     static readonly string[] Cars=["CarIdxClassPosition","CarIdxLastLapTime","CarIdxLapDistPct","CarIdxLapCompleted","CarIdxOnPitRoad","CarIdxClass"];
-    static readonly string[][] Labels=Cars.Select(key=>Enumerable.Range(0,64).Select(i=>key+i).ToArray()).ToArray();
+    internal static readonly string[][] Labels=Cars.Select(key=>Enumerable.Range(0,64).Select(i=>key+i).ToArray()).ToArray();
     int last=-1;
     long changed;
     int I(int p)=>view.ReadInt32(p);
@@ -69,8 +69,8 @@ class Sim : IDisposable {
         throw new InvalidOperationException();
     }
     // Fast path for the overlay. Do not publish partial frames to the race logic.
-    readonly Dictionary<string,double> nearFrame=new(4);
-    static readonly string[] FastKeys=["IsOnTrack","IsReplayPlaying","OnPitRoad","CarLeftRight"];
+    readonly Dictionary<string,double> nearFrame=new(140);
+    static readonly string[] FastKeys=["IsOnTrack","IsReplayPlaying","OnPitRoad","CarLeftRight","PlayerCarIdx","LapDistPct"];
     public Proximity RadarSample(){
         if(view==null||I(32) is <1 or >4||(I(4)&1)==0||I(24)!=fields.Count)return null;
         int h=48;
@@ -84,7 +84,18 @@ class Sim : IDisposable {
             nearFrame[key]=f.type switch{1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
         }
         if(nearFrame.GetValueOrDefault("IsOnTrack")!=1||nearFrame.GetValueOrDefault("OnPitRoad",1)!=0||nearFrame.GetValueOrDefault("IsReplayPlaying",1)!=0)return null;
-        return I(h)==tick&&I(h+4)==start?Proximity.Side(nearFrame.GetValueOrDefault("CarLeftRight")):null;
+        if(Proximity.Side(nearFrame.GetValueOrDefault("CarLeftRight")).Occupied){
+            for(int col=2;col<=4;col+=2){
+                var name=Cars[col];
+                if(!fields.TryGetValue(name,out var f))continue;
+                int stride=f.type==1?1:4;
+                for(int i=0;i<Math.Min(64,counts[name]);i++){
+                    int p=start+f.off+i*stride;
+                    nearFrame[Labels[col][i]]=f.type switch{1=>view.ReadByte(p),2=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
+                }
+            }
+        }
+        return I(h)==tick&&I(h+4)==start?Proximity.Read(nearFrame,Info.Metres):null;
     }
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);

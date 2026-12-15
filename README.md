@@ -103,7 +103,7 @@ Superseded or late voice results are discarded. The optional radar polls indepen
 
 ## 0.15 · Radar
 
-The live overlay appears only for CarLeftRight codes 2–6. Mint is the player, orange shows side and count. These are symbolic slots. No distances or exact offsets are inferred. DEMO simulates traffic.
+The live overlay appears only for CarLeftRight codes 2–6. Mint is the player, orange shows side and count. The original bars were static. DEMO simulates traffic.
 
 F12 toggles radar placement even when voice is off. Remap it under Controls → Radar edit mode, including a wheel button. Existing F12 assignments take priority. One orange bar represents each car alongside.
 Use push to talk for “My name is Alex”. “Can you hear me?” works without telemetry. Microphone test previews the intent without saving a profile.
@@ -118,3 +118,7 @@ Fast commands, including Russian noun phrases like “Замена всех ши
 
 Only typed or push-to-talk requests with a single verified tire selection or explicit fuel quantity can use this path. The model receives one transcript. Its structured answer must match independent local evidence, current settings and an unchanged pit menu within eight seconds. Existing confirmation and undo rules still apply. Read-only topics use live telemetry. Run the optional integration suite with PITWALL_MODEL_TEST=qwen3:4b and a running local Ollama instance.
 Planned refueling is a separate local command. “Refuel to finish plus one lap” sets a single-stop amount with exactly one spare lap, if the fuel fits now. Questions about fuel need, projected rejoin, last service and repair timers are read-only.
+
+### Moving radar
+
+Solid bars move up as an overlapping rival advances and down as they fall back. The side comes from CarLeftRight. The vertical offset is estimated from relative lap progress and track length, including start-line wrap. If the nearby car count is ambiguous, both sides are occupied or telemetry is missing, dashed indicators report side only. Lateral clearance is unknown. DEMO cycles through passing maneuvers. Exit edit mode to see movement.

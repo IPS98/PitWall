@@ -157,7 +157,11 @@ using(var reader=new Sim()){
         var frame=reader.Read();
         var close=reader.RadarSample();
         Check(close!=null&&close.Left==1&&close.Right==0&&close.Occupied);
-        view.Write(4168,3);Check(reader.RadarSample().Right==1);
+        view.Write(4192,(tick%500)/500f);
+        view.Write(4196,(float)(((tick%500)/500.0+1+(tick%101-50)/40000.0)%1));
+        view.Write(4168,3);var dynamicSide=reader.RadarSample();
+        Check(dynamicSide.Right==1&&Math.Abs(dynamicSide.First-(tick%101-50)/10.0)<.001);
+        view.Write(4201,(byte)1);Check(double.IsNaN(reader.RadarSample().First));view.Write(4201,(byte)0);
         view.Write(4168,1);Check(!reader.RadarSample().Occupied);
         view.Write(4168,6);Check(reader.RadarSample().Right==2);
         view.Write(4184,(byte)1);Check(reader.RadarSample()==null);view.Write(4184,(byte)0);
@@ -272,6 +276,14 @@ foreach(var unclear in new[]{"чини передні","чини на замін
 foreach(var (utterance,selection) in new[]{("Замена передней и правой шины.",2),("Замена передней правой шины.",2),("Замена всех шин.",15),("Заміна всіх шин",15),("Заміна передньої правої шини",2),("Замена левой задней шины",4),("Замена заднего правого колеса",8),("Замена передних колёс",3),("Замена всех четырёх колёс",15),("Замена обоих задних колес",12),("Заміна обох лівих шин",5)})
     Check(PitPlan.Parse(utterance)?.Plan==new PitPlan(selection));
 foreach(string unclear in new[]{"Замена передней шины","Замена передних и правых шин","Отмена замены всех шин","Замена всех шин?","Без замены передней правой шины","Замена левой или правой шины"})Check(PitPlan.Parse(unclear)==null);
+var packFrame=new Dictionary<string,double>{{"CarLeftRight",3},{"PlayerCarIdx",1},{"LapDistPct",.9995},{"CarIdxLapDistPct0",.00025},{"CarIdxOnPitRoad0",0}};
+Check(Math.Abs(Proximity.Read(packFrame,4000).First-3)<.001);
+packFrame["CarIdxLapDistPct2"]=.999;packFrame["CarIdxOnPitRoad2"]=0;
+Check(double.IsNaN(Proximity.Read(packFrame,4000).First));
+packFrame["CarLeftRight"]=4;Check(double.IsNaN(Proximity.Read(packFrame,4000).First));
+packFrame["CarLeftRight"]=6;var pairReading=Proximity.Read(packFrame,4000);
+Check(Math.Abs(pairReading.First-3)<.001&&Math.Abs(pairReading.Second+2)<.001);
+Check(double.IsNaN(Proximity.Read(packFrame,0).First));
 const string complex="Коли заїду в бокси, заміни тільки передні шини";
 Check(Intent.Decode("""{"kind":"front_pair","liters":0}""")?.Validate(complex)?.Plan==new PitPlan(3));
 Check(new Intent("rear_pair",0).Validate(complex)==null);

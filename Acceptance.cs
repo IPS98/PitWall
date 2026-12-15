@@ -136,6 +136,16 @@ public partial class PitWindow {
             bool Lit(int x)=>row[4*(150+x)+3]>0;
             Require(Lit(0)&&!Lit(25)&&!Lit(100)&&Lit(-43)==(side is 2 or 4 or 5)&&Lit(43)==(side is 3 or 4 or 6)&&Lit(-60)==(side==5)&&Lit(60)==(side==6),"Overlay pixels "+side);
         }
+        foreach(double gap in new[]{-4.0,0,4.0}){
+            var face=new RadarFace();
+            face.Set(Proximity.Side(3) with{First=gap},"");
+            face.Measure(new Size(300,144));face.Arrange(new Rect(0,0,300,144));face.UpdateLayout();
+            var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(300,144,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+            bmp.Render(face);
+            var column=new byte[144*4];bmp.CopyPixels(new Int32Rect(193,0,1,144),column,4,0);
+            double center=Enumerable.Range(0,144).Where(y=>column[4*y+3]>0).Average();
+            Require(Math.Abs(center-(72-gap*10))<1,"Moving radar pixels "+gap);
+        }
         RadarOn.IsChecked=true;
         foreach(int code in new[]{1,2,1,3,4,0,5,6,1,7}){
             DisplayRadar(Proximity.Side(code));

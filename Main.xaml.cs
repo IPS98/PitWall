@@ -378,7 +378,7 @@ public partial class PitWindow:Window {
  }
  void Tick(){
     if(Now>=next){next=Now+200;Refresh();}
-    else if(RadarOn.IsChecked==true&&connected&&!demo)FastRadar();
+    else if(RadarOn.IsChecked==true&&connected)FastRadar();
     if(Now>=deadline){
         if(pending!=null)Cancel(null,null);
         if(checking!=null){restoreTarget=null;checking=null;advancedTarget=null;
