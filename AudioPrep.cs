@@ -18,7 +18,7 @@ static class AudioPrep {
         for(int j=0;j<rms.Length;j++)rms[j]=Math.Sqrt(rms[j]/frame);
         double gate=Math.Max(.0009,rms.Max()*.035);
         if(rms.Count(x=>x>=gate)<5)return [];
-        int start=Math.Max(0,Array.FindIndex(rms,x=>x>=gate)*frame-3200);
+        int start=Math.Max(0,Array.FindIndex(rms,x=>x>=gate)*frame-6400);
         int end=Math.Min(n,(Array.FindLastIndex(rms,x=>x>=gate)+1)*frame+4000);
         var result=new float[end-start+6400];
         float gain=Math.Clamp(.76f/peak,.8f,14f);

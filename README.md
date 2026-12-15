@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.10 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.11 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 

@@ -45,14 +45,17 @@ static class Playback {
  // Short, local-only cues. Never enqueue these in the microphone or speech stream.
  public static byte[] CuePcm(bool open){
     const int hz=24000;
-    int n=hz*(open?65:RadioFilter.ReleaseMs)/1000;
-    var bytes=new byte[n*2];var rng=new Random(open?827:917);
-    var hp=BiQuadFilter.HighPassFilter(hz,390,.75f);
-    var lp=BiQuadFilter.LowPassFilter(hz,2950,.76f);
-    for(int i=0;i<n;i++){
-        float t=Math.Min(1,(n-i)/(open?1200f:3840f));
-        float fade=t*t*(3-2*t);
-        float x=lp.Transform(hp.Transform((rng.NextSingle()*2-1)*(open?.16f:.19f)*fade));
+    // Use the engineer's actual filter with an empty speech stream.
+    using var silence=new RawSourceWaveStream(new MemoryStream(),new WaveFormat(hz,16,1));
+    var radio=new RadioFilter(silence.ToSampleProvider());
+    int intro=hz/40,release=hz*RadioFilter.ReleaseMs/1000;
+    var burst=new float[intro+release];
+    radio.Read(burst,0,burst.Length);
+    int count=open?intro:release;
+    var bytes=new byte[count*2];
+    for(int i=0;i<count;i++){
+        float x=burst[(open?0:intro)+i];
+        if(open&&count-i<=72)x*=(count-1-i)/72f;
         BitConverter.TryWriteBytes(bytes.AsSpan(i*2,2),(short)(Math.Clamp(x,-1,1)*32767));
     }
     return bytes;

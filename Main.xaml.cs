@@ -231,6 +231,24 @@ public partial class PitWindow:Window {
     }
     var s=Radio.Clean(text);
     bool Has(params string[] words)=>words.Any(w=>s.Contains(w));
+    if(Radio.Savings(s)){
+        int remaining=ToGo();
+        double burn=stint.Avg(5),fuel=D("FuelLevel");
+        if(remaining is <1 or >999||!double.IsFinite(burn)||burn<=0||!double.IsFinite(fuel)||fuel<0){
+            Say(L("Потрібні витрата пального й кількість кіл до фінішу.","Need consumption and laps remaining.","Нужны расход и число кругов до финиша."));return;
+        }
+        var plan=FuelPlan.Create(remaining,fuel,Tank,burn);
+        if(Has("зупин","останов","one less stop","fewer stop")&&plan!=null){
+            Say(plan.Stops==0?L("Запас достатній","Enough fuel","Запаса достаточно"):L("Щоб уникнути однієї зупинки, економ на колі ","To remove a stop save per lap ","Для сокращения остановок экономь на круге ")+F(plan.SavePerLap,"0.00")+" L");return;
+        }
+        double maxUse=Math.Floor(fuel/remaining*100)/100;
+        if(burn<=fuel/remaining){Say(L("За цього темпу економити не потрібно.","No saving needed at this pace.","В таком темпе экономить не нужно."));return;}
+        var saving=F(Math.Ceiling((burn-maxUse)*100-1e-8)/100,"0.00");
+        var goal=F(maxUse,"0.00");
+        Say(L($"До фінішу без дозаправки економ {saving} л на колі. Ціль до {goal} л без запасу.",
+            $"To finish without refuelling save {saving} liters per lap. Target {goal} liters with no reserve.",
+            $"До финиша без дозаправки экономь {saving} л на круге. Цель до {goal} л без запаса."));return;
+    }
     if(Has("вистачить палива до фінішу","вистачить пального до фінішу","хватит топлива до финиша","хватит ли топлива до финиша","enough fuel to finish","make it on fuel")){
         int laps=ToGo();double use=stint.Avg(5);
         if(laps<=0||!double.IsFinite(Range)||use<=0)Say(L("Потрібні дані про кола й витрату.","Need lap and consumption data.","Нужны данные о кругах и расходе."));
@@ -244,11 +262,7 @@ public partial class PitWindow:Window {
     }
     if(Has("на скільки кіл","на сколько кругов","fuel range","laps of fuel")){Say(Fuel());return;}
     if(s.StartsWith("ai ")||s.StartsWith("ші ")||s.StartsWith("ии ")){Ask(text);return;}
-    if(Has("економ","сэконом","fuel saving","save fuel")){
-        var p=FuelPlan.Create(ToGo(),D("FuelLevel"),Tank,stint.Avg(5));
-        Say(p==null?Plan():p.Stops==0?L("Запас достатній","Enough fuel","Запаса достаточно"):L("Для мінус однієї зупинки економ на колі ","To remove a stop save per lap ","Для сокращения остановок экономь на круге ")+F(p.SavePerLap,"0.00")+" L");
-    }
-    else if(Has("rejoin","після піт","после пит","pit exit","after pit"))Say(Rejoin());
+    if(Has("rejoin","після піт","после пит","pit exit","after pit"))Say(Rejoin());
     else if(Has("driving style","стиль водіння","стиль езды"))Say(DriverMemory());
     else if(Has("who am i","як мене звати","хто я","как меня зовут"))Say(Driver.Text.Length>0?Driver.Text:L("Введи ім’я","Enter a name","Введи имя"));
     else if(Has("next driver","наступний пілот","следующий пилот"))Say(NextName());

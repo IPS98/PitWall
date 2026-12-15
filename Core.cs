@@ -2,6 +2,9 @@ using System.Text.RegularExpressions;
 record Order(int Mode,int Liters=0);
 static class Radio {
  public static string Clean(string s)=>Regex.Replace(s.ToLowerInvariant().Trim().TrimEnd('.','!','?').Replace('’','\''),@"\s+"," ");
+ // Tolerate a clipped initial vowel only for read-only questions.
+ public static bool Savings(string phrase)=>Regex.IsMatch(Clean(phrase),
+    @"\b(?:[еэєи]?коном(?:і[яюї]|и[яюи]|ити|ить|лю|ь|итися|и|имо)?|[зс][еэ]коном\p{L}*|заощад\p{L}*|зберегти пальне|save (?:on )?(?:fuel|gas)|fuel sav(?:ing|ings|er)|fuel economy|how much (?:fuel )?(?:do i )?(?:need to |should i )?save)\b");
  public static Order Parse(string s){
     if(s.TrimEnd().EndsWith('?'))return null;
     s=Regex.Replace(Clean(s),@"^(?:please|будь ласка|пожалуйста),? |,? (?:please|будь ласка|пожалуйста)$","");

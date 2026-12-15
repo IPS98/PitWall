@@ -201,6 +201,10 @@ var change=new PitChange(new(16,12),new(16,20),60000);
 Check(change.Valid(new(16,20),59999));Check(!change.Valid(new(16,20),60000));Check(!change.Valid(new(16,25),100));
 Check(Radio.Parse("Заправ 20 літів.")==new Order(2,20));
 Check(Radio.Parse("Заправ двадця піітрів.")==null);
+foreach(string q in new[]{"Кономія","єкономія","економія","Яка потрібна економія до фінішу?","Как сэкономить топливо?","fuel saving","How much fuel should I save?"}){
+    Check(Radio.Savings(q));Check(Radio.Parse(q)==null);
+}
+foreach(string q in new[]{"Команда","Заправ 20 літрів","позиція","економіка"})Check(!Radio.Savings(q));
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

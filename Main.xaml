@@ -65,7 +65,7 @@
 <DockPanel>
 <StackPanel DockPanel.Dock="Top">
 <StackPanel Orientation="Horizontal" Margin="10,0,0,30">
-<Path Fill="#50E4C3" Data="M0,24 L10,0 L17,0 L7,24 Z M11,24 L21,0 L28,0 L18,24 Z M22,24 L32,0 L39,0 L29,24 Z" VerticalAlignment="Center"/>
+<Image Source="PitWall.ico" Width="36" Height="36"/>
 <TextBlock FontWeight="Bold" FontSize="27" Margin="9,0,0,0">PitWall</TextBlock>
 </StackPanel>
 <TextBlock Style="{StaticResource label}" Margin="12,0,0,8">RACE ENGINEER</TextBlock>
@@ -80,7 +80,7 @@
 <ComboBox x:Name="UiLanguage"/>
 <Border Height="1" Background="#283447" Margin="0,16"/>
 <TextBlock x:Name="Identity" Foreground="#72E7D3" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.8 RC1</TextBlock>
+<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.11 RC1</TextBlock>
 </StackPanel>
 <Border/>
 </DockPanel></Border>
@@ -103,14 +103,26 @@
 <TextBlock x:Name="MicState" FontSize="18" FontWeight="SemiBold" Foreground="#65F2D5" TextWrapping="Wrap"/>
 <TextBlock x:Name="Hint" Margin="0,5,7,0" TextWrapping="Wrap" Foreground="#C3DAD9" FontSize="13"/>
 </StackPanel></DockPanel></Border>
+<Border Style="{StaticResource card}"><StackPanel>
+<Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1.45*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Style="{StaticResource label}">YOU SAID</TextBlock><TextBlock Name="Heard" FontSize="16" TextWrapping="Wrap" Margin="0,0,14,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Style="{StaticResource label}">ENGINEER</TextBlock><TextBlock Name="Reply" FontSize="19" FontWeight="SemiBold" Foreground="#71E6D5" TextWrapping="Wrap"/></StackPanel></Grid>
+<Expander Header="Radio log" Foreground="#B0BFD4" Margin="0,6,0,0">
+<TextBox x:Name="Log" IsReadOnly="True" FontFamily="Consolas" FontSize="14" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Height="130" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/></Expander>
+</StackPanel></Border>
+<DockPanel Margin="3,6"><Button DockPanel.Dock="Right" x:Name="CancelOrder" Click="Cancel">Cancel</Button><Button DockPanel.Dock="Right" x:Name="ConfirmOrder" Click="Confirm" Background="#81542B">Confirm</Button><Button DockPanel.Dock="Right" Click="Submit" Content="Send" Background="#55E6BD" Foreground="#092D27" Width="88"/><TextBox x:Name="Command" KeyDown="Key" MaxLength="160"/></DockPanel>
 <UniformGrid Columns="4" Margin="0,5,0,0">
 <Border Style="{StaticResource card}"><StackPanel><TextBlock Style="{StaticResource label}" Text="OVERALL  /  CLASS"/><TextBlock FontSize="28" FontWeight="SemiBold" x:Name="V0"/></StackPanel></Border><Border Style="{StaticResource card}"><StackPanel><TextBlock Style="{StaticResource label}" Text="FUEL  •  L"/><TextBlock FontSize="28" FontWeight="SemiBold" x:Name="V1" Foreground="#66E7D0"/></StackPanel></Border><Border Style="{StaticResource card}"><StackPanel><TextBlock Style="{StaticResource label}" Text="EST. LAPS  /  AVG L"/><TextBlock FontSize="28" FontWeight="SemiBold" x:Name="V2"/></StackPanel></Border><Border Style="{StaticResource card}"><StackPanel><TextBlock Style="{StaticResource label}" Text="AIR  /  TRACK  •  °C"/><TextBlock FontSize="28" FontWeight="SemiBold" x:Name="V3"/></StackPanel></Border>
 </UniformGrid>
 <Border Name="Details" Style="{StaticResource card}"><StackPanel>
-<DockPanel><CheckBox DockPanel.Dock="Right" x:Name="Alerts" Foreground="White" IsChecked="True" Content="Low fuel alert"/><TextBlock x:Name="Pit" Foreground="#59E4C0"/></DockPanel>
-<TextBlock x:Name="Traffic" TextWrapping="Wrap" Margin="0,6,0,0"/>
+<DockPanel><CheckBox DockPanel.Dock="Right" x:Name="Alerts" Foreground="White" IsChecked="True" Content="Low fuel alert"/><TextBlock x:Name="Pit" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="#59E4C0"/></DockPanel>
+<Expander Foreground="#C5D4E6" Header="Race details" Margin="0,8,0,0"><StackPanel><TextBlock x:Name="Traffic" TextWrapping="Wrap" Margin="0,6,0,0"/>
 <TextBlock x:Name="Extra" Foreground="#9DBFEB" Margin="0,5,0,0" TextWrapping="Wrap"/><TextBlock x:Name="Strategy" Foreground="#A6B7CF" Margin="0,6,0,0" TextWrapping="Wrap"/>
-</StackPanel></Border>
+</StackPanel></Expander></StackPanel></Border>
+<StackPanel Name="Shortcuts"><Border Style="{StaticResource card}"><Expander Header="Command shortcuts" Foreground="#DCEAF6" IsExpanded="False"><StackPanel Margin="0,10,0,0">
+<WrapPanel><Button Click="Example">Position</Button><Button Click="Example">Weather</Button><Button Click="Example">Fuel</Button><Button Click="Example">Strategy</Button><Button Click="Example">No tires</Button><Button Click="Example">Add 20 liters</Button></WrapPanel>
+<WrapPanel><Button Click="Example">Rejoin</Button><Button Click="Example">Ahead</Button><Button Click="Example">Behind</Button><Button Click="Example">Sectors</Button><Button Click="Example">Fuel saving</Button><Button Click="Example">Next driver</Button><Button Click="Example">Best lap</Button><Button Click="Example">Who am I</Button></WrapPanel>
+</StackPanel></Expander></Border>
+</StackPanel>
+<Border Style="{StaticResource card}"><Expander Header="Profile and languages" Foreground="#DCEAF6" IsExpanded="True"><StackPanel Margin="0,10,0,0">
 <UniformGrid Columns="4" Margin="3,8">
 <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource label}">DRIVER PROFILE</TextBlock><ComboBox IsEditable="True" x:Name="Driver" MaxDropDownHeight="140"/></StackPanel>
 <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource label}">MIC LANGUAGE</TextBlock><ComboBox x:Name="InputLang"/></StackPanel>
@@ -118,14 +130,7 @@
 <StackPanel><TextBlock Style="{StaticResource label}">LAPS LEFT • BLANK = AUTO</TextBlock><TextBox x:Name="Laps" MaxLength="3"/></StackPanel>
 </UniformGrid>
 <DockPanel><Button DockPanel.Dock="Right" Click="Save" Content="Save profile"/><CheckBox Foreground="White" VerticalAlignment="Center" x:Name="Speak" IsChecked="True" Content="Voice reply"/><TextBlock Name="BindingHint" Margin="18,0,0,0" VerticalAlignment="Center" Foreground="#9BABBF"/></DockPanel>
-<Border Style="{StaticResource card}"><StackPanel>
-<Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1.45*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Style="{StaticResource label}">YOU SAID</TextBlock><TextBlock Name="Heard" FontSize="16" TextWrapping="Wrap" Margin="0,0,14,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Style="{StaticResource label}">ENGINEER</TextBlock><TextBlock Name="Reply" FontSize="16" Foreground="#71E6D5" TextWrapping="Wrap"/></StackPanel></Grid>
-<Expander Header="Radio log" Foreground="#B0BFD4" Margin="0,6,0,0">
-<TextBox x:Name="Log" IsReadOnly="True" FontFamily="Consolas" FontSize="14" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Height="130" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/></Expander>
-</StackPanel></Border>
-<DockPanel Margin="3,6"><Button DockPanel.Dock="Right" x:Name="CancelOrder" Click="Cancel">Cancel</Button><Button DockPanel.Dock="Right" x:Name="ConfirmOrder" Click="Confirm" Background="#81542B">Confirm</Button><Button DockPanel.Dock="Right" Click="Submit" Content="Send" Background="#55E6BD" Foreground="#092D27" Width="88"/><TextBox x:Name="Command" KeyDown="Key" MaxLength="160"/></DockPanel>
-<StackPanel Name="Shortcuts"><WrapPanel><Button Click="Example">Position</Button><Button Click="Example">Weather</Button><Button Click="Example">Fuel</Button><Button Click="Example">Strategy</Button><Button Click="Example">No tires</Button><Button Click="Example">Add 20 liters</Button></WrapPanel>
-<WrapPanel><Button Click="Example">Rejoin</Button><Button Click="Example">Ahead</Button><Button Click="Example">Behind</Button><Button Click="Example">Sectors</Button><Button Click="Example">Fuel saving</Button><Button Click="Example">Next driver</Button><Button Click="Example">Best lap</Button><Button Click="Example">Who am I</Button></WrapPanel></StackPanel>
+</StackPanel></Expander></Border>
 </StackPanel>
 <StackPanel x:Name="TeamPage" Visibility="Collapsed">
 <Border Style="{StaticResource card}"><StackPanel>
@@ -164,28 +169,32 @@
 <WrapPanel><Button Click="ReadArchive">Refresh archive</Button><Button Click="Export">Export CSV</Button></WrapPanel>
 </StackPanel></Border></StackPanel>
 <StackPanel x:Name="OptionsPage" Visibility="Collapsed">
-<Border Style="{StaticResource card}"><StackPanel>
-<TextBlock FontSize="22">Radio settings</TextBlock><TextBlock Margin="0,7" Foreground="#ACBED4">Reply language</TextBlock><ComboBox x:Name="VoiceLanguage"/>
+<Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><TextBlock Foreground="#69E8CB" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10">Engineer voice</TextBlock>
+<UniformGrid Columns="3"><StackPanel Margin="0,0,10,8"><TextBlock Style="{StaticResource label}">Reply language</TextBlock><ComboBox x:Name="VoiceLanguage"/></StackPanel><StackPanel Margin="0,0,10,8"><TextBlock Style="{StaticResource label}">Reply voice</TextBlock><ComboBox x:Name="Voices"/></StackPanel><StackPanel Margin="0,0,10,8"><TextBlock Style="{StaticResource label}">Playback device</TextBlock><ComboBox x:Name="Outputs"/></StackPanel></UniformGrid>
 <WrapPanel><Button x:Name="LadaButton" Click="InstallLada">Get Ukrainian voices</Button><Button Click="TryVoice">Test voice</Button></WrapPanel>
-<TextBlock Margin="0,8">Microphone   /   Playback   /   Reply voice</TextBlock><UniformGrid Columns="3"><ComboBox x:Name="Devices"/><ComboBox x:Name="Outputs"/><ComboBox x:Name="Voices"/></UniformGrid>
-<WrapPanel><Button Click="Calibrate">Calibrate • stay quiet 3 s</Button><TextBlock x:Name="Noise" Margin="8,0" VerticalAlignment="Center"/><CheckBox Foreground="White" x:Name="RadioEffect" VerticalAlignment="Center" Content="Radio filter"/><CheckBox x:Name="PttSound" Margin="12,0" VerticalAlignment="Center" IsChecked="True" Content="PTT sounds"/></WrapPanel>
 <DockPanel Margin="4,10"><TextBlock VerticalAlignment="Center" Text="Speech speed" Margin="0,0,14,0"/><TextBlock Name="RateLabel" DockPanel.Dock="Right" Width="72" Foreground="#68EDD5" FontWeight="SemiBold" TextAlignment="Right"/><Slider x:Name="Rate" Minimum="0.9" Maximum="1.6" Value="1.25" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"/></DockPanel>
+<WrapPanel><CheckBox Foreground="White" x:Name="RadioEffect" VerticalAlignment="Center" Content="Radio filter"/><CheckBox x:Name="PttSound" Margin="12,0" VerticalAlignment="Center" IsChecked="True" Content="PTT sounds"/></WrapPanel></StackPanel></Border>
+<Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><TextBlock Foreground="#69E8CB" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10">Speech recognition</TextBlock>
+<UniformGrid Columns="3"><StackPanel Margin="0,0,10,8"><TextBlock Style="{StaticResource label}">Input device</TextBlock><ComboBox x:Name="Devices"/></StackPanel><StackPanel Margin="0,0,10,8"><TextBlock Style="{StaticResource label}">Whisper model</TextBlock><ComboBox x:Name="Recognition"/></StackPanel><StackPanel Margin="0,0,10,8"><TextBlock Style="{StaticResource label}">Listening mode</TextBlock><ComboBox x:Name="Listening"/></StackPanel></UniformGrid>
+<WrapPanel><Button Click="Calibrate">Calibrate • stay quiet 3 s</Button><TextBlock x:Name="Noise" Margin="8,0" VerticalAlignment="Center"/></WrapPanel><WrapPanel Margin="0,8,0,0"><CheckBox x:Name="ShortCommands" Content="Fast short commands (experimental)" Margin="0,0,18,0"/><CheckBox x:Name="CpuOnly" Content="CPU only (restart)"/></WrapPanel>
+<TextBlock Margin="0,7,0,0" TextWrapping="Wrap" Foreground="#9FB3C9">Fast mode uses less audio context for clips up to 6 seconds. Check numbers in demo.</TextBlock></StackPanel></Border>
+<Border Style="{StaticResource card}"><Expander Header="Pit commands and listening" Foreground="#DCEAF6" IsExpanded="False"><StackPanel Margin="0,10,0,0">
 <CheckBox Name="Direct" Content="Apply pit commands immediately" IsChecked="True" Margin="0,7"/>
 <CheckBox Name="AmbientPit" Content="Allow pit requests in always listening mode" Margin="0,7"/>
-<WrapPanel Margin="0,8,0,0"><CheckBox x:Name="ShortCommands" Content="Fast short commands (experimental)" Margin="0,0,18,0"/><CheckBox x:Name="CpuOnly" Content="CPU only (restart)"/></WrapPanel>
-<UniformGrid Columns="3" Margin="0,10"><ComboBox x:Name="Recognition"/><ComboBox x:Name="Listening"/><ComboBox x:Name="Personality"/></UniformGrid>
 <TextBlock TextWrapping="Wrap" Foreground="#A6B7CF">Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Push-to-talk and wake phrases support pit requests.</TextBlock>
+</StackPanel></Expander></Border>
+<Border Style="{StaticResource card}"><Expander Header="Engineer preferences" Foreground="#DCEAF6" IsExpanded="False"><StackPanel Margin="0,10,0,0">
+<UniformGrid Columns="1"><StackPanel Margin="0,0,10,8"><TextBlock Style="{StaticResource label}">Personality</TextBlock><ComboBox x:Name="Personality"/></StackPanel></UniformGrid>
 <CheckBox Foreground="White" x:Name="UseName" IsChecked="True" Content="Address me by name" Margin="0,6"/>
 <CheckBox Foreground="White" x:Name="Updates" IsChecked="True" Content="Announce closing rivals and driver changes" Margin="0,6"/>
-</StackPanel></Border>
-<Border Style="{StaticResource card}"><StackPanel>
-<TextBlock FontSize="21">Local AI  /  Ollama</TextBlock><TextBlock Name="AiInstructions" Margin="0,6" Foreground="#B4C7DC" TextWrapping="Wrap"/>
-<CheckBox x:Name="AI" Foreground="White" Content="Allow local AI advice for questions (read only)" Margin="0,10"/>
+</StackPanel></Expander></Border>
+<Border Style="{StaticResource card}"><Expander Header="Local AI  /  Ollama" Foreground="#DCEAF6" IsExpanded="False"><StackPanel Margin="0,10,0,0">
+<TextBlock Name="AiInstructions" Margin="0,6" Foreground="#B4C7DC" TextWrapping="Wrap"/><CheckBox x:Name="AI" Foreground="White" Content="Allow local AI advice for questions (read only)" Margin="0,10"/>
 <TextBox x:Name="Model" Text="qwen3:4b" MaxLength="80"/>
 <WrapPanel><Button Click="OllamaSite">Get Ollama</Button><Button Click="Models">List installed</Button><Button Click="Pull">Download / update model</Button><Button Click="CancelDownload">Stop download</Button></WrapPanel>
 <TextBlock x:Name="ModelInfo" TextWrapping="Wrap" Foreground="#59E4C0"/>
 <TextBlock Margin="0,8" TextWrapping="Wrap" Foreground="#9BABBF">Unmatched questions go to your local model when enabled. AI cannot send pit commands. Use AI or ШІ to ask directly.</TextBlock>
-</StackPanel></Border>
+</StackPanel></Expander></Border>
 </StackPanel>
 <StackPanel x:Name="KeysPage" Visibility="Collapsed">
 <Border Style="{StaticResource card}"><StackPanel>

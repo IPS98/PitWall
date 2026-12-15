@@ -3,6 +3,20 @@ using System.Windows.Controls;
 public partial class PitWindow {
  RadioButton[] Navs()=>[RadioNav,TeamNav,VoiceNav,HistoryNav,KeysNav];
  static readonly Dictionary<string,string[]> Phrases="""
+Profile and languages|Профіль і мови|Профиль и языки
+Command shortcuts|Кнопки команд|Кнопки команд
+Race details|Інтервали та стратегія|Интервалы и стратегия
+Engineer voice|Голос інженера|Голос инженера
+Reply voice|Голос|Голос
+Playback device|Аудіовихід|Аудиовыход
+Speech recognition|Розпізнавання мовлення|Распознавание речи
+Input device|Мікрофон|Микрофон
+Whisper model|Модель Whisper|Модель Whisper
+Listening mode|Режим прослуховування|Режим прослушивания
+Fast mode uses less audio context for clips up to 6 seconds. Check numbers in demo.|Швидкий режим скорочує обробку фраз до 6 секунд. Перевір числа в демо.|Быстрый режим ускоряет обработку фраз до 6 секунд. Проверь числа в демо.
+Pit commands and listening|Піт-команди й прослуховування|Пит-команды и прослушивание
+Engineer preferences|Стиль і повідомлення інженера|Стиль и сообщения инженера
+Personality|Стиль відповідей|Стиль ответов
 Race radio|Радіозв’язок|Радиосвязь
 Race history|Історія заїздів|История заездов
 Voice & AI|Голос і ШІ|Голос и ИИ
