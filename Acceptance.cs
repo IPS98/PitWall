@@ -40,6 +40,14 @@ public partial class PitWindow {
             Require(pending==new Order(2,20),"Captured refuel amount "+i);
             Cancel(null,null);
         }
+        foreach(var pack in SpeechPack.All){
+            LogStep("Fetching "+pack.Name);
+            await pack.Install();
+            var path=Path.GetFullPath(pack.Code+".wav");
+            await pack.Synthesize(pack.Code.StartsWith("ru")?"Позиция семь, в классе четыре.":"Position seven, fourth in class.",path);
+            using var sound=new AudioFileReader(path);
+            Require(sound.TotalTime.TotalSeconds>.75,"Voice "+pack.Name);
+        }
         Application.Current.Shutdown(0);
     }catch(Exception ex){LogStep(ex.ToString());Application.Current.Shutdown(1);}
  }

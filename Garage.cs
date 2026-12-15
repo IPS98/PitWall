@@ -24,7 +24,7 @@ public partial class PitWindow {
     Outputs.Items.Add("Windows default");
     try{for(int i=0;i<WaveOut.DeviceCount;i++)Outputs.Items.Add(WaveOut.GetCapabilities(i).ProductName);}catch{}
     Outputs.SelectedIndex=0;
-    VoiceList();
+    Voices.SelectionChanged+=(_,_)=>VoiceButton();VoiceList();
     OutputLang.SelectionChanged+=(_,_)=>VoiceList();
 
     try{
@@ -42,13 +42,15 @@ public partial class PitWindow {
  }
  void VoiceList(){
     Voices.Items.Clear();
-    foreach(var name in OutputLang.SelectedIndex==0?new[]{"Lada • female","Mykyta • male","Tetiana • female"}:new[]{"Windows default"})Voices.Items.Add(name);
+    if(OutputLang.SelectedIndex==0)foreach(var item in new[]{"Лада","Микита","Тетяна"})Voices.Items.Add(item);
+    else foreach(var pack in SpeechPack.All.Where(x=>x.Code.StartsWith(OutputLang.SelectedIndex==1?"en_":"ru_")))Voices.Items.Add(pack.Name);
+    Voices.Items.Add("Windows SAPI");
     try{
         dynamic v=Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpVoice"));
         dynamic list=v.GetVoices("Language="+new[]{"422","409","419"}[OutputLang.SelectedIndex],"");
         for(int i=0;i<list.Count;i++)Voices.Items.Add(list.Item(i).GetDescription());
     }catch{}
-    Voices.SelectedIndex=0;
+    Voices.SelectedIndex=0;VoiceButton();
  }
  async void Calibrate(object sender,RoutedEventArgs e){
     if(busy||calibrating){Noise.Text="Select push to talk and wait";return;}

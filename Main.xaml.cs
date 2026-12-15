@@ -73,7 +73,8 @@ public partial class PitWindow:Window {
         mutedUntil=Now+45000;
         int seq=++speechId;
         try{
-            if(OutputLang.SelectedIndex==0 && Lada.Ready && Voices.SelectedIndex<=2){
+            if(SelectedPack is SpeechPack pack&&pack.Ready)await pack.Speak(s);
+            else if(OutputLang.SelectedIndex==0 && Lada.Ready && Voices.SelectedIndex<=2){
                 await Lada.Speak(s,Math.Max(0,Voices.SelectedIndex));
             }else await Playback.Sapi(s,new[]{"422","409","419"}[OutputLang.SelectedIndex],Voices.Text);
         }finally{if(seq==speechId)mutedUntil=Now+350;}

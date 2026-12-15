@@ -19,18 +19,27 @@ public partial class PitWindow {
  int revision;
  uint[] held=new uint[16];
  string NamePrefix=>UseName.IsChecked==true&&!string.IsNullOrWhiteSpace(Driver.Text)?Driver.Text.Trim()+", ":"";
+ SpeechPack SelectedPack=>SpeechPack.All.FirstOrDefault(x=>x.Name==Voices.SelectedItem?.ToString());
+ bool downloadingVoice;
+ void VoiceButton(){
+    if(downloadingVoice)return;
+    var pack=SelectedPack;
+    bool uk=OutputLang.SelectedIndex==0&&Voices.SelectedIndex is >=0 and <=2;
+    bool ready=pack?.Ready??(uk&&Lada.Ready);
+    LadaButton.IsEnabled=!ready&&(uk||pack!=null);
+    LadaButton.Content=ready?"✓ Voice ready":uk?"Get voices • 77 MB":pack!=null?"Get voice • 21 MB":"Windows SAPI";
+ }
  async void InstallLada(object sender,RoutedEventArgs e){
-    LadaButton.IsEnabled=false;LadaButton.Content="Downloading…";
-    try{await Lada.Install();Status.Text="3 voices ready. Select Ukrainian reply language.";}
-    catch(Exception ex){Status.Text=ex.Message;}
-    LadaButton.Content=Lada.Ready?"3 voices ready":"Retry voice pack";LadaButton.IsEnabled=!Lada.Ready;
+    downloadingVoice=true;LadaButton.IsEnabled=false;LadaButton.Content="Downloading…";
+    try{if(SelectedPack is SpeechPack pack)await pack.Install();else await Lada.Install();Status.Text="Voice ready";}
+    catch(Exception ex){Status.Text=ex.Message;}finally{downloadingVoice=false;VoiceButton();}
  }
  void TryVoice(object sender,RoutedEventArgs e){
     Status.Text="Testing selected reply voice. See Radio log for errors.";
     Say(NamePrefix+L("перевірка зв’язку. Як мене чути?","radio check. Do you copy?","проверка связи. Как слышно?"));
  }
  void InitOptions(){
-    if(Lada.Ready){LadaButton.Content="3 voices ready";LadaButton.IsEnabled=false;}
+
     Listening.ItemsSource=new[]{"Push to talk","Wake phrase • queries only","Always listening • queries only"};
     Personality.ItemsSource=new[]{"Concise","Encouraging","Technical"};
     Listening.SelectedIndex=Personality.SelectedIndex=0;
