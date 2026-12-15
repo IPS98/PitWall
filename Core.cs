@@ -1,0 +1,33 @@
+using System.Text.RegularExpressions;
+record Order(int Mode,int Liters=0);
+static class Radio {
+ public static string Clean(string s)=>Regex.Replace(s.ToLowerInvariant().Trim().TrimEnd('.','!','?').Replace('’','\''),@"\s+"," ");
+ public static Order Parse(string s){
+    s=Clean(s);
+    if(s is "no tires" or "no tyres" or "don't change tires" or "do not change tires" or "без гуми" or "не міняй гуму" or "не змінюй гуму" or "не замінюй гуму" or "не меняй резину" or "без замены шин")return new(7);
+    if(s is "no fuel" or "скасуй заправку" or "без дозаправки" or "отмени заправку")return new(11);
+    if(s is "clear all" or "скасуй усе" or "скасуй все" or "отмени всё" or "отмени все")return new(0);
+    var m=Regex.Match(s,@"^(?:дозаправка|заправ|додай|залий|заправь|добавь|залей|add|fuel|refuel) (?:мені |мне )?([1-9][0-9]{0,2}|десять|двадцять|тридцять|двадцать|тридцать|ten|twenty|thirty)(?: (?:л|l|liters?|litres?|літр(?:и|ів)?|литр(?:а|ов)?))?$");
+    if(!m.Success)return null;
+    int n=m.Groups[1].Value switch{"ten" or "десять"=>10,"twenty" or "двадцять" or "двадцать"=>20,"thirty" or "тридцять" or "тридцать"=>30,var x=>int.Parse(x)};
+    return n<=150?new(2,n):null;
+ }
+ public static bool Verified(Order o,int flags,double amount)=> flags>=0 && (o.Mode switch{
+    7=>(flags&15)==0,11=>(flags&16)==0,0=>(flags&127)==0,2=>(flags&16)!=0 && Math.Abs(amount-o.Liters)<.1,_=>false});
+}
+class Stint {
+ public List<double> Burns=new();
+ int lap=-1; double first,prev; bool bad=true;
+ public void Track(int current,double fuel,bool pit){
+    if(current<0||fuel<0)return;
+    if(pit || fuel>prev+.05)bad=true;
+    if(lap!=current){
+        var use=first-fuel;
+        if(!bad && current==lap+1 && use>.01){Burns.Add(use);if(Burns.Count>10)Burns.RemoveAt(0);}
+        first=fuel;lap=current;bad=pit||prev==0;
+    }
+    prev=fuel;
+ }
+ public double Avg(int n)=>Burns.Count==0?double.NaN:Burns.TakeLast(n).Average();
+ public double Need(int laps,double fuel)=>Math.Max(0,Math.Ceiling((laps+1)*Avg(5)-fuel));
+}

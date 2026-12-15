@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+  <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+  <UseWPF>true</UseWPF><EnableWindowsTargeting>true</EnableWindowsTargeting>
+  <RuntimeIdentifier>win-x64</RuntimeIdentifier><SelfContained>true</SelfContained>
+  <PublishSingleFile>true</PublishSingleFile><IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+  <ImplicitUsings>enable</ImplicitUsings><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+ </PropertyGroup>
+ <ItemGroup>
+  <Compile Remove="Tests/**/*.cs"/>
+  <PackageReference Include="Whisper.net" Version="1.9.0"/>
+  <PackageReference Include="Whisper.net.Runtime" Version="1.9.0"/>
+  <PackageReference Include="NAudio" Version="2.2.1"/>
+ </ItemGroup>
+</Project>

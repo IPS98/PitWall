@@ -1,0 +1,51 @@
+using System.IO.MemoryMappedFiles;
+using System.Runtime.InteropServices;
+using System.Text;
+
+class Sim : IDisposable {
+    MemoryMappedFile file;
+    MemoryMappedViewAccessor view;
+    Dictionary<string,(int type,int off)> fields = new();
+    int last=-1;
+    long changed;
+    int I(int p)=>view.ReadInt32(p);
+    public void Dispose(){
+        view?.Dispose(); file?.Dispose(); view=null; file=null; fields.Clear(); last=-1;
+    }
+    public Dictionary<string,double> Read(){
+        if(view==null){
+            file=MemoryMappedFile.OpenExisting(@"Local\IRSDKMemMapFileName", MemoryMappedFileRights.Read);
+            view=file.CreateViewAccessor(0,0,MemoryMappedFileAccess.Read);
+        }
+        if((I(4)&1)==0 || I(32) is <1 or >4 || I(24) is <1 or >5000) throw new InvalidOperationException();
+        if(fields.Count!=I(24)){
+            fields.Clear();
+            byte[] b=new byte[32];
+            for(int i=0;i<I(24);i++){
+                int p=I(28)+144*i;
+                view.ReadArray(p+16,b,0,32);
+                fields[Encoding.ASCII.GetString(b).Split('\0')[0]]=(I(p),I(p+4));
+            }
+        }
+        for(int attempt=0;attempt<4;attempt++){
+            var h=Enumerable.Range(0,I(32)).Select(i=>48+16*i).MaxBy(I);
+            int tick=I(h), start=I(h+4);
+            if(last!=tick) {last=tick; changed=Environment.TickCount64;}
+            if(Environment.TickCount64-changed>2000) throw new InvalidOperationException();
+            var data=new Dictionary<string,double>();
+            foreach(string key in "SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad".Split()){
+                if(!fields.TryGetValue(key,out var f))continue;
+                int p=start+f.off;
+                data[key]=f.type switch{1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),5=>view.ReadDouble(p),_=>double.NaN};
+            }
+            if(I(h)==tick && data.ContainsKey("FuelLevel"))return data;
+        }
+        throw new InvalidOperationException();
+    }
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint RegisterWindowMessage(string name);
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
+    public static bool Send(int mode,int liters){
+        uint msg=RegisterWindowMessage("IRSDK_BROADCASTMSG");
+        return msg!=0 && PostMessageW(65535,msg,9|(mode<<16),liters);
+    }
+}
