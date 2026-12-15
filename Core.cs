@@ -5,7 +5,8 @@ static class Radio {
  public static Order Parse(string s){
     s=Regex.Replace(Clean(s),@"^(?:please|будь ласка|пожалуйста),? |,? (?:please|будь ласка|пожалуйста)$","");
     s=Regex.Replace(s,@"^(?:на наступному піті|на следующем пит стопе|on the next stop),? ","");
-    if(s is "no tires" or "no tyres" or "don't change tires" or "do not change tires" or "без гуми" or "не міняй гуму" or "не змінюй гуму" or "не замінюй гуму" or "не меняй резину" or "без замены шин")return new(7);
+    s=Regex.Replace(s,@"^(?:до ?запр[ао]вка),? ","дозаправка ");
+    if(s is "без заміни гуми" or "неміняй гуму" or "безаміни гуми" or "не міняй шини" or "no tires" or "no tyres" or "don't change tires" or "do not change tires" or "без гуми" or "не міняй гуму" or "не змінюй гуму" or "не замінюй гуму" or "не меняй резину" or "без замены шин")return new(7);
     if(s is "no fuel" or "скасуй заправку" or "без дозаправки" or "отмени заправку")return new(11);
     if(s is "clear all" or "скасуй усе" or "скасуй все" or "отмени всё" or "отмени все")return new(0);
     var m=Regex.Match(s,@"^(?:дозаправка|заправ|заправити|долий|додай|залий|заправь|добавь|залей|add|fuel|refuel) (?:мені |мне )?(.+)$");

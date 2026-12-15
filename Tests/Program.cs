@@ -122,6 +122,48 @@ var plan=FuelPlan.Create(100,20,80,2.5);
 Check(plan.Total==233);Check(plan.First==77);Check(plan.Stops==4);
 Check(FuelPlan.Create(8,30,80,2.5).Stops==0);
 Check(FuelPlan.Create(8,10,0,2.5)==null);
+foreach(var phrase in new[]{"До запровка 20 літрів.","до заправка 20 літрів","Дозаправка, 20 літрів."})Check(Radio.Parse(phrase)==new Order(2,20));
+Check(Radio.Parse("Не заправ 20 літрів")==null);
+Check(Radio.Parse("заправ 2,5 літрів")==null);
+Check(Radio.Parse("Без заміни гуми.")==new Order(7));
+Check(Radio.Parse("Міняй гуму.")==null);
+Check(Radio.Parse("Заправ двадцять, ні, тридцять літрів")==null);
+// Replay a four-lap run through a synthetic iRacing memory map, including a driver change.
+using(var replay=MemoryMappedFile.CreateNew(null,65536))
+using(var view=replay.CreateViewAccessor())
+using(var reader=new Sim()){
+    typeof(Sim).GetField("view",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(reader,view);
+    var names="FuelLevel LapCompleted LapDistPct SessionTime PitSvFlags PitSvFuel IsOnTrack CarIdxClassPosition".Split();
+    view.Write(4,1);view.Write(24,names.Length);view.Write(28,128);view.Write(32,1);view.Write(52,4096);
+    for(int i=0;i<names.Length;i++){
+        int addr=128+i*144;
+        view.Write(addr,new[]{4,2,4,5,3,4,1,2}[i]);view.Write(addr+4,i*8);view.Write(addr+8,i==7?2:1);
+        view.WriteArray(addr+16,System.Text.Encoding.ASCII.GetBytes(names[i]),0,names[i].Length);
+    }
+    void Driver(string name,int rev){
+        var yaml=System.Text.Encoding.ASCII.GetBytes("Drivers:\n - CarIdx: 0\n   UserName: "+name+"\n - SectorStartPct: 0\n - SectorStartPct: 0.30\n - SectorStartPct: 0.70");
+        view.WriteArray(8192,yaml,0,yaml.Length);view.Write(16,yaml.Length);view.Write(20,8192);view.Write(12,rev);
+    }
+    Driver("Driver A",1);
+    var meter=new Stint();var clock=new SectorClock();
+    for(int tick=0;tick<=2000;tick++){
+        if(tick==1500)Driver("Driver B",2);
+        view.Write(48,tick);view.Write(4096,50f-tick/200f);view.Write(4104,tick/500);view.Write(4112,(tick%500)/500f);
+        view.Write(4120,tick*.2);view.Write(4128,16);view.Write(4136,20f);view.Write(4144,(byte)1);view.Write(4156,2);
+        var frame=reader.Read();
+        meter.Track((int)frame["LapCompleted"],frame["FuelLevel"],false);
+        clock.Sample(reader.Info.Boundaries,frame["LapDistPct"],frame["SessionTime"],false);
+        if(tick==1)Check(reader.Info.Drivers[0]=="Driver A");
+        if(tick==2000){
+            Check(reader.Info.Drivers[0]=="Driver B");Check(frame["CarIdxClassPosition1"]==2);
+            Check(frame["IsOnTrack"]==1);Check(frame["SessionTime"]==400);
+            Check(Radio.Verified(new(2,20),(int)frame["PitSvFlags"],frame["PitSvFuel"]));
+        }
+    }
+    Check(Math.Abs(meter.Avg(3)-2.5)<.001);Check(Math.Abs(clock.Times.Sum()-100)<.001);
+    view.Write(4,0);
+    try{reader.Read();Check(false);}catch(InvalidOperationException){Check(true);}
+}
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.5 preview · Windows x64 · C# / WPF · .NET 10**
+**0.6 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -13,7 +13,7 @@ A local voice engineer for iRacing. Try the simulated race in Demo, ask about yo
 1. Download the PitWall-win-x64 artifact from a successful Windows workflow run and unzip it. Launch PitWall.exe normally. This unsigned preview bundles the .NET runtime and extracts dependencies under the Windows temp directory.
 2. Stay in **Demo**. Type a driver name, choose microphone and reply languages, and select **Save profile**. The last saved profile is restored. Choose a separate display name for each driver. Options such as the microphone and team are shared on this PC.
 3. Press **Position** or type **Fuel**. Demo starts at P7 overall, P4 in class, with 18.5 L. Strategy should suggest 14 L for 12 laps plus a spare lap.
-4. Click **Get Whisper** once to download the multilingual base model (~148 MB). Hold **F8** for a short command and release it. Check the recognized phrase. Use an explicit language for short phrases.
+4. Choose Base or Small Q5 under Voice & AI. Return to Race radio and click **Get Whisper** once to download the multilingual model (Base ~148 MB, Small Q5 ~190 MB). Hold **F8** for a short command and release it. Check the recognized phrase. Use an explicit language for short phrases.
 5. Try **No tires**, then **F10** to cancel. Repeat and press **F9** within 12 seconds. Tires should show 0 of 4. Try **Add 20 liters** and confirm. The amount is fuel to add, not a target tank level.
 6. Start a Test Drive in a fuel-powered car. Click **Connect to iRacing**. Verify position, temperatures and fuel. Confirm a single request while driving outside pit road. Check the service settings in the simulator before relying on the result.
 
@@ -37,26 +37,33 @@ A local voice engineer for iRacing. Try the simulated race in Demo, ask about yo
 | No fuel | Без дозаправки | Без дозаправки |
 | Clear all | Скасуй усе | Отмени всё |
 
-Use one command per utterance. The pit grammar accepts digits 1–150 and selected number words. Speech recognition can mishear numbers or negations. Read back the requested action before confirming.
+Use one command per utterance. The pit grammar accepts whole numbers 1–150 in digits or words. Speech recognition can mishear numbers or negations. Read back the requested action before confirming.
 
 - **Voice & AI** lets you bind a legacy Windows joystick button (WinMM, first 32 buttons) and choose a microphone. F8 remains available. Recording is limited to nine seconds.
-- Continuous listening and the “PitWall” wake phrase are experimental, local and query-only. Say the wake phrase and query together. Use headphones. Select push-to-talk for pit changes. Recording always defaults to push-to-talk after restart.
-- Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For Ukrainian use **Get Ukrainian voice** to download the [Piper Windows engine](https://github.com/rhasspy/piper/releases/tag/2023.11.14-2) and [Lada voice](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/lada/medium) locally. The app verifies SHA-256 before installation. Audio uses the default playback device.
-- Optional advice requires [Ollama](https://ollama.com/) and a downloaded local model. Run **ollama pull qwen3:4b**, enable local AI and prefix a question with **AI**, **ШІ** or **ИИ**. The local endpoint at 127.0.0.1:11434 receives text and telemetry. The last three exchanges form short-term context. Advice can be wrong and cannot trigger service commands.
+- Continuous listening and the “PitWall” wake phrase are experimental, local and query-only. Say the wake phrase and query together. Use headphones. Hold F8 or the bound button for a pit change. Recording always defaults to push-to-talk after restart.
+- Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For Ukrainian select **Get Ukrainian voices** to download one [Piper model with Lada, Mykyta and Tetiana](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium) (~77 MB). The app verifies SHA-256 and performs inference in process via ONNX Runtime. Select playback, voice and optional radio filter. Click **Test voice**. Use a Ukrainian spelling for spoken names. Old 0.5 external Piper installs are ignored.
+- Calibrate in push-to-talk mode with usual background noise and three seconds of silence. The calibrated threshold controls speech detection in continuous modes. Click Save settings. The microphone is only active during push-to-talk, calibration or explicitly enabled listening.
+- Optional advice requires [Ollama](https://ollama.com/) and a downloaded local model. Install the Ollama Windows service separately. Use **Download / update model** or run **ollama pull qwen3:4b**, then enable local AI. Unmatched questions now route to local AI. Prefix a question with **AI**, **ШІ** or **ИИ** to bypass the quick replies. The local endpoint at 127.0.0.1:11434 receives text and telemetry. The last three exchanges form short-term context. Advice can be wrong and cannot trigger service commands.
 
 ## Race and endurance
 
-Fuel burn uses up to 3, 5 and 10 recent clean lap samples. Cross the line twice without pitting. Strategy uses the last five samples and a one-lap reserve. Blank laps-to-go uses the simulator counter or a timed estimate. Edit it to override. This estimate ignores tank capacity, traffic and weather changes.
+Fuel burn uses up to 3, 5 and 10 recent clean lap samples. Cross the line twice without pitting. Strategy uses the last five samples and a one-lap reserve. Blank laps-to-go uses the simulator counter or a timed estimate. Edit it to override. The multi-stop estimate uses the SDK tank limit or your override. It budgets one lap of reserve per tank. Ask “fuel saving” for the theoretical per-lap saving to skip a stop. Traffic and weather are not simulated.
 
-Class gaps are approximate distance differences multiplied by average lap time. Catch predictions assume unchanged average pace over up to five laps. The three timing intervals divide track distance into equal thirds, independent of official sector boundaries. Weather reports air and track temperature only.
+Class gaps are approximate distance differences multiplied by average lap time. Catch predictions assume unchanged average pace over up to five laps. The Sectors command uses interpolated crossings of the SDK sector boundaries if available and labels a distance-thirds fallback otherwise. Rain and temperature trends cover up to two recent minutes. They are observations, not forecasts. “Rejoin” estimates class position assuming other cars stay out, using your pit-loss input (default 35 seconds).
 
-Enter a team, a unique event label, a stint length and a comma-separated rotation starting with the current driver. Save to preview the next 12 stints. Select **Hand over** when changing drivers. The planner assumes the first stint starts now. Pin the same team and event on every PC. Refresh the comparison to read available lap files. Demo laps are never logged.
+Enter a team, a unique event label, a stint length and a comma-separated rotation starting with the current driver. Save to preview the next 12 stints. Select **Hand over** when changing drivers. The rotation updates with completed driver laps and estimated fuel range. To follow simulator driver changes, opt in and match roster entries to iRacing UserName. Select a saved profile to override manually. Pin the same team and event on every PC. Refresh the comparison to read available lap files. Demo laps are never logged.
+
+## Direct team link and race archive
+
+Two PCs on a private LAN or VPN can exchange recent laps directly. Use the same team and event on both computers, enter each other’s private IPv4 address, and set the same unique passphrase of at least 16 characters on both. Click Connect peer. Allow PitWall inbound UDP 47851 on your trusted network if required. Never expose the port publicly. Sync clocks to within 30 seconds. A team packet is sent every two seconds with AES-GCM protection. No password is stored. Disconnect before switching events. No remote control of pit settings is possible. Apply a peer’s rotation explicitly. For larger teams or offline exchange use folder sync.
+
+Race history groups recorded laps by session and driver. Export the selected history as CSV. The local advisor can use the last 30 matching driver, team and track laps for pace, braking and full-throttle statistics. These are sampled estimates. Incomplete laps, pit laps and missed telemetry can affect results. The archive has no final official race classification.
 
 ## Privacy and limitations
 
-Settings, AI preferences, driver names, local lap logs and models live under %LOCALAPPDATA%/PitWall. The microphone buffer stays in memory. Piper creates temporary WAV files during playback. Choosing a sync folder writes future lap records there, including driver, team, event, lap, time and UTC timestamp. Use an existing shared folder with your own sync provider. There is no hosted team service. Use Local only to stop sharing new records. Existing records stay in the selected folder.
+Settings, AI preferences, driver names, local lap logs and models live under %LOCALAPPDATA%/PitWall. The microphone buffer stays in memory. Playback creates temporary WAV files. Choosing a sync folder writes future lap records there, including driver, team, session ID, event, track, position, fuel, pedal summaries, sector splits and UTC timestamp. The direct link shares the same fields for up to ten recent laps plus current driver, roster, lap and fuel. Received laps are saved locally. Use an existing shared folder with your own sync provider. There is no hosted team service. Use Local only to stop sharing new records. Existing records stay in the selected folder.
 
-The Windows workflow runs deterministic checks and opens the published window. Microphone quality, live SDK integration, timing, hardware compatibility and FPS need testing on a simulator PC. Report build, car, session type, expected result, actual result and a redacted radio log. Keep credentials and private team logs out of issues.
+The Windows workflow runs deterministic checks, opens the published window and exercises demo commands plus synthesized Ukrainian speech. The speech test downloads models and requires network access. Microphone quality, live SDK integration, timing, hardware compatibility and FPS need testing on a simulator PC. Report build, car, session type, expected result, actual result and a redacted radio log. Keep credentials and private team logs out of issues.
 
 ## Development
 

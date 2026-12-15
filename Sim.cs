@@ -17,6 +17,7 @@ class Sim : IDisposable {
     }
     public Dictionary<string,double> Read(){
         if(view==null){
+            if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException();
             file=MemoryMappedFile.OpenExisting(@"Local\IRSDKMemMapFileName", MemoryMappedFileRights.Read);
             view=file.CreateViewAccessor(0,0,MemoryMappedFileAccess.Read);
         }

@@ -17,11 +17,15 @@ public partial class PitWindow {
         Run("Не міняй гуму");Confirm(null,null);Require(D("PitSvFlags")==16,"Clear tires keeps fuel");
         Roster.Text="Driver A, Driver B";Driver.Text="Driver A";Handover(null,null);
         Require(Driver.Text=="Driver B","Driver rotation");
+        Driver.Text="Driver A";Speak.IsChecked=false;Save(null,null);
+        Require(File.Exists(settings)&&File.Exists(config),"Profile persistence");
+        Run("Яка позиція?");Require(Log.Text.Contains("Driver A, Позиція 7"),"Driver greeting");
+        Run("Яка погода?");Require(Log.Text.Contains("24")&&Log.Text.Contains("36"),"Weather");
         await Voice.Install();LogStep("PASS Whisper checksum");
         await Lada.Install();LogStep("PASS Ukrainian voice checksums");
         for(int i=0;i<3;i++){
             var path=Path.GetFullPath($"speech{i}.wav");
-            await Lada.Synthesize("Дозаправка двадцять літрів.",path,i);
+            await Lada.Synthesize("Заправ двадцять літрів.",path,i);
             using var source=new AudioFileReader(path);
             Require(source.TotalTime.TotalSeconds>.4,"Piper voice "+i);
             var filter=new RadioFilter(source);var resample=new WdlResamplingSampleProvider(filter,16000);
@@ -32,6 +36,9 @@ public partial class PitWindow {
             string transcript=await Task.Run(()=>voice.Decode(audio.ToArray(),"uk"));
             LogStep($"Whisper {i} = {transcript} / match {Radio.Parse(transcript)==new Order(2,20)}");
             Require(transcript.Length>0,"Voice decode "+i);
+            Run(transcript);
+            Require(pending==new Order(2,20),"Captured refuel amount "+i);
+            Cancel(null,null);
         }
         Application.Current.Shutdown(0);
     }catch(Exception ex){LogStep(ex.ToString());Application.Current.Shutdown(1);}

@@ -11,9 +11,16 @@ using NAudio.Wave;
 using Microsoft.Win32;
 public partial class PitWindow {
  bool calibrating;
- record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow);
+ record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false);
  string prefs=>Path.Combine(Voice.Folder,"garage.json");
  void Garage(){
+    Recognition.ItemsSource=new[]{"Whisper Base • 148 MB","Whisper Small Q5 • 190 MB"};
+    Recognition.SelectedIndex=0;
+    Recognition.SelectionChanged+=(_,_)=>{
+        Voice.Quality=Recognition.SelectedIndex==1;
+        if(ambient&&recording){revision++;voice.Stop();}
+        if(!installing)ModelState();
+    };
     Outputs.Items.Add("Windows default");
     try{for(int i=0;i<WaveOut.DeviceCount;i++)Outputs.Items.Add(WaveOut.GetCapabilities(i).ProductName);}catch{}
     Outputs.SelectedIndex=0;
@@ -23,6 +30,7 @@ public partial class PitWindow {
     try{
         if(File.Exists(prefs)){
             var p=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(prefs));
+            Recognition.SelectedIndex=p.Small?1:0;
             Outputs.SelectedIndex=Math.Clamp(p.Output,0,Outputs.Items.Count-1);
             voice.Threshold=Math.Clamp(p.Threshold,300,16000);RadioEffect.IsChecked=p.Filter;
             Loss.Text=p.Loss;Capacity.Text=p.Capacity;FollowDriver.IsChecked=p.Follow;

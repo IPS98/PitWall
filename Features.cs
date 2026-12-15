@@ -56,7 +56,7 @@ public partial class PitWindow {
     try{
         Directory.CreateDirectory(Voice.Folder);
         File.WriteAllText(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,wheelId,wheelButton,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim())));
-        File.WriteAllText(prefs,JsonSerializer.Serialize(new Preferences(Outputs.SelectedIndex,voice.Threshold,RadioEffect.IsChecked==true,Voices.Text,Loss.Text,Capacity.Text,FollowDriver.IsChecked==true)));
+        File.WriteAllText(prefs,JsonSerializer.Serialize(new Preferences(Outputs.SelectedIndex,voice.Threshold,RadioEffect.IsChecked==true,Voices.Text,Loss.Text,Capacity.Text,FollowDriver.IsChecked==true,Voice.Quality)));
         Status.Text="Saved. Continuous listening resets to push-to-talk on restart.";
     }catch(Exception ex){Status.Text=ex.Message;Say(ex.Message,false);}
  }

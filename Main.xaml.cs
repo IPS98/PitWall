@@ -45,9 +45,11 @@ public partial class PitWindow:Window {
     timer.Tick+=(_,_)=>Tick();timer.Start();
     Closed+=(_,_)=>{timer.Stop();voice.Stop();sim.Dispose();};
  }
+ bool installing;
  void ModelState(){
-    InstallBtn.Content=Voice.Ready?"Whisper ready":"Get Whisper • 148 MB";
-    InstallBtn.IsEnabled=!Voice.Ready;MicState.Text=Voice.Ready?"Hold F8":"Text mode";
+    if(installing)return;
+    InstallBtn.Content=Voice.Ready?(Voice.Quality?"Small ready":"Base ready"):(Voice.Quality?"Get Whisper • 190 MB":"Get Whisper • 148 MB");
+    InstallBtn.IsEnabled=!Voice.Ready;MicState.Text=Voice.Ready?Listening.SelectedIndex>0?"Hands free":"Hold F8":"Text mode";
  }
  void Save(object sender,RoutedEventArgs e){
     string n=Driver.Text.Trim();
@@ -57,8 +59,8 @@ public partial class PitWindow:Window {
     Driver.ItemsSource=profiles.Keys.ToList();Driver.SelectedItem=n;Persist();Say("Profile saved • "+n,false);}catch(Exception ex){Say(ex.Message,false);}
  }
  async void Download(object sender,RoutedEventArgs e){
-    InstallBtn.IsEnabled=false;InstallBtn.Content="Downloading…";
-    try{await Voice.Install();}catch(Exception ex){Say(ex.Message,false);}finally{ModelState();}
+    installing=true;Recognition.IsEnabled=false;InstallBtn.IsEnabled=false;InstallBtn.Content="Downloading…";
+    try{await Voice.Install();}catch(Exception ex){Say(ex.Message,false);}finally{installing=false;Recognition.IsEnabled=true;ModelState();}
  }
  async void Say(string s,bool talk=true){
     Log.AppendText($"{DateTime.Now:HH:mm:ss}  {s}\n");
@@ -105,7 +107,7 @@ public partial class PitWindow:Window {
         var o=checking;checking=null;Say(L("Перевірено. ","Verified. ","Проверено. ")+Describe(o));
     }
     if(Range>3)warning=false;
-    if(Range<=2.5&&!warning&&Alerts.IsChecked==true&&pending==null&&checking==null&&!busy){
+    if(Range<=2.5&&!warning&&Alerts.IsChecked==true&&pending==null&&checking==null&&(!busy||ambient)){
         warning=true;Say(NamePrefix+L("Мало пального. ","Low fuel. ","Мало топлива. ")+Fuel());
     }
  }
