@@ -7,7 +7,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 public partial class PitWindow {
  record Slot(int Key,string Pad);
- record Layout(int Locale,Slot[] Slots,bool Enabled,bool Pit,bool Record,bool Details,bool Quick,bool Immediate=true,double Speed=1.25,bool Ambient=false);
+ record Layout(int Locale,Slot[] Slots,bool Enabled,bool Pit,bool Record,bool Details,bool Quick,bool Immediate=true,double Speed=1.25,bool Ambient=false,bool VoiceOptIn=false);
  string layoutPath=>Path.Combine(Voice.Folder,"controls.json");
  static readonly string[] Actions={"Push to talk","Confirm","Cancel","Assistant","Voice reply","Fuel","Position","Weather","Strategy","Ahead","Behind","No tires","No fuel","Best lap","Sectors","Rejoin","Next driver","Fuel saving","Clear all","Who am I","Radar edit mode"};
  const int RadarSlot=20;
@@ -35,7 +35,7 @@ public partial class PitWindow {
     if(!started)return;
     try{
         Directory.CreateDirectory(Voice.Folder);
-        LocalSettings.Write(layoutPath,JsonSerializer.Serialize(new Layout(UiLanguage.SelectedIndex,slots,master,AllowPit.IsChecked==true,RecordHistory.IsChecked==true,ShowDetails.IsChecked==true,Quick.IsChecked==true,Direct.IsChecked==true,Rate.Value,AmbientPit.IsChecked==true)));
+        LocalSettings.Write(layoutPath,JsonSerializer.Serialize(new Layout(UiLanguage.SelectedIndex,slots,master,AllowPit.IsChecked==true,RecordHistory.IsChecked==true,ShowDetails.IsChecked==true,Quick.IsChecked==true,Direct.IsChecked==true,Rate.Value,AmbientPit.IsChecked==true,true)));
     }catch(Exception ex){Status.Text=ex.Message;}
  }
  void SetupControls(){
@@ -49,7 +49,7 @@ public partial class PitWindow {
             var data=JsonSerializer.Deserialize<Layout>(File.ReadAllText(layoutPath));
             slots=RestoreSlots(data.Slots);
             UiLanguage.SelectedIndex=Math.Clamp(data.Locale,0,2);
-            EnabledVoice.IsChecked=data.Enabled;AllowPit.IsChecked=data.Pit;RecordHistory.IsChecked=data.Record;
+            EnabledVoice.IsChecked=data.VoiceOptIn&&data.Enabled;AllowPit.IsChecked=data.Pit;RecordHistory.IsChecked=data.Record;
             Direct.IsChecked=data.Immediate;Rate.Value=data.Speed>0?Math.Clamp(data.Speed,.9,1.6):1.25;AmbientPit.IsChecked=data.Ambient;
             ShowDetails.IsChecked=data.Details;Quick.IsChecked=data.Quick;
         }
@@ -81,10 +81,11 @@ public partial class PitWindow {
     AmbientPit.IsEnabled=Direct.IsEnabled=AllowPit.IsChecked==true;
     RefreshSlots();
     if(!master||AllowPit.IsChecked!=true)pending=null;
+    if(sender==EnabledVoice&&master)WarmVoice();
     if(!master){
         revision++;mouseTalk=manualQueued=false;
         if(recording){recording=false;voice.Stop();}
-        Playback.Interrupt();engineer=new();
+        Playback.Interrupt();
     }
     Details.Visibility=ShowDetails.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
     Shortcuts.Visibility=Quick.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
@@ -166,7 +167,6 @@ public partial class PitWindow {
             case 0: if(calibrating)break;manualQueued=true;if(ambient&&recording){revision++;voice.Stop();recording=false;}break;
             case 1:Confirm(null,null);break;
             case 2:
-                if(intentRequest!=null){StopIntent();Say(T("Cancel"));}
                 if(busy){revision++;if(recording){recording=false;voice.Stop();}MicState.Text=T("Cancel");}
                 Cancel(null,null);break;
             case 4:Speak.IsChecked=Speak.IsChecked!=true;if(Speak.IsChecked!=true)Playback.Interrupt();break;
@@ -176,7 +176,7 @@ public partial class PitWindow {
     if(!master)return;
     if(!pressed[0])manualQueued=false;
     if(pressed[0]&&manualQueued&&!busy&&!calibrating&&Voice.Ready&&checking==null){manualQueued=false;Listen();}
-    if(intentRequest==null&&!calibrating&&!busy&&Voice.Ready&&Listening.SelectedIndex>0&&Now>mutedUntil&&pending==null&&checking==null&&!pressed[0])Listen(true);
+    if(!calibrating&&!busy&&Voice.Ready&&Listening.SelectedIndex>0&&Now>mutedUntil&&pending==null&&checking==null&&!pressed[0])Listen(true);
     if(recording&&((!ambient&&!pressed[0])||Now-start>9000)){recording=false;voice.Stop();if(!ambient&&pttOpened){pttOpened=false;KeySound(false);}MicState.Text=T("Recognizing…");}
  }
 }

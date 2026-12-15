@@ -16,7 +16,6 @@ Listening mode|Режим прослуховування|Режим прослу
 Fast mode uses less audio context for clips up to 6 seconds. Check numbers in demo.|Швидкий режим скорочує обробку фраз до 6 секунд. Перевір числа в демо.|Быстрый режим ускоряет обработку фраз до 6 секунд. Проверь числа в демо.
 Pit commands and listening|Піт-команди й прослуховування|Пит-команды и прослушивание
 Engineer preferences|Стиль і повідомлення інженера|Стиль и сообщения инженера
-Personality|Стиль відповідей|Стиль ответов
 RACE SESSION|ЗАЇЗД|ЗАЕЗД
 Pit service|Піт-стоп|Пит-стоп
 ON SCREEN|НА ЕКРАНІ|НА ЭКРАНЕ
@@ -60,7 +59,7 @@ Test microphone|Тест мікрофона|Тест микрофона
 Five seconds of local recognition. Nothing is sent to iRacing.|П’ять секунд розпізнавання. Команди не надсилаються в iRacing.|Пять секунд распознавания. Команды не отправляются в iRacing.
 Race radio|Радіозв’язок|Радиосвязь
 Race history|Історія заїздів|История заездов
-Voice & AI|Голос і ШІ|Голос и ИИ
+Voice|Голос|Голос
 Endurance|Команда|Команда
 Controls|Керування|Управление
 Assistant|Асистент|Ассистент
@@ -156,12 +155,6 @@ PTT sounds|Звуки PTT|Звуки PTT
 Radio filter|Ефект рації|Эффект рации
 Address me by name|Звертатися до мене на ім’я|Обращаться ко мне по имени
 Announce closing rivals and driver changes|Сповіщати про зближення та зміну пілотів|Сообщать о сближении и смене пилотов
-Local AI  /  Ollama|Локальний ШІ  /  Ollama|Локальный ИИ  /  Ollama
-Allow local AI advice for questions (read only)|Поради ШІ без керування піт-стопом|Советы ИИ без управления пит-стопом
-Get Ollama|Встановити Ollama|Установить Ollama
-List installed|Список моделей|Список моделей
-Download / update model|Завантажити чи оновити|Скачать или обновить
-Stop download|Зупинити|Остановить
 Stint planner|План змін пілотів|План смен пилотов
 Team   /   Event or track   /   Maximum laps per stint|Команда   /   Подія чи траса   /   Ліміт кіл на зміну|Команда   /   Событие или трасса   /   Лимит кругов на смену
 Pit loss including service (seconds)   /   Tank capacity override (liters, blank = sim)|Втрата часу на піт-стопі, с   /   Бак, л (порожнє поле — з гри)|Потеря на пит-стопе, с   /   Бак, л (пустое поле — из игры)
@@ -183,9 +176,6 @@ Saved laps by event, session and driver • selected history folder|Кола з�
 Live laps only. Choose a local sync folder shared by your team to exchange lap records. Team, event, driver, UTC time and lap data will be visible there.|У спільній папці будуть доступні команда, сесія, пілот, час і дані кіл.|В общей папке будут доступны команда, сессия, пилот, время и данные кругов.
 LAN or VPN • one peer on UDP 47851. Enter peer IPv4 and a shared secret (16+ characters). Shares driver, lap, fuel, roster and recent lap history for the same team and event.|LAN або VPN • UDP 47851. Введи IPv4 напарника та спільну фразу від 16 символів. Надсилаються пілот, коло, пальне, черга й історія кіл цієї команди та події.|LAN или VPN • UDP 47851. Введи IPv4 напарника и общую фразу от 16 символов. Передаются пилот, круг, топливо, очередь и история кругов этой команды и события.
 Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Push-to-talk and wake phrases support pit requests.|Для постійного прослуховування використовуй навушники. Слово активації «Пітвол». Для піт-команд використовуй кнопку або слово активації.|Для постоянного прослушивания используй наушники. Слово активации «Питвол». Для пит-команд используй кнопку или слово активации.
-Interpret complex pit requests with Ollama|Розуміння складних піт-команд через Ollama|Разбор сложных пит-команд через Ollama
-Test interpretation|Перевірити розуміння|Проверить понимание
-Use push to talk for AI pit requests. Only one tire selection or one fuel amount in liters. Test below without changing the pit menu.|Для голосових піт-команд через ШІ затисни кнопку розмови. Одна команда на шини або заправку в літрах. Тест нижче не змінює піт-меню.|Для голосовых пит-команд через ИИ зажми кнопку разговора. Одна команда на шины или заправку в литрах. Тест ниже не меняет пит-меню.
 Voice model|Модель розпізнавання|Модель распознавания
 """.Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Trim().Split('|')).ToDictionary(x=>x[0]);
  string T(string key)=>Phrases.TryGetValue(key,out var values)?values[UiLanguage.SelectedIndex switch{0=>1,2=>2,_=>0}]:key;
@@ -212,15 +202,12 @@ Voice model|Модель розпізнавання|Модель распозн�
     Translate(this);
     Heading.Text=Navs().First(x=>x.IsChecked==true).Content.ToString();
     Mode.Content=T(demo?"Connect to iRacing":"Back to demo");
-    AiInstructions.Text=U("Запусти Ollama й завантаж модель один раз. Звичайні команди працюють без ШІ.","Optional. Start Ollama, download one model once and enable advice. Radio commands work independently.","Запусти Ollama и скачай модель один раз. Обычные команды работают без ИИ.");
     RefreshSlots();ModelState();VoiceButton();
     refreshAt=0;Render();
     if(!recording){
-        int mode=Listening.SelectedIndex,style=Personality.SelectedIndex;
+        int mode=Listening.SelectedIndex;
         Listening.ItemsSource=new[]{T("Push to talk"),U("Слово активації","Wake phrase","Слово активации"),U("Завжди слухати","Always listening","Всегда слушать")};
         Listening.SelectedIndex=Math.Max(0,mode);
-        Personality.ItemsSource=new[]{U("Лаконічний","Concise","Краткий"),U("Підтримка","Encouraging","Поддержка"),U("Технічний","Technical","Технический")};
-        Personality.SelectedIndex=Math.Max(0,style);
     }
  }
  void UpdateGuide(){

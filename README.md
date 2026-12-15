@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.16 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.17 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -13,8 +13,8 @@ A local voice engineer for iRacing. Try the simulated race in Demo, ask about yo
 1. Download the PitWall-win-x64 artifact from a successful Windows workflow run and unzip it. Launch PitWall.exe normally. This unsigned preview bundles the .NET runtime and extracts dependencies under the Windows temp directory.
 2. Stay in **Demo**. Type a driver name, choose microphone and reply languages, and select **Save profile**. The last saved profile is restored. Choose a separate display name for each driver. Options such as the microphone and team are shared on this PC.
 3. Press **Position** or type **Fuel**. Demo starts at P7 overall, P4 in class, with 18.5 L. Strategy should suggest 14 L for 12 laps plus a spare lap.
-4. Choose Base, Small Q5 or Large v3 Turbo Q5 under Voice & AI. Return to Race radio and click **Get Whisper** once to download the multilingual model (Base ~148 MB, Small Q5 ~190 MB, Turbo Q5 ~574 MB). Hold **F8** for a short command and release it. Check the recognized phrase. Use an explicit language for short phrases.
-5. Try **No tires** and **Add 20 liters**. Check 0 of 4 tires and 20 L requested. Speech speed defaults to 1.25× and can be adjusted in Voice & AI.
+4. Enable Assistant for voice. Choose Base, Small Q5 or Large v3 Turbo Q5 under Voice. Return to Race radio and click **Get Whisper** once to download the multilingual model (Base ~148 MB, Small Q5 ~190 MB, Turbo Q5 ~574 MB). Hold **F8** for a short command and release it. Check the recognized phrase. Use an explicit language for short phrases.
+5. Try **No tires** and **Add 20 liters**. Check 0 of 4 tires and 20 L requested. Speech speed defaults to 1.25× and can be adjusted in Voice.
 6. Start a Test Drive in a fuel-powered car. Click **Connect to iRacing**. Verify position, temperatures and fuel. Try a single request while driving outside pit road. Check the service settings in the simulator before relying on the result.
 
 **Controls are global.** Check key conflicts first. Direct mode applies voice, typed and shortcut requests immediately. Disable it to use F9 or the confirmation button within 12 seconds. F10 cancels a pending request only. A missing acknowledgment after three seconds does not prove failure. Other tools and auto fuel may overwrite settings. No commands in replay or while already on pit road. Never rely on this preview as your only pit display.
@@ -23,7 +23,7 @@ A local voice engineer for iRacing. Try the simulated race in Demo, ask about yo
 
 **Assistant** stops microphone listening and spoken replies. Typed demo commands and telemetry remain available. **Controls** also provides independent switches for pit requests, recording laps, strategy details and quick actions.
 
-Whisper transcribes microphone input. Keep the existing model under %LOCALAPPDATA%/PitWall across restarts and upgrades. Another Whisper model requires its own one-time download. Use **You said** and **Engineer** to compare a transcription with the resulting response. Try “How much fuel is left?” (18.5 liters), “Position” (P7 overall, P4 in class) or “Weather” (24 and 36 °C). The Hold to talk button works without a key binding. Core commands do not use Ollama.
+Whisper transcribes microphone input. Keep the existing model under %LOCALAPPDATA%/PitWall across restarts and upgrades. Another Whisper model requires its own one-time download. Use **You said** and **Engineer** to compare a transcription with the resulting response. Try “How much fuel is left?” (18.5 liters), “Position” (P7 overall, P4 in class) or “Weather” (24 and 36 °C). The Hold to talk button works without a key binding.
 
 ## Radio
 
@@ -45,11 +45,10 @@ Whisper transcribes microphone input. Keep the existing model under %LOCALAPPDAT
 
 Separate pit actions with commas or “and”. Include liters in refuel requests. The pit grammar accepts whole numbers 1–999 in digits or words. Speech recognition can mishear numbers or negations. Check the service screen after each change.
 
-- **Controls** maps 21 functions to separate keyboard and DirectInput wheel slots (up to 128 buttons per supported device). Choose a slot, press the desired key or button within 12 seconds, or use Delete to unbind. Prior WinMM bindings require remapping. F8, F9 and F10 are defaults. Choose a microphone under **Voice & AI**. Recording is limited to nine seconds.
+- **Controls** maps 21 functions to separate keyboard and DirectInput wheel slots (up to 128 buttons per supported device). Choose a slot, press the desired key or button within 12 seconds, or use Delete to unbind. Prior WinMM bindings require remapping. F8, F9 and F10 are defaults. Choose a microphone under **Voice**. Recording is limited to nine seconds.
 - Wake phrase mode accepts pit requests after “PitWall”. Continuous listening requires separate permission for pit requests. Use headphones. Restart returns to push-to-talk.
 - Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For English (Ryan, Lessac) or Russian (Ruslan, Irina, Dmitri, Denis) choose **Get voice** to download the selected [offline voice](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (compact ~21 MB, Russian FP32 ~67 MB, English High ~116 MB). For Ukrainian select **Get voices** to download one [Piper model with Lada, Mykyta and Tetiana](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium) (~77 MB). The app verifies SHA-256 and performs inference in process via ONNX Runtime. Select playback, voice and optional radio filter. Click **Test voice**. Use a Ukrainian spelling for spoken names. Old 0.5 external Piper installs are ignored.
 - Calibrate in push-to-talk mode with usual background noise and three seconds of silence. The calibrated threshold controls speech detection in continuous modes. Click Save settings. The microphone is only active during push-to-talk, calibration or explicitly enabled listening.
-- Optional advice requires [Ollama](https://ollama.com/) and a downloaded local model. Install the Ollama Windows service separately. Use **Download / update model** or run **ollama pull qwen3:4b**, then enable local AI. Unmatched questions now route to local AI. Prefix a question with **AI**, **ШІ** or **ИИ** to bypass the quick replies. The local endpoint at 127.0.0.1:11434 receives text and telemetry. The last three exchanges form short-term context. Advice can be wrong and cannot trigger service commands.
 
 ## Race and endurance
 
@@ -67,7 +66,7 @@ Race history groups recorded laps by session and driver. Export the selected his
 
 ## Privacy and limitations
 
-Settings, AI preferences, driver names, local lap logs and models live under %LOCALAPPDATA%/PitWall. The microphone buffer stays in memory. Playback creates temporary WAV files. Choosing a sync folder writes future lap records there, including driver, team, session ID, event, track, position, fuel, pedal summaries, sector splits and UTC timestamp. The direct link shares the same fields for up to ten recent laps plus current driver, roster, lap and fuel. Received laps are saved locally. Use an existing shared folder with your own sync provider. There is no hosted team service. Use Local only to stop sharing new records. Existing records stay in the selected folder.
+Settings, driver names, local lap logs and models live under %LOCALAPPDATA%/PitWall. The microphone buffer stays in memory. Playback creates temporary WAV files. Choosing a sync folder writes future lap records there, including driver, team, session ID, event, track, position, fuel, pedal summaries, sector splits and UTC timestamp. The direct link shares the same fields for up to ten recent laps plus current driver, roster, lap and fuel. Received laps are saved locally. Use an existing shared folder with your own sync provider. There is no hosted team service. Use Local only to stop sharing new records. Existing records stay in the selected folder.
 
 The Windows workflow runs deterministic checks, opens the published window and exercises demo commands plus synthesized Ukrainian speech. The speech test downloads models and requires network access. Microphone quality, live SDK integration, timing, hardware compatibility and FPS need testing on a simulator PC. Report build, car, session type, expected result, actual result and a redacted radio log. Keep credentials and private team logs out of issues.
 
@@ -80,7 +79,7 @@ dotnet run --project Tests -c Release
 dotnet publish PitWall.csproj -c Release -o dist
 ~~~
 
-Core.cs contains the strict command parser. Sim.cs reads the simulator memory map and sends pit requests. Race.cs handles pace, scheduling and history. Voice.cs and Lada.cs handle local audio. Engineer.cs provides a read-only AI client and joystick access. The WPF window and Features.cs coordinate these services.
+Core.cs contains the strict command parser. Sim.cs reads the simulator memory map and sends pit requests. Race.cs handles pace, scheduling and history. Voice.cs and Lada.cs handle local audio. PhraseBook.cs handles conversational requests. The WPF window and Features.cs coordinate these services.
 
 Keep changes to pit actions covered by positive, negative and readback tests. Run Demo and a Test Drive before racing. Do not commit binaries, models, profile data or logs. Third-party notices are in Notices. This independent project is not affiliated with iRacing.
 
@@ -112,11 +111,10 @@ Use push to talk for “My name is Alex”. “Can you hear me?” works without
 
 Service requests combine an action, wheel location and optional qualifiers in different orders. “Swap only the front tires” and “Front tires only please replace” share a target when the wording is unambiguous. Unknown service words, alternatives and questions cannot authorize a change. Supported race topics include consumption, tire wear, position, lap times and distance to finish.
 
-## 0.16 · Local intent recognition
+## 0.17 · Local phrase matching
 
-Fast commands, including Russian noun phrases like “Замена всех шин”, stay offline. Install Ollama and a local model such as qwen3:4b for optional semantic routing. Under Voice & AI → Local AI, enable complex pit requests separately from read-only advice. Save settings. Use Test interpretation to warm up the model without dispatching a command. Try “When I pit, add twenty liters for me” in DEMO.
+Commands and replies are determined by local rules. Free-form generative advice and prompt history have been removed. The microphone and speech output are off on first launch or upgrade. Enabling Assistant allows local Whisper transcription and the selected voice. For a completely model-free application use [PitWall Radar](Standalone/README.md).
 
-Only typed or push-to-talk requests with a single verified tire selection or explicit fuel quantity can use this path. The model receives one transcript. Its structured answer must match independent local evidence, current settings and an unchanged pit menu within eight seconds. Existing confirmation and undo rules still apply. Read-only topics use live telemetry. Run the optional integration suite with PITWALL_MODEL_TEST=qwen3:4b and a running local Ollama instance.
 Planned refueling is a separate local command. “Refuel to finish plus one lap” sets a single-stop amount with exactly one spare lap, if the fuel fits now. Questions about fuel need, projected rejoin, last service and repair timers are read-only.
 
 ### Moving radar

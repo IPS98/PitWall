@@ -51,7 +51,7 @@ public partial class PitWindow {
     }catch(Exception ex){Status.Text=ex.Message;}
     if(!Voice.Ready)Recognition.SelectedIndex=new[]{1,2,0}.FirstOrDefault(Voice.Installed,1);
     Noise.Text="Threshold "+voice.Threshold;
-    Closed+=(_,_)=>{peer?.Dispose();download?.Cancel();};
+    Closed+=(_,_)=>{peer?.Dispose();};
  }
  void VoiceList(){
     if(OutputLang.SelectedIndex is <0 or >2)return;
@@ -81,40 +81,6 @@ public partial class PitWindow {
         voice.Threshold=Math.Clamp(voice.Peak*2,350,16000);Noise.Text="Threshold "+voice.Threshold;
     }catch(Exception ex){Noise.Text=ex.Message;}finally{voice.Release();calibrating=false;}
  }
- static readonly HttpClient local=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false}){BaseAddress=new Uri("http://127.0.0.1:11434/"),Timeout=TimeSpan.FromMinutes(45)};
- CancellationTokenSource download;
- void OllamaSite(object sender,RoutedEventArgs e){
-    try{Process.Start(new ProcessStartInfo("https://ollama.com/download/windows"){UseShellExecute=true});}catch(Exception ex){ModelInfo.Text=ex.Message;}
- }
- async void Models(object sender,RoutedEventArgs e){
-    try{
-        using var token=new CancellationTokenSource(5000);
-        var doc=await local.GetFromJsonAsync<JsonElement>("api/tags",token.Token);
-        var list=doc.GetProperty("models").EnumerateArray().Select(m=>m.GetProperty("name").GetString()).ToArray();
-        bool found=list.Any(m=>string.Equals(m,Model.Text.Trim(),StringComparison.OrdinalIgnoreCase)||m==Model.Text.Trim()+":latest");
-        if(download==null)ModelInfo.Text=(found?U("✓ Модель готова. Повторне завантаження не потрібне.","✓ Model ready. No download needed.","✓ Модель готова. Повторно скачивать не нужно."):U("Ollama працює. Завантаж вибрану модель.","Ollama is running. Download the selected model.","Ollama работает. Скачай выбранную модель."))+"  "+string.Join(", ",list);
-    }catch(Exception){if(download==null)ModelInfo.Text=U("Ollama не запущена. Основні команди доступні.","Ollama offline. Core commands are available.","Ollama не запущена. Основные команды доступны.");}
- }
- async void Pull(object sender,RoutedEventArgs e){
-    if(download!=null)return;
-    if(!Regex.IsMatch(Model.Text,@"^[a-zA-Z0-9_.:-]+$")||Model.Text.Contains("cloud",StringComparison.OrdinalIgnoreCase)){ModelInfo.Text="Use a local model tag";return;}
-    download=new();var token=download.Token;
-    try{
-        ModelInfo.Text="Connecting to Ollama…";
-        using var request=new HttpRequestMessage(HttpMethod.Post,"api/pull"){Content=JsonContent.Create(new{model=Model.Text,stream=true})};
-        using var response=await local.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token);
-        response.EnsureSuccessStatusCode();
-        using var reader=new StreamReader(await response.Content.ReadAsStreamAsync(token));
-        while(await reader.ReadLineAsync(token) is string line){
-            var row=JsonSerializer.Deserialize<JsonElement>(line);
-            if(row.TryGetProperty("error",out var error))throw new IOException(error.GetString());
-            ModelInfo.Text=row.GetProperty("status").GetString();
-            if(row.TryGetProperty("total",out var total)&&row.TryGetProperty("completed",out var done))ModelInfo.Text+=$"  {done.GetDouble()/total.GetDouble():P0}";
-        }
-        Models(null,null);
-    }catch(OperationCanceledException){ModelInfo.Text="Download request cancelled";}catch(Exception ex){ModelInfo.Text=ex.Message;}finally{download.Dispose();download=null;}
- }
- void CancelDownload(object sender,RoutedEventArgs e)=>download?.Cancel();
  Peer peer;
  TeamPacket incoming;
  string senderId=Guid.NewGuid().ToString("N");

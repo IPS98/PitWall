@@ -81,7 +81,7 @@
 <RadioButton x:Name="HistoryNav" Click="Page" Tag="&#xE81C;">Race history</RadioButton>
 <TextBlock Style="{StaticResource label}" Margin="12,15,0,6">ON SCREEN</TextBlock>
 <RadioButton x:Name="OverlayNav" Click="Page" Tag="&#xE7F4;">Overlays</RadioButton><TextBlock Style="{StaticResource label}" Margin="12,15,0,6">SETTINGS</TextBlock>
-<RadioButton x:Name="VoiceNav" Click="Page" Tag="&#xE767;">Voice &amp; AI</RadioButton>
+<RadioButton x:Name="VoiceNav" Click="Page" Tag="&#xE767;">Voice</RadioButton>
 <RadioButton x:Name="KeysNav" Click="Page" Tag="&#xE7FC;">Controls</RadioButton>
 </StackPanel></ScrollViewer>
 
@@ -90,7 +90,7 @@
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <DockPanel Margin="4,0,6,12">
 <Button DockPanel.Dock="Right" x:Name="Mode" Click="Switch" Content="Connect to iRacing"/>
-<CheckBox DockPanel.Dock="Right" x:Name="EnabledVoice" Content="Assistant" IsChecked="True" Margin="16,0"/>
+<CheckBox DockPanel.Dock="Right" x:Name="EnabledVoice" Content="Assistant" IsChecked="False" Margin="16,0"/>
 <TextBlock DockPanel.Dock="Right" x:Name="State" Foreground="#FFCB78" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
 <TextBlock x:Name="Heading" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center"/>
 </DockPanel>
@@ -198,20 +198,8 @@
 <TextBlock TextWrapping="Wrap" Foreground="#A6B7CF">Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Push-to-talk and wake phrases support pit requests.</TextBlock>
 </StackPanel></Expander></Border>
 <Border Style="{StaticResource card}"><Expander Header="Engineer preferences" Foreground="#DCEAF6" IsExpanded="False"><StackPanel Margin="0,10,0,0">
-<UniformGrid Columns="1"><StackPanel Margin="0,0,10,8"><TextBlock Style="{StaticResource label}">Personality</TextBlock><ComboBox x:Name="Personality"/></StackPanel></UniformGrid>
 <CheckBox Foreground="White" x:Name="UseName" IsChecked="True" Content="Address me by name" Margin="0,6"/>
 <CheckBox Foreground="White" x:Name="Updates" IsChecked="True" Content="Announce closing rivals and driver changes" Margin="0,6"/>
-</StackPanel></Expander></Border>
-<Border Style="{StaticResource card}"><Expander Header="Local AI  /  Ollama" Foreground="#DCEAF6" IsExpanded="False"><StackPanel Margin="0,10,0,0">
-<TextBlock Name="AiInstructions" Margin="0,6" Foreground="#B4C7DC" TextWrapping="Wrap"/><CheckBox x:Name="AI" Foreground="White" Content="Allow local AI advice for questions (read only)" Margin="0,10"/>
-<CheckBox x:Name="SmartPit" Content="Interpret complex pit requests with Ollama" Margin="0,4,0,10"/>
-<TextBox x:Name="Model" Text="qwen3:4b" MaxLength="80"/>
-<WrapPanel><Button Click="OllamaSite">Get Ollama</Button><Button Click="Models">List installed</Button><Button Click="Pull">Download / update model</Button><Button Click="CancelDownload">Stop download</Button></WrapPanel>
-<TextBlock x:Name="ModelInfo" TextWrapping="Wrap" Foreground="#59E4C0"/>
-<TextBlock Margin="0,8" TextWrapping="Wrap" Foreground="#9BABBF">Use push to talk for AI pit requests. Only one tire selection or one fuel amount in liters. Test below without changing the pit menu.</TextBlock>
-<TextBox Name="IntentPhrase" MaxLength="300" Margin="0,6" Text="Коли заїду в бокси, заміни тільки передні шини"/>
-<WrapPanel><Button Name="IntentTest" Content="Test interpretation" Click="TestIntent"/></WrapPanel>
-<TextBlock Name="IntentResult" TextWrapping="Wrap" Foreground="#68E5CD" Margin="0,6"></TextBlock>
 </StackPanel></Expander></Border>
 </StackPanel>
 <StackPanel x:Name="KeysPage" Visibility="Collapsed">

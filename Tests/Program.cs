@@ -112,15 +112,6 @@ Check(Radio.Parse("Add 20 liters and clear all")==null);
 Check(Radio.Parse("додай двадцять або тридцять літрів")==null);
 Check(Radio.Parse("please do not add 30 liters")==null);
 Check(Radio.Parse("add -12")==null);
-var mock=new MockModel();
-var assistant=new Engineer(new HttpClient(mock));
-for(int i=0;i<6;i++){
- string answer=assistant.Ask("qwen3:4b","pace "+i,"position=3","uk","brief").GetAwaiter().GetResult();
- Check(answer=="advice");
-}
-Check(mock.Count==8);
-Check(mock.Client=="127.0.0.1");
-Check(mock.SystemMessage.Contains("position=3"));
 var plan=FuelPlan.Create(100,20,80,2.5);
 Check(plan.Total==233);Check(plan.First==77);Check(plan.Stops==4);
 Check(FuelPlan.Create(8,30,80,2.5).Stops==0);
@@ -289,33 +280,12 @@ packFrame["CarLeftRight"]=6;var pairReading=Proximity.Read(packFrame,4000);
 Check(Math.Abs(pairReading.First-3)<.001&&Math.Abs(pairReading.Second+2)<.001);
 Check(double.IsNaN(Proximity.Read(packFrame,0).First));
 const string complex="Коли заїду в бокси, заміни тільки передні шини";
-Check(Intent.Decode("""{"kind":"front_pair","liters":0}""")?.Validate(complex)?.Plan==new PitPlan(3));
-Check(new Intent("rear_pair",0).Validate(complex)==null);
-Check(new Intent("front_right",0).Validate("Я хочу, чтобы ты заменил переднюю правую шину")?.Plan==new PitPlan(2));
-Check(new Intent("refuel",20).Validate("When I pit, add twenty liters for me")==new Order(2,20));
-Check(new Intent("refuel",30).Validate("Коли заїду в бокси, залий двадцять літрів")==null);
+Check(PhraseBook.ExtendedOrder(complex)?.Plan==new PitPlan(3));
+Check(PhraseBook.ExtendedOrder("Я хочу, чтобы ты заменил переднюю правую шину")?.Plan==new PitPlan(2));
+Check(PhraseBook.ExtendedOrder("When I pit, add twenty liters for me")==new Order(2,20));
 foreach(string unsafeText in new[]{"додай 20 або 30 літрів","when I pit add 20 liters?","if wet add 20 liters","не заправ 20 літрів","я вже залив 20 літрів","я заменил переднюю правую шину","I want you to add 20 liters and replace front tires","when i pit add 20","коли заїду в бокси, нічого не міняй","скасуй усе"})
-    Check(Intent.Evidence(unsafeText)==null);
-foreach(string badResponse in new[]{"","null","[]","{}","not JSON","{\"kind\":\"unknown\"}","{\"kind\":\"clear_all\",\"liters\":0}","{\"kind\":\"refuel\",\"liters\":-1}","{\"kind\":\"front_pair\",\"liters\":2}","{\"kind\":\"position\",\"liters\":0,\"exec\":true}"})Check(Intent.Decode(badResponse)==null);
+    Check(PhraseBook.ExtendedOrder(unsafeText)==null);
 foreach(var phrase in new[]{"Дозправь по плану плюс круг","дозаправь по плану плюс один круг","Заправ за планом плюс коло","залий до фінішу із запасом на одне коло","refuel to finish plus one lap","по плану заправь","на следующем пит-стопе долей по плану плюс 1 круг"})Check(RaceIntent.Planned(phrase));
 foreach(var phrase in new[]{"не дозаправь по плану","заправь по плану?","долей по плану плюс два круга","заправь по плану 20 литров","заправ до фінішу або 20 літрів","сколько надо дозаправить","как думаешь заправить по плану","плюс круг","если дождь заправь по плану"})Check(!RaceIntent.Planned(phrase));
 foreach(var (phrase,topic) in new[]{("сколько надо дозаправить","needed"),("сколько мне не хватает топлива до финиша","needed"),("скільки потрібно долити","needed"),("какие мы выедем после пита","rejoin"),("на якому місці опинимось після піту","rejoin"),("какое время пита","duration"),("how long was my last stop","duration"),("які пошкодження","damage"),("что у нас по повреждениям","damage"),("сколько потеряем на пите","loss")})Check(RaceIntent.Topic(phrase)==topic);
-if(Environment.GetEnvironmentVariable("PITWALL_MODEL_TEST") is string modelTag){
-    using var modelClient=new HttpClient{Timeout=TimeSpan.FromSeconds(120)};
-    foreach(var (words,kind) in new[]{(complex,"front_pair"),("Я хочу, чтобы ты заменил переднюю правую шину","front_right"),("When I pit, add twenty liters for me","refuel")}){
-        var prediction=Intent.Classify(modelClient,modelTag,words,CancellationToken.None).GetAwaiter().GetResult();
-        Console.WriteLine($"Ollama {words} => {prediction}");
-        Check(prediction?.Kind==kind&&prediction.Validate(words)!=null);
-    }
-}
 Console.WriteLine($"Total verified: {count}");
-class MockModel:HttpMessageHandler{
- public int Count;
- public string Client,SystemMessage;
- protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token){
-    Client=request.RequestUri.Host;
-    using var json=System.Text.Json.JsonDocument.Parse(await request.Content.ReadAsStringAsync(token));
-    var msgs=json.RootElement.GetProperty("messages");Count=msgs.GetArrayLength();SystemMessage=msgs[0].GetProperty("content").GetString();
-    return new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK){Content=new StringContent("""{"message":{"content":"advice"}}""")};
- }
-}

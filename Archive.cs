@@ -30,7 +30,7 @@ public partial class PitWindow {
             var names=Names();int i=Array.FindIndex(names,x=>x.Equals(person,StringComparison.OrdinalIgnoreCase));
             Roster.Text=string.Join(", ",names.Skip(i).Concat(names.Take(i)));
             Driver.Text=names[i];if(profiles.ContainsKey(names[i]))Driver.SelectedItem=names[i];
-            if(swap){race.DriverLaps=0;pending=null;engineer=new();revision++;Say("Driver • "+person);}
+            if(swap){race.DriverLaps=0;pending=null;revision++;Say("Driver • "+person);}
         }
     }
     bool invalid=D("IsOnTrack")!=1||D("IsReplayPlaying")!=0||D("OnPitRoad")!=0;

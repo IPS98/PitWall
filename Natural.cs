@@ -81,7 +81,8 @@ static class Natural {
     if(s.Length>400)return s;
     var words=Regex.Split(s,@"[^\p{L}]+");
     bool Has(params string[] stems)=>words.Any(w=>stems.Any(x=>w.StartsWith(x,StringComparison.Ordinal)));
-    if(Has("пітстоп","питстоп","pitstop","ремонт","repair","заправ","дозаправ","заміни","замени","поміняй","поменяй","change","add","refuel")||s.StartsWith("ai ")||s.StartsWith("ші ")||s.StartsWith("ии "))return s;
+    if(Has("пітстоп","питстоп","pitstop","ремонт","repair","заправ","дозаправ","заміни","замени","поміняй","поменяй","change","add","refuel"))return s;
+    if(Has("пелотон","пелетон","групі","потоке","field","pack")&&Has("де","где","where","позиці","позици"))return "position";
     bool laps=Has("кіл","коло","колі","кола","колом","круг","lap");
     bool gas=Has("пальн","палив","бензин","топлив","баку","баке","fuel","petrol","gas","tank");
     bool finish=Has("фініш","финиш","кінця","конца","finish","end");

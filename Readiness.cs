@@ -20,7 +20,7 @@ public partial class PitWindow {
     else if(IsNameQuery(text))action=T("Who am I");
     else if(RaceIntent.Planned(text))action=Plan();
     else if(RaceIntent.Topic(Radio.Clean(text)) is {Length:>0} topic)action=topic;
-    else if(PitPlan.Parse(text) is Order order)
+    else if((PitPlan.Parse(text)??PhraseBook.ExtendedOrder(text)) is Order order)
         action=order.Mode==2&&!Radio.HasLitres(text)?U("Повтори з одиницею виміру","Repeat with units","Повтори с единицей измерения"):Describe(order);
     else if(PitChange.Requested(text))action=T("Undo last change");
     else if(RegexPitIntent(Radio.Clean(text)))action=U("Неоднозначна команда","Unclear command","Неоднозначная команда");
