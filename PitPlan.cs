@@ -26,7 +26,7 @@ record PitPlan(int Mask=-1,int Fuel=-1,int Repair=-1,int Glass=-1,int Compound=-
     s=Regex.Replace(s,@"\b(?:кіло ?паскал(?:ів|я)|килопаскал(?:ей|я)|kilopascals?)\b","кпа");
     if(Radio.Parse(s) is Order simple)return simple;
     // Speech recognition often omits delimiters between complete instructions.
-    s=Regex.Replace(s,@"(?<=\b(?:літрів|литров|liters|litres|гуму|резину|tires|колеса|шини|шины|repair|ремонт|скло|стекло|windshield)) (?=(?:заміни|поміняй|замени|поменяй|постав|не роби ремонт|без ремонту|очисти|заправ|додай|залей|change|add|no fast repair|clean windshield)\b)",", ");
+    s=Regex.Replace(s,@"(?<=\b(?:літрів|литров|liters|litres|гуму|резину|tires|колеса|шини|шины|repair|ремонт|скло|стекло|windshield)) (?=(?:заміни|поміняй|замени|поменяй|постав|не роби ремонт|без ремонту|без ремонта|не делай ремонт|очисти|заправ|додай|залей|change|add|no fast repair|clean windshield)\b)",", ");
     var plan=new PitPlan();
     var parts=Regex.Split(s,@",\s*(?:(?:і|й|та|и|and) )?| (?:і|й|та|и|and) ");
     foreach(string part in parts){
@@ -35,7 +35,7 @@ record PitPlan(int Mask=-1,int Fuel=-1,int Repair=-1,int Glass=-1,int Compound=-
         else if(basic?.Mode==11&&plan.Fuel<0)plan=plan with{Fuel=0};
         else if(basic?.Mode==7&&plan.Mask<0)plan=plan with{Mask=0};
         else if(plan.Repair<0&&part is "увімкни швидкий ремонт" or "швидкий ремонт" or "быстрый ремонт" or "включи быстрый ремонт" or "fast repair" or "enable fast repair")plan=plan with{Repair=1};
-        else if(plan.Repair<0&&part is "без ремонту" or "без швидкого ремонту" or "не роби ремонт" or "вимкни швидкий ремонт" or "без ремонта" or "без быстрого ремонта" or "отключи быстрый ремонт" or "no fast repair" or "disable fast repair")plan=plan with{Repair=0};
+        else if(plan.Repair<0&&part is "без ремонту" or "без швидкого ремонту" or "не роби ремонт" or "вимкни швидкий ремонт" or "без ремонта" or "не делай ремонт" or "без быстрого ремонта" or "отключи быстрый ремонт" or "no fast repair" or "disable fast repair")plan=plan with{Repair=0};
         else if(plan.Glass<0&&part is "очисти лобове скло" or "очисти скло" or "протри скло" or "очисти лобовое стекло" or "очисти стекло" or "clean windshield" or "tear off")plan=plan with{Glass=1};
         else if(plan.Glass<0&&part is "не чисти скло" or "не чисти стекло" or "no tear off")plan=plan with{Glass=0};
         else{

@@ -11,7 +11,12 @@ using NAudio.Wave;
 using Microsoft.Win32;
 public partial class PitWindow {
  bool calibrating;
- record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false,int ModelIndex=-1,bool Cues=true,bool Fast=false,bool Cpu=false);
+ record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false,int ModelIndex=-1,bool Cues=true,bool Fast=false,bool Cpu=false,string[] Speakers=null,int InputLanguage=0,int ReplyLanguage=0);
+ readonly string[] speakers=new string[3];
+ int listedLanguage=-1;
+ void RememberSpeaker(){
+    if(listedLanguage>=0&&Voices.SelectedItem is string name)speakers[listedLanguage]=name;
+ }
  string prefs=>Path.Combine(Voice.Folder,"garage.json");
  void Garage(){
     Recognition.ItemsSource=Voice.Names.Select((name,i)=>$"{name} • {Voice.Sizes[i]} MB").ToArray();
@@ -35,7 +40,13 @@ public partial class PitWindow {
             Outputs.SelectedIndex=Math.Clamp(p.Output,0,Outputs.Items.Count-1);
             voice.Threshold=Math.Clamp(p.Threshold,300,16000);RadioEffect.IsChecked=p.Filter;PttSound.IsChecked=p.Cues;ShortCommands.IsChecked=p.Fast;CpuOnly.IsChecked=p.Cpu;
             Loss.Text=p.Loss;Capacity.Text=p.Capacity;FollowDriver.IsChecked=p.Follow;
-            if(Voices.Items.Contains(p.Speaker))Voices.SelectedItem=p.Speaker;
+            if(!profiles.ContainsKey(Driver.Text.Trim())){
+                InputLang.SelectedIndex=Math.Clamp(p.InputLanguage,0,3);
+                OutputLang.SelectedIndex=Math.Clamp(p.ReplyLanguage,0,2);
+            }
+            if(p.Speakers is {Length:3})Array.Copy(p.Speakers,speakers,3);
+            var selected=speakers[listedLanguage]??p.Speaker;
+            if(selected!=null&&Voices.Items.Contains(selected))Voices.SelectedItem=selected;
         }
     }catch(Exception ex){Status.Text=ex.Message;}
     if(!Voice.Ready)Recognition.SelectedIndex=new[]{1,2,0}.FirstOrDefault(Voice.Installed,1);
@@ -43,6 +54,9 @@ public partial class PitWindow {
     Closed+=(_,_)=>{peer?.Dispose();download?.Cancel();};
  }
  void VoiceList(){
+    if(OutputLang.SelectedIndex is <0 or >2)return;
+    RememberSpeaker();
+    listedLanguage=OutputLang.SelectedIndex;
     Voices.Items.Clear();
     if(OutputLang.SelectedIndex==0)foreach(var item in new[]{"Лада","Микита","Тетяна"})Voices.Items.Add(item);
     foreach(var pack in SpeechPack.All.Where(x=>x.Code.StartsWith(new[]{"uk_","en_","ru_"}[OutputLang.SelectedIndex])))Voices.Items.Add(pack.Name);
@@ -54,6 +68,7 @@ public partial class PitWindow {
     }catch{}
     Voices.SelectedIndex=0;
     if((SelectedPack is {Ready:false}||OutputLang.SelectedIndex==0&&!Lada.Ready) && SpeechPack.All.FirstOrDefault(p=>p.Ready&&Voices.Items.Contains(p.Name)) is SpeechPack available)Voices.SelectedItem=available.Name;
+    if(speakers[listedLanguage] is string saved&&Voices.Items.Contains(saved))Voices.SelectedItem=saved;
     VoiceButton();
  }
  async void Calibrate(object sender,RoutedEventArgs e){

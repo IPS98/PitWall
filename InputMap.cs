@@ -151,7 +151,7 @@ public partial class PitWindow {
         if(i==3){EnabledVoice.IsChecked=!master;continue;}
         if(!master)continue;
         switch(i){
-            case 0: manualQueued=true;if(ambient&&recording){revision++;voice.Stop();recording=false;}break;
+            case 0: if(calibrating)break;manualQueued=true;if(ambient&&recording){revision++;voice.Stop();recording=false;}break;
             case 1:Confirm(null,null);break;
             case 2:
                 if(busy){revision++;if(recording){recording=false;voice.Stop();}MicState.Text=T("Cancel");}

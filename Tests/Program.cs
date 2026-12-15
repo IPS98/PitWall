@@ -1,7 +1,7 @@
 using System.IO.MemoryMappedFiles;
 using System.Reflection;
 int count=0;
-void Check(bool ok){if(!ok)throw new Exception("Failed test "+(count+1));count++;}
+void Check(bool ok,[System.Runtime.CompilerServices.CallerLineNumber] int line=0){if(!ok)throw new Exception("Failed test "+(count+1)+" on line "+line);count++;}
 foreach(string s in new[]{"Дозаправка 20 літрів.","Заправ двадцять літрів!","Add 20 liters","Заправь двадцать литров"})Check(Radio.Parse(s)==new Order(2,20));
 foreach(string s in new[]{"не заправ 20","заправ 2.5","add 20 or 30","add 0","fuel 1000","не міняй гуму і заправ 10","do not add 20","заправ мінус 2"})Check(Radio.Parse(s)==null);
 Check(Radio.Parse("Не міняй гуму.")==new Order(7));

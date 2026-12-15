@@ -119,6 +119,11 @@ public partial class PitWindow {
         foreach(var nav in Navs()){nav.IsChecked=true;Page(nav,null);UpdateLayout();Require(Heading.Text==nav.Content.ToString(),"Page "+Heading.Text);}
         RadioNav.IsChecked=true;Page(RadioNav,null);
         foreach(var lang in new[]{1,2,0}){VoiceLanguage.SelectedIndex=lang;Require(OutputLang.SelectedIndex==lang&&Voices.Items.Count>=3,"Voice selection "+lang);}
+        Voices.SelectedIndex=1;
+        VoiceLanguage.SelectedIndex=1;Voices.SelectedIndex=1;
+        VoiceLanguage.SelectedIndex=2;Voices.SelectedIndex=2;
+        VoiceLanguage.SelectedIndex=0;
+        Require(Voices.SelectedIndex==1,"Remember Ukrainian speaker after switching languages");
         Require(demo&&ToGo()==12&&Predicted==8,"Demo initial state");
         Run("Не міняй гуму");Require(pending?.Mode==7,"Ukrainian tire request");
         Cancel(null,null);Require(D("PitSvFlags")==31,"Cancel leaves pit state unchanged");
@@ -139,7 +144,12 @@ public partial class PitWindow {
         var reopened=new PitWindow();
         reopened.Run("Як мене звати?");
         Require(reopened.Driver.Text=="Ваня"&&reopened.Reply.Text=="Ваня","Active name survives reopening");
+        foreach(int language in new[]{0,1,2}){
+            reopened.VoiceLanguage.SelectedIndex=language;
+            Require(reopened.Voices.SelectedIndex==(language==2?2:1),"Saved speaker for language "+language);
+        }
         reopened.Close();
+        Voices.SelectedIndex=0;
         Driver.Text="Driver A";Save(null,null);
         Run("Яка погода?");Require(Log.Text.Contains("24")&&Log.Text.Contains("36"),"Weather");
         Run("Скільки кіл до фінішу?");Require(Reply.Text.Contains("12"),"Race laps separate");
