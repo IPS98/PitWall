@@ -182,6 +182,8 @@ Check(Spoken.SafeAdvice("Ваня, пального на сім кіл."));
 Check(Spoken.Clean("18,5 л",0)=="18 з половиною літрів");
 Check(Spoken.Clean("20.0 л",2)=="20 литров");
 Check(Spoken.Clean("—",0)=="");
+Check(Spoken.Clean("Ваня, 7,4.",0)=="Ваня, 7 і чотири десятих.");
+Check(Spoken.Clean("Fuel 3.05",1)=="Fuel 3 point 0 5");
 Check(Spoken.Clean("-3°C",1)=="minus 3 degrees");
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{

@@ -12,9 +12,13 @@ static class Spoken {
     s=s.Replace("°C","°").Replace("°",Pick(" градусів"," degrees"," градусов")).Replace("%",Pick(" відсотків"," percent"," процентов"));
     s=Regex.Replace(s,@"(?<=\d)[.,]0+\b","");
     s=Regex.Replace(s,@"(?<=\d)[.,]5\b",Pick(" з половиною"," and a half"," с половиной"));
-    s=Regex.Replace(s,@"(?<=\d)[.,](?=\d)",Pick(" крапка "," point "," точка "));
-    s=Regex.Replace(s,@"[^\p{L}\p{M}\d\s.,!?'-’]"," ");
-    s=Regex.Replace(s,@"(?:[.,!?'-’]\s*){2,}",", ");
+    s=Regex.Replace(s,@"(?<=\d)[.,](\d+)",m=>{
+        var digits=m.Groups[1].Value;
+        if(lang==0&&digits.Length==1)return " і "+new[]{"нуль","одна","дві","три","чотири","п’ять","шість","сім","вісім","дев’ять"}[digits[0]-'0']+(digits=="1"?" десята":" десятих");
+        return Pick(" крапка "," point "," точка ")+string.Join(" ",digits.ToCharArray());
+    });
+    s=Regex.Replace(s,@"[^\p{L}\p{M}\d\s.,!?'’-]"," ");
+    s=Regex.Replace(s,@"(?:[.,!?'’-]\s*){2,}",", ");
     s=Regex.Replace(s,@"\s+"," ").Trim(' ',',','-');
     return Regex.IsMatch(s,@"[\p{L}\d]")?s:"";
  }
