@@ -11,7 +11,7 @@ using NAudio.Wave;
 using Microsoft.Win32;
 public partial class PitWindow {
  bool calibrating;
- record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false,int ModelIndex=-1,bool Cues=true);
+ record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false,int ModelIndex=-1,bool Cues=true,bool Fast=false,bool Cpu=false);
  string prefs=>Path.Combine(Voice.Folder,"garage.json");
  void Garage(){
     Recognition.ItemsSource=Voice.Names.Select((name,i)=>$"{name} • {Voice.Sizes[i]} MB").ToArray();
@@ -20,6 +20,7 @@ public partial class PitWindow {
         Voice.Choice=Math.Max(0,Recognition.SelectedIndex);revision++;
         if(ambient&&recording){revision++;voice.Stop();}
         if(!installing)ModelState();
+        if(started)WarmVoice();
     };
     Outputs.Items.Add("Windows default");
     try{for(int i=0;i<WaveOut.DeviceCount;i++)Outputs.Items.Add(WaveOut.GetCapabilities(i).ProductName);}catch{}
@@ -32,7 +33,7 @@ public partial class PitWindow {
             var p=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(prefs));
             Recognition.SelectedIndex=p.ModelIndex is >=0 and <=2?p.ModelIndex:p.Small?1:0;
             Outputs.SelectedIndex=Math.Clamp(p.Output,0,Outputs.Items.Count-1);
-            voice.Threshold=Math.Clamp(p.Threshold,300,16000);RadioEffect.IsChecked=p.Filter;PttSound.IsChecked=p.Cues;
+            voice.Threshold=Math.Clamp(p.Threshold,300,16000);RadioEffect.IsChecked=p.Filter;PttSound.IsChecked=p.Cues;ShortCommands.IsChecked=p.Fast;CpuOnly.IsChecked=p.Cpu;
             Loss.Text=p.Loss;Capacity.Text=p.Capacity;FollowDriver.IsChecked=p.Follow;
             if(Voices.Items.Contains(p.Speaker))Voices.SelectedItem=p.Speaker;
         }

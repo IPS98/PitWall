@@ -73,10 +73,18 @@ public partial class PitWindow:Window {
     Driver.ItemsSource=profiles.Keys.ToList();
     if(profiles.Count>0)Driver.SelectedIndex=0;
     ModelState();Demo();InitOptions();
+    Voice.Configure(CpuOnly.IsChecked==true);Loaded+=(_,_)=>WarmVoice();
     Status.Text=U("Демо • iRacing можна не запускати","Demo • iRacing can stay closed","Демо • iRacing можно не запускать");
     var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(45)};
     timer.Tick+=(_,_)=>Tick();timer.Start();
     Closed+=(_,_)=>{timer.Stop();voice.Stop();sim.Dispose();};
+ }
+ string lastTiming="";
+ async void WarmVoice(){
+    lastTiming="";
+    if(!master||!Voice.Ready||!IsLoaded)return;
+    try{await voice.Preload();}
+    catch(Exception ex){Status.Text="Whisper • "+ex.GetBaseException().Message;}
  }
  bool installing;
  void ModelState(){
@@ -93,7 +101,7 @@ public partial class PitWindow:Window {
  }
  async void Download(object sender,RoutedEventArgs e){
     installing=true;Recognition.IsEnabled=false;InstallBtn.IsEnabled=false;InstallBtn.Content=T("Downloading…");
-    try{await Voice.Install();}catch(Exception ex){Say(ex.Message,false);}finally{installing=false;Recognition.IsEnabled=true;ModelState();}
+    try{await Voice.Install();WarmVoice();}catch(Exception ex){Say(ex.Message,false);}finally{installing=false;Recognition.IsEnabled=true;ModelState();}
  }
  async void Say(string s,bool talk=true){
     Log.AppendText($"{DateTime.Now:HH:mm:ss}  {s}\n");
@@ -308,7 +316,10 @@ public partial class PitWindow:Window {
         recording=false;
         if(rev!=revision||passive&&(Now<mutedUntil||pending!=null||checking!=null))return;
         MicState.Text=T("Recognizing…");
+        voice.ShortCommands=ShortCommands.IsChecked==true;
+        var watch=System.Diagnostics.Stopwatch.StartNew();
         var s=await Task.Run(()=>voice.Decode(bytes,lang));
+        if(s.Length>0)lastTiming=$"Whisper {voice.Backend} · {watch.ElapsedMilliseconds} ms";
         if(generation!=epoch||rev!=revision||!master||awaiting!=pending||checking!=null)return;
         if(string.IsNullOrWhiteSpace(s)){if(!passive)Heard.Text=T("No speech detected");return;}
         if(passive&&listen==1){

@@ -121,6 +121,7 @@ public partial class PitWindow {
             }
         }
         await Voice.Install();LogStep("PASS Whisper checksum");
+        await voice.Preload();LogStep("Preloaded Whisper "+voice.Backend);
         await Lada.Install();LogStep("PASS Ukrainian voice checksums");
         Direct.IsChecked=true;Rate.Value=1;
         for(int i=0;i<3;i++){
@@ -133,7 +134,13 @@ public partial class PitWindow {
             var buffer=new byte[4096];int size;
             while((size=pcm.Read(buffer,0,buffer.Length))>0)audio.Write(buffer,0,size);
             audio.Write(new byte[16000]);
+            var watch=System.Diagnostics.Stopwatch.StartNew();
             string transcript=await Task.Run(()=>voice.Decode(audio.ToArray(),"uk"));
+            var fullMs=watch.ElapsedMilliseconds;
+            voice.ShortCommands=true;watch.Restart();
+            var quick=await Task.Run(()=>voice.Decode(audio.ToArray(),"uk"));
+            LogStep($"Timing {i}: full {fullMs} ms fast {watch.ElapsedMilliseconds} ms: {quick}");
+            voice.ShortCommands=false;
             LogStep($"Whisper {i} = {transcript} / match {Radio.Parse(transcript)==new Order(2,20)}");
             Require(transcript.Length>0,"Voice decode "+i);
             d["PitSvFuel"]=0;busy=true;Run(transcript);busy=false;

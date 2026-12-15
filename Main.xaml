@@ -172,6 +172,7 @@
 <DockPanel Margin="4,10"><TextBlock VerticalAlignment="Center" Text="Speech speed" Margin="0,0,14,0"/><TextBlock Name="RateLabel" DockPanel.Dock="Right" Width="72" Foreground="#68EDD5" FontWeight="SemiBold" TextAlignment="Right"/><Slider x:Name="Rate" Minimum="0.9" Maximum="1.6" Value="1.25" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"/></DockPanel>
 <CheckBox Name="Direct" Content="Apply pit commands immediately" IsChecked="True" Margin="0,7"/>
 <CheckBox Name="AmbientPit" Content="Allow pit requests in always listening mode" Margin="0,7"/>
+<WrapPanel Margin="0,8,0,0"><CheckBox x:Name="ShortCommands" Content="Fast short commands (experimental)" Margin="0,0,18,0"/><CheckBox x:Name="CpuOnly" Content="CPU only (restart)"/></WrapPanel>
 <UniformGrid Columns="3" Margin="0,10"><ComboBox x:Name="Recognition"/><ComboBox x:Name="Listening"/><ComboBox x:Name="Personality"/></UniformGrid>
 <TextBlock TextWrapping="Wrap" Foreground="#A6B7CF">Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Push-to-talk and wake phrases support pit requests.</TextBlock>
 <CheckBox Foreground="White" x:Name="UseName" IsChecked="True" Content="Address me by name" Margin="0,6"/>

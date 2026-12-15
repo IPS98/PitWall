@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using NAudio.Wave;
 using Whisper.net;
+using Whisper.net.LibraryLoader;
 class Voice {
  public static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PitWall");
  public static int Choice;
@@ -33,7 +34,29 @@ class Voice {
         File.Move(tmp,model,true);
     }finally{File.Delete(tmp);}
  }
+ readonly SemaphoreSlim modelGate=new(1);
  WhisperFactory factory;
+ public static void Configure(bool cpuOnly){
+    if(cpuOnly||!File.Exists(Path.Combine(Environment.SystemDirectory,"vulkan-1.dll")))
+        RuntimeOptions.RuntimeLibraryOrder=[RuntimeLibrary.Cpu];
+    else RuntimeOptions.RuntimeLibraryOrder=[RuntimeLibrary.Vulkan,RuntimeLibrary.Cpu];
+ }
+ public string Backend=>RuntimeOptions.LoadedLibrary?.ToString()??"";
+ public bool ShortCommands;
+ void EnsureModel(string path){
+    if(path==loaded&&factory!=null)return;
+    factory?.Dispose();factory=null;
+    factory=WhisperFactory.FromPath(path);
+    loaded=path;
+ }
+ public Task Preload(){
+    var path=Model;
+    return Task.Run(async ()=>{
+        await modelGate.WaitAsync();
+        try{if(path==Model&&File.Exists(path))EnsureModel(path);}
+        finally{modelGate.Release();}
+    });
+ }
  string loaded;
  public int Threshold=1050;
  public int Peak;
@@ -69,17 +92,23 @@ class Voice {
     var audio=AudioPrep.Prepare(bytes);
     if(audio.Length==0)return "";
     string model=Model;
-    if(loaded!=model){factory?.Dispose();factory=null;loaded=model;}
-    factory??=WhisperFactory.FromPath(model);
+    await modelGate.WaitAsync();
+    try{
+    EnsureModel(model);
     string prompt=language switch{
         "uk"=>"Автоперегони. Піт-стоп, дозаправка, заправ, літрів, пальне, гума, шини, позиція, коло, погода.",
         "ru"=>"Автогонка. Пит-стоп, заправь, дозаправка, литров, топливо, резина, шины, позиция, круг, погода.",
         "en"=>"Race engineer, pit stop, tires, refuel, liters, position, weather.",
         _=>"iRacing."
     };
-    using var processor=factory.CreateBuilder().WithLanguage(language).WithPrompt(prompt).WithTemperature(0f).WithThreads(Math.Min(4,Math.Max(1,Environment.ProcessorCount/2))).Build();
+    var builder=factory.CreateBuilder().WithLanguage(language).WithPrompt(prompt).WithTemperature(0f).WithThreads(Math.Clamp(Environment.ProcessorCount/2,1,6));
+    if(ShortCommands&&audio.Length<=16000*6){
+        builder.WithAudioContextSize(512).WithTemperatureInc(0f).WithSingleSegment();
+    }
+    using var processor=builder.Build();
     string s="";
     await foreach(var segment in processor.ProcessAsync(audio))s+=segment.Text;
     return s.Trim();
+    }finally{modelGate.Release();}
  }
 }

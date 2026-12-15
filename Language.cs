@@ -89,6 +89,8 @@ Reply language|Мова відповіді|Язык ответа
 Test voice|Перевірити голос|Проверить голос
 Microphone   /   Playback   /   Reply voice|Мікрофон   /   Навушники   /   Голос інженера|Микрофон   /   Наушники   /   Голос инженера
 Calibrate • stay quiet 3 s|Калібрувати • 3 с тиші|Калибровать • 3 с тишины
+Fast short commands (experimental)|Швидкі короткі команди (експериментально)|Быстрые короткие команды (экспериментально)
+CPU only (restart)|Тільки CPU (після перезапуску)|Только CPU (после перезапуска)
 PTT sounds|Звуки PTT|Звуки PTT
 Radio filter|Ефект рації|Эффект рации
 Address me by name|Звертатися до мене на ім’я|Обращаться ко мне по имени
@@ -162,6 +164,7 @@ Voice model|Модель розпізнавання|Модель распозн�
     if(!started)return;
     Talk.IsEnabled=master&&Voice.Ready&&!installing;
     MicState.Text=T(!master?"Assistant off":!Voice.Ready?"Text mode":Listening.SelectedIndex>0?"Hands free":"Ready to talk");
+    if(master&&Voice.Ready&&lastTiming.Length>0)MicState.Text+="  ·  "+lastTiming;
     var sample=InputLang.SelectedIndex switch{1=>"How much fuel is left?",2=>"Сколько топлива осталось?",_=>"Скільки палива залишилось?"};
     Hint.Text=!master?U("Мікрофон і голосові відповіді вимкнені.","Microphone and voice replies are off.","Микрофон и озвучка отключены."):!Voice.Ready?U("Завантаж Whisper один раз. Можна вже вводити текст.","Download Whisper once. You can already type below.","Скачай Whisper один раз. Уже можно вводить текст."):U("Скажи","Try","Скажи")+$" «{sample}»"+(demo?"   →   18.5 L":"");
  }
