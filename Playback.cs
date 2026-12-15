@@ -7,7 +7,9 @@ class RadioFilter(ISampleProvider source):ISampleProvider {
  readonly BiQuadFilter low=BiQuadFilter.LowPassFilter(source.WaveFormat.SampleRate,2950,.76f);
  readonly BiQuadFilter presence=BiQuadFilter.PeakingEQ(source.WaveFormat.SampleRate,1750,1.1f,4f);
  readonly Random noise=new(917);
- int intro=source.WaveFormat.SampleRate/40,tail=source.WaveFormat.SampleRate/14;
+ // A short key-up and a longer squelch release. Timings are in mono samples.
+ public const int ReleaseMs=240;
+ int intro=source.WaveFormat.SampleRate/40,tail=source.WaveFormat.SampleRate*ReleaseMs/1000;
  float envelope;
  bool ended;
  public WaveFormat WaveFormat=>source.WaveFormat;
@@ -31,8 +33,10 @@ class RadioFilter(ISampleProvider source):ISampleProvider {
         }
     }
     while(ended&&n<count&&tail>0){
-        float fade=tail--*14f/WaveFormat.SampleRate;
-        buffer[offset+n++]=low.Transform(high.Transform(Static()*.16f*fade));
+        // Hold the initial burst for 80 ms, then fade smoothly to silence.
+        float t=Math.Clamp(tail--/(WaveFormat.SampleRate*.160f),0f,1f);
+        float fade=t*t*(3-2*t);
+        buffer[offset+n++]=low.Transform(high.Transform(Static()*.19f*fade));
     }
     return n;
  }

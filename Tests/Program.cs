@@ -199,6 +199,8 @@ for(int mask=0;mask<128;mask++){
 Check(new PitMenu(16,12.5).RestoreFrom(new PitMenu(16,20)).Count==0);
 var change=new PitChange(new(16,12),new(16,20),60000);
 Check(change.Valid(new(16,20),59999));Check(!change.Valid(new(16,20),60000));Check(!change.Valid(new(16,25),100));
+Check(Radio.Parse("Заправ 20 літів.")==new Order(2,20));
+Check(Radio.Parse("Заправ двадця піітрів.")==null);
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

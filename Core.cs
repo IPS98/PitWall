@@ -16,7 +16,7 @@ static class Radio {
     if(!m.Success)return null;
     string number=m.Groups[1].Value;
     number=Regex.Replace(number,@" (?:пального|палива|топлива|бензина|бензину|of fuel)$","");
-    number=Regex.Replace(number,@"(?: |(?<=\d))(?:л|l|liters?|litres?|л[іи]тр(?:и|а|ів|ов)?)$","");
+    number=Regex.Replace(number,@"(?: |(?<=\d))(?:л|l|liters?|litres?|літів|л[іи]тр(?:и|а|ів|ов)?)$","");
     int n=SpokenNumbers.Parse(number);
     return n is >0 and <=999?new(2,n):null;
  }

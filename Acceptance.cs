@@ -80,7 +80,7 @@ public partial class PitWindow {
         Require(lastChange==null,"Session change invalidates undo");
         Run("add 10 liters");live.Lost=true;Refresh();Require(!connected&&checking==null&&lastChange==null,"Disconnect clears pending operation");
         sim=original;demo=true;Reset();Demo();
-        Demo();Run("Заправь 20 литров",true);Require(D("PitSvFuel")==12,"Ambient blocked");
+        Run("Заправь 20 литров",true);Require(D("PitSvFuel")==12,"Ambient blocked");
         AmbientPit.IsChecked=true;Run("Заправь 20 литров",true);Require(D("PitSvFuel")==20,"Ambient opt-in");
         AmbientPit.IsChecked=false;Demo();Direct.IsChecked=false;
         Run("заправ двісті літрів");Require(pending==new Order(2,200),"Fuel above 150 in demo");Run("скасуй");Require(pending==null&&D("PitSvFuel")==12,"Cancel pending only");
@@ -104,6 +104,16 @@ public partial class PitWindow {
         Run("Скільки кіл до фінішу?");Require(Reply.Text.Contains("12"),"Race laps separate");
         Run("На скільки кіл вистачить палива?");Require(Reply.Text.Contains("7,4")||Reply.Text.Contains("7.4"),"Fuel endurance separate");
         Run("Чи вистачить палива до фінішу?");Require(Reply.Text.Contains("Не вистачить"),"Fuel decision from telemetry");
+        foreach(int hz in new[]{16000,22050,44100,48000}){
+            var silence=new RawSourceWaveStream(new MemoryStream(new byte[hz*2]),new WaveFormat(hz,16,1));
+            using(silence){
+                var radio=new RadioFilter(silence.ToSampleProvider());
+                var block=new float[317];var samples=new List<float>();int read;
+                while((read=radio.Read(block,0,block.Length))>0)samples.AddRange(block.Take(read));
+                Require(samples.Count==hz+hz/40+hz*240/1000,"Radio release 240 ms "+hz);
+                Require(samples.TakeLast(hz/5).Any(x=>Math.Abs(x)>.01f)&&samples.TakeLast(hz/100).Max(x=>Math.Abs(x))<.01f,"Squelch fades "+hz);
+            }
+        }
         await Voice.Install();LogStep("PASS Whisper checksum");
         await Lada.Install();LogStep("PASS Ukrainian voice checksums");
         Direct.IsChecked=true;Rate.Value=1;
