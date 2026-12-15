@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.12 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.13 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -43,7 +43,7 @@ Whisper transcribes microphone input. Keep the existing model under %LOCALAPPDAT
 | No fuel | Без дозаправки | Без дозаправки |
 | Clear all | Скасуй усе | Отмени всё |
 
-Use one command per utterance. The pit grammar accepts whole numbers 1–999 in digits or words. Speech recognition can mishear numbers or negations. Check the service screen after each change.
+Separate pit actions with commas or “and”. Include liters in refuel requests. The pit grammar accepts whole numbers 1–999 in digits or words. Speech recognition can mishear numbers or negations. Check the service screen after each change.
 
 - **Controls** maps 20 functions to separate keyboard and DirectInput wheel slots (up to 128 buttons per supported device). Choose a slot, press the desired key or button within 12 seconds, or use Delete to unbind. Prior WinMM bindings require remapping. F8, F9 and F10 are defaults. Choose a microphone under **Voice & AI**. Recording is limited to nine seconds.
 - Wake phrase mode accepts pit requests after “PitWall”. Continuous listening requires separate permission for pit requests. Use headphones. Restart returns to push-to-talk.
@@ -88,3 +88,9 @@ Keep changes to pit actions covered by positive, negative and readback tests. Ru
 Choose a Ukrainian High voice (Mykyta, Tetiana or Oleksa by Roman Stasyshyn). The initial download also installs the compact Ryan pack for shared eSpeak data. Voice synthesis runs locally.
 
 Say **Undo last command** within 60 seconds to restore the last verified pit selection, or cancel a pending request. The assistant refuses to overwrite external changes or approximate fractional litres. Check the sim if acknowledgement times out, since restoring multiple services requires separate broadcasts. Windows tests exercise delayed telemetry, partial acknowledgement, rejected messages, disconnect and manual edits with an isolated simulator.
+
+## 0.13 · Pit service and overlays
+
+Try “Add 30 liters, change front tires and no fast repair”, “change rear left”, “clean windshield”, “pressure front left 175 kPa”, “fit wets” and “undo”. Wheel selections replace the previous selection. A pressure request selects that wheel. Wet or slick requests select all four and require an unambiguous compound mapping from the car. Unsupported or partial readback is not a confirmed change. Each operation is an independent simulator message. Check the black box before pit entry.
+
+The optional click-through radar is off after startup. Select Overlays, adjust its position and size, then save settings. Orange bars show side occupancy from CarLeftRight. Nearest front/rear distances use lap fraction and track length with start-line wrapping. These are estimates, not lateral coordinates. Use a borderless window. DEMO uses sample traffic.

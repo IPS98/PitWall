@@ -208,12 +208,12 @@ foreach(string q in new[]{"Команда","Заправ 20 літрів","по�
 Check(!Radio.HasLitres("Заправ 23."));Check(Radio.HasLitres("Заправ 20 літрів."));Check(Radio.HasLitres("Залей 10л"));Check(Radio.HasLitres("Add 30 liters"));
 foreach(var test in new (string text,int mask)[]{
     ("Заміни тільки передні",3),("заміни переднє ліве колесо",1),("заміни всю гуму",15),("change rear right",8),("замени только левые",5),("поменяй задние шины",12),("change right",10),("поміняй заднє ліве",4),("front right",0)}){
-    var plan=PitPlan.Parse(test.text)?.Plan;
-    Check((plan?.Mask??0)==test.mask);
-    if(plan==null)continue;
+    var pitRequest=PitPlan.Parse(test.text)?.Plan;
+    Check((pitRequest?.Mask??0)==test.mask);
+    if(pitRequest==null)continue;
     for(int f=0;f<128;f++){
         var beforeMenu=new PitMenu(f,25);
-        var changedMenu=plan.Steps(-1).Aggregate(beforeMenu,(m,o)=>m.Apply(o));
+        var changedMenu=pitRequest.Steps(-1).Aggregate(beforeMenu,(m,o)=>m.Apply(o));
         Check(changedMenu.Flags==((f&~15)|test.mask));
         Check(beforeMenu.Matches(beforeMenu.RestoreFrom(changedMenu).Aggregate(changedMenu,(m,o)=>m.Apply(o))));
     }
