@@ -36,7 +36,9 @@ public partial class PitWindow {
         OutputLang.SelectedIndex=2;busy=true;Run("Заправь 20 литров");busy=false;
         Require(pending==null&&D("PitSvFuel")==20&&Reply.Text=="Хорошо, заправлю 20 литров.","Direct Russian refuel");
         OutputLang.SelectedIndex=0;Run("Не міняй гуму");Require(D("PitSvFlags")==16,"Direct tires");
-        Demo();Direct.IsChecked=false;
+        Demo();Run("Заправь 20 литров",true);Require(D("PitSvFuel")==12,"Ambient blocked");
+        AmbientPit.IsChecked=true;Run("Заправь 20 литров",true);Require(D("PitSvFuel")==20,"Ambient opt-in");
+        AmbientPit.IsChecked=false;Demo();Direct.IsChecked=false;
         Run("заправ двісті літрів");Require(pending==new Order(2,200),"Fuel above 150 in demo");Cancel(null,null);
         AllowPit.IsChecked=false;Run("add 20 liters");Require(pending==null,"Disabled pit control");AllowPit.IsChecked=true;
         
@@ -89,6 +91,15 @@ public partial class PitWindow {
             await pack.Synthesize(pack.Code.StartsWith("ru")?"Позиция семь, в классе четыре.":"Position seven, fourth in class.",path);
             using var sound=new AudioFileReader(path);
             Require(sound.TotalTime.TotalSeconds>.75,"Voice "+pack.Name);
+            if(pack.Code.StartsWith("ru")){
+                Rate.Value=1;
+                var normal=Path.GetFullPath("normal-"+pack.Code+".wav");
+                await pack.Synthesize("Позиция семь, в классе четыре.",normal);
+                using var standard=new AudioFileReader(normal);
+                Require(sound.TotalTime<standard.TotalTime,"Accelerated "+pack.Name);
+                LogStep($"{pack.Name} {standard.TotalTime.TotalSeconds:F2}s to {sound.TotalTime.TotalSeconds:F2}s");
+                Rate.Value=1.25;
+            }
         }
         ModelState();
         Require(Voice.Ready&&Talk.IsEnabled&&!InstallBtn.IsEnabled,"Whisper cached and ready");

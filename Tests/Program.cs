@@ -172,6 +172,10 @@ foreach(var phrase in new[]{"Заправь 20 литров?","Не долей 2
 Check(AudioPrep.Prepare(new byte[32000]).Length==0);
 var quiet=Enumerable.Range(0,16000).SelectMany(i=>BitConverter.GetBytes((short)(300*Math.Sin(i*.1)))).ToArray();
 Check(AudioPrep.Prepare(quiet).Max()>.08f);
+Check(Radio.Parse("Заправ 20 литрів.")==new Order(2,20));
+Check(Radio.Parse("Не міня гуму.")==new Order(7));
+Check(Radio.Parse("Не меняй резина.")==new Order(7));
+Check(Radio.Parse("Дудо 35 литрів.")==null);
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;
