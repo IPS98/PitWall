@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 
 class Sim : IDisposable {
+    static readonly string[] TelemetryKeys="Throttle Brake Speed PlayerCarIdx LapLastLapTime SessionLapsRemainEx SessionTimeRemain SessionState SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad Lap LapCurrentLapTime PitstopActive PitsOpen PitRepairLeft PitOptRepairLeft LFwearL LFwearM LFwearR LFtempCL LFtempCM LFtempCR RFwearL RFwearM RFwearR RFtempCL RFtempCM RFtempCR LRwearL LRwearM LRwearR LRtempCL LRtempCM LRtempCR RRwearL RRwearM RRwearR RRtempCL RRtempCM RRtempCR".Split();
     MemoryMappedFile file;
     MemoryMappedViewAccessor view;
     Dictionary<string,(int type,int off)> fields = new();
@@ -47,7 +48,7 @@ class Sim : IDisposable {
             if(last!=tick) {last=tick; changed=Environment.TickCount64;}
             if(Environment.TickCount64-changed>2000) throw new InvalidOperationException();
             var data=new Dictionary<string,double>();
-            foreach(string key in "Throttle Brake Speed PlayerCarIdx LapLastLapTime SessionLapsRemainEx SessionTimeRemain SessionState SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad".Split()){
+            foreach(string key in TelemetryKeys){
                 if(!fields.TryGetValue(key,out var f))continue;
                 int p=start+f.off;
                 data[key]=f.type switch{1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),5=>view.ReadDouble(p),_=>double.NaN};

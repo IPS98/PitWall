@@ -32,6 +32,13 @@ public partial class PitWindow {
         Require(Reply.Text.Contains("18,5")||Reply.Text.Contains("18.5"),"Fuel demo in Ukrainian");
         Run("Яка моя позиція?");
         Require(Reply.Text.Contains("7")&&Reply.Text.Contains("4"),"Position demo");
+        foreach(var test in new (string phrase,string value)[]{
+            ("Час останнього кола?","1:49.482"),("Последний круг","1:49.482"),("Best lap","1:47.325"),
+            ("Яке зараз коло?","9"),("Скільки кіл проїхав?","8"),("Current lap time","0:43.210"),
+            ("Стан гуми","89%"),("Температура шин","84°C"),("Останній піт-стоп","0:24.650"),
+            ("Скільки піт-стопів потрібно?","1"),("Піт-меню","12"),("Delta to best","2.157")}){
+            Run(test.phrase);Require(Reply.Text.Replace(',','.').Contains(test.value)&&pending==null,"Race question "+test.phrase);
+        }
         async Task Snap(string file){
         await Dispatcher.InvokeAsync(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         UpdateLayout();
@@ -52,12 +59,17 @@ public partial class PitWindow {
         BeginBind(0,false);Assign(118,"");Require(K(0)=="F7","Keyboard remap");
         Defaults(null,null);
         Require(Direct.IsChecked==true,"Direct default");
+        Run("Заправ 23.",false,true);Require(D("PitSvFuel")==12&&pending==null&&Reply.Text.Contains("Повтори"),"Unitless speech blocked");
         OutputLang.SelectedIndex=2;busy=true;Run("Заправь 20 литров");busy=false;
         Require(pending==null&&D("PitSvFuel")==20&&Reply.Text=="Хорошо, заправлю 20 литров.","Direct Russian refuel");
         OutputLang.SelectedIndex=0;Run("Не міняй гуму");Require(D("PitSvFlags")==16,"Direct tires");
         Run("Скасуй останню зміну");Require(D("PitSvFlags")==31&&D("PitSvFuel")==20,"Demo undo tires");
         Run("Заправ 35 літрів");Run("Отмени последнюю команду");Require(D("PitSvFuel")==20,"Demo undo fuel");
         var live=new SimSession();var original=sim;sim=live;demo=false;Reset();Refresh();
+        Run("Стан шин");Require(Reply.Text==UnknownRadio(),"No invented tire data");
+        live.Frame["PitstopActive"]=0;Refresh();live.Frame["PitstopActive"]=1;Refresh();
+        live.Frame["SessionTime"]+=26.5;live.Frame["PitstopActive"]=0;Refresh();
+        Run("Last pit stop");Require(Reply.Text.Contains("0:26.500")&&services==1,"Service clock");
         Run("Заправь 20 литров");
         Require(live.Sent.SequenceEqual(new[]{new Order(2,20)})&&checking!=null,"SDK dispatch");
         live.Frame["PitSvFuel"]=20;Refresh();Require(checking!=null,"No acknowledgement on stale frame");
@@ -165,7 +177,7 @@ public partial class PitWindow {
             voice.ShortCommands=false;
             LogStep($"Whisper {i} = {transcript} / match {Radio.Parse(transcript)==new Order(2,20)}");
             Require(transcript.Length>0,"Voice decode "+i);
-            d["PitSvFuel"]=0;busy=true;Run(transcript);busy=false;
+            d["PitSvFuel"]=0;busy=true;Run(transcript,false,true);busy=false;
             Require(pending==null&&D("PitSvFuel")==20,"Captured refuel amount "+i);
             if(i==0){
                 Rate.Value=1.25;

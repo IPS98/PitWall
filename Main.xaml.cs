@@ -112,7 +112,7 @@ public partial class PitWindow:Window {
     installing=true;Recognition.IsEnabled=false;InstallBtn.IsEnabled=false;InstallBtn.Content=T("Downloading…");
     try{await Voice.Install();WarmVoice();}catch(Exception ex){Say(ex.Message,false);}finally{installing=false;Recognition.IsEnabled=true;ModelState();}
  }
- async void Say(string s,bool talk=true){
+ async void Say(string s,bool talk=true,string spoken=null){
     Log.AppendText($"{DateTime.Now:HH:mm:ss}  {s}\n");
     if(Log.Text.Length>16000)Log.Text=Log.Text[4000..];
     Log.ScrollToEnd();
@@ -120,7 +120,7 @@ public partial class PitWindow:Window {
     else if(!s.StartsWith("› "))Status.Text=s;
     if(!master||!talk||Speak.IsChecked!=true||(recording&&!ambient))return;
     try{
-        s=Spoken.Clean(s,OutputLang.SelectedIndex);if(s.Length==0)return;
+        s=Spoken.Clean(spoken??s,OutputLang.SelectedIndex);if(s.Length==0)return;
         if(ambient&&recording){revision++;voice.Stop();}
         if((SelectedPack is {Ready:false}||OutputLang.SelectedIndex==0&&!Lada.Ready&&Voices.SelectedIndex<=2)&&!downloadingVoice)
             Status.Text=U("Голос і ШІ → завантаж вибраний голос. Спробую голос Windows.","Voice & AI → download the selected voice. Trying Windows.","Голос и ИИ → скачай выбранный голос. Пробую голос Windows.");
@@ -141,6 +141,17 @@ public partial class PitWindow:Window {
     ClearChanges();
     connected=true;stint=new();stint.Burns.AddRange(new[]{2.4,2.5,2.6,2.5,2.5});
     d=new(){["Precipitation"]=0,["FuelLevel"]=18.5,["PitSvFlags"]=31,["PitSvFuel"]=12,["PlayerCarPosition"]=7,["PlayerCarClassPosition"]=4,["AirTemp"]=24,["TrackTempCrew"]=36,["LapBestLapTime"]=107.325};
+    d["Lap"]=9;d["LapCompleted"]=8;d["LapLastLapTime"]=109.482;d["LapCurrentLapTime"]=43.21;
+    d["PitsOpen"]=1;d["PitRepairLeft"]=0;d["PitOptRepairLeft"]=0;
+    services=1;lastService=24.65;
+    int index=0;
+    foreach(var corner in new[]{"LF","RF","LR","RR"}){
+        foreach(char zone in "LMR"){
+            d[corner+"wear"+zone]=.91-.02*index-(zone=='M'?.02:0);
+            d[corner+"tempC"+zone]=84+index+(zone=='L'?2:zone=='R'?-2:0);
+        }
+        index++;
+    }
     race.Ahead=new(1,4.2,.31,false);race.Behind=new(2,1.8,.3,false);race.Splits=[32.6,38.1,36.625];
     Laps.Text="12";Render();
  }
@@ -149,14 +160,14 @@ public partial class PitWindow:Window {
     Reset();sim.Dispose();if(demo)Demo();else Refresh();
  }
  void Reset(){
-    ClearChanges();epoch++;revision++;raceId=Guid.NewGuid().ToString("N");activeDriver="";weather=new();sectorClock=new();samples=0;brake=throttle=0;oldRain=double.NaN;engineer=new();race=new();connected=false;d.Clear();pending=checking=null;warning=false;stint=new();Laps.Clear();Render();
+    ClearServices();ClearChanges();epoch++;revision++;raceId=Guid.NewGuid().ToString("N");activeDriver="";weather=new();sectorClock=new();samples=0;brake=throttle=0;oldRain=double.NaN;engineer=new();race=new();connected=false;d.Clear();pending=checking=null;warning=false;stint=new();Laps.Clear();Render();
  }
  void Refresh(){
     if(demo){Render();return;}
     Dictionary<string,double> fresh;
     try{fresh=sim.Read();}catch{sim.Dispose();if(connected)Reset();return;}
     if(connected && (fresh.GetValueOrDefault("SessionNum")!=D("SessionNum") || fresh.GetValueOrDefault("SessionTime")<D("SessionTime")-1))Reset();
-    d=fresh;connected=true;Analytics();RaceTick();
+    d=fresh;connected=true;TrackService();Analytics();RaceTick();
     if(D("IsOnTrack")==1 && D("IsReplayPlaying")==0)
         stint.Track((int)D("LapCompleted"),D("FuelLevel"),D("OnPitRoad")==1);
     else stint=new();
@@ -252,7 +263,7 @@ public partial class PitWindow:Window {
     }else if(passive||SaveDriver(n))Say(n);
     return true;
  }
- void Run(string text,bool passive=false){
+ void Run(string text,bool passive=false,bool microphone=false){
     if(checking!=null)return;
     if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
     questionId++;Heard.Text=text;Say("› "+text,false);
@@ -267,6 +278,9 @@ public partial class PitWindow:Window {
         if(AllowPit.IsChecked!=true){Reply.Text=T("Pit requests disabled");Say(Reply.Text,false);return;}
         if(passive&&Listening.SelectedIndex!=1&&AmbientPit.IsChecked!=true){
             Say(L("Для піт-команди затисни кнопку.","Hold to talk for pit service.","Для пит-команды зажми кнопку."));return;
+        }
+        if(microphone&&o.Mode==2&&!Radio.HasLitres(text)){
+            Say(L("Повтори кількість зі словом літрів.","Repeat the amount with the word liters.","Повтори количество со словом литров."));return;
         }
         if(Direct.IsChecked==true){ExecuteOrder(o);return;}
         pending=o;deadline=Now+12000;
@@ -305,6 +319,7 @@ public partial class PitWindow:Window {
     }
     if(Has("на скільки кіл","на сколько кругов","fuel range","laps of fuel")){Say(Fuel());return;}
     if(s.StartsWith("ai ")||s.StartsWith("ші ")||s.StartsWith("ии ")){Ask(text);return;}
+    if(RaceQuestion(s))return;
     if(Has("rejoin","після піт","после пит","pit exit","after pit"))Say(Rejoin());
     else if(Has("driving style","стиль водіння","стиль езды"))Say(DriverMemory());
     else if(Has("next driver","наступний пілот","следующий пилот"))Say(NextName());
@@ -314,7 +329,6 @@ public partial class PitWindow:Window {
     else if(Has("місце","место","позіці","позиці","позиц","position","place","який я","какой я"))Say(NamePrefix+L("Позиція ","Position ","Позиция ")+Pos("PlayerCarPosition")+L(", у класі ",", in class ",", в классе ")+Pos("PlayerCarClassPosition"));
     else if(Has("погод","дощ","дожд","rain","weather","температур","temperature"))Say(L("Повітря ","Air ","Воздух ")+F(D("AirTemp"))+L(", траса ",", track ",", трасса ")+F(Track)+L(" градусів"," degrees Celsius"," градусов")+Rain());
     else if(Has("strategy","стратег","фініш","финиш","finish"))Say(Plan());
-    else if(Has("найкращ","best lap","лучш"))Say(D("LapBestLapTime")>0?F(D("LapBestLapTime"),"0.000")+L(" секунд"," seconds"," секунд"):"—");
     else if(Has("скільки полива залишилось","скільки лишилось","сколько горючего","на сколько кругов","пальн","палив","палива","топлива","скільки бензину","бензин","топлив","скільки кіл","сколько круг","fuel left","how much fuel","how much gas","how many laps")||s=="fuel")Say(Fuel());
     else if(Has("додай","заправ","долий","літр","литр","гума","гуму","резину","add ","liter","litre","tyres","tires"))Say(L("Змін немає. Уточни одну команду.","No changes. Repeat one command.","Без изменений. Уточни одну команду."));
     else if(AI.IsChecked==true)Ask(text);
@@ -385,7 +399,7 @@ public partial class PitWindow:Window {
             s=match.Groups[1].Value;
         }
         if(!passive&&PttSound.IsChecked==true)pttReply=questionId+1;
-        Run(s,passive);
+        Run(s,passive,true);
     }catch(Exception ex){Listening.SelectedIndex=0;Say(ex.GetBaseException().Message,false);}
     finally{voice.Release();ambient=busy=recording=false;ModelState();}
  }

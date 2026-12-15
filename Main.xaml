@@ -120,6 +120,7 @@
 <StackPanel Name="Shortcuts"><Border Style="{StaticResource card}"><Expander Header="Command shortcuts" Foreground="#DCEAF6" IsExpanded="False"><StackPanel Margin="0,10,0,0">
 <WrapPanel><Button Click="Example">Position</Button><Button Click="Example">Weather</Button><Button Click="Example">Fuel</Button><Button Click="Example">Strategy</Button><Button Click="Example">No tires</Button><Button Click="Example">Add 20 liters</Button></WrapPanel>
 <WrapPanel><Button Click="Example">Rejoin</Button><Button Click="Example">Ahead</Button><Button Click="Example">Behind</Button><Button Click="Example">Sectors</Button><Button Click="Example">Fuel saving</Button><Button Click="Example">Next driver</Button><Button Click="Example">Best lap</Button><Button Name="NameButton" Click="Example">Who am I</Button></WrapPanel>
+<WrapPanel><Button Click="Example">Last lap</Button><Button Click="Example">Tire wear</Button><Button Click="Example">Tire temperature</Button><Button Click="Example">Pit menu</Button><Button Click="Example">Last pit stop</Button><Button Click="Example">Delta to best</Button></WrapPanel>
 </StackPanel></Expander></Border>
 </StackPanel>
 <Border Style="{StaticResource card}"><Expander Name="ProfileSection" Header="Profile and languages" Foreground="#DCEAF6" IsExpanded="True"><StackPanel Margin="0,10,0,0">

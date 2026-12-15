@@ -205,6 +205,7 @@ foreach(string q in new[]{"Кономія","єкономія","економія"
     Check(Radio.Savings(q));Check(Radio.Parse(q)==null);
 }
 foreach(string q in new[]{"Команда","Заправ 20 літрів","позиція","економіка"})Check(!Radio.Savings(q));
+Check(!Radio.HasLitres("Заправ 23."));Check(Radio.HasLitres("Заправ 20 літрів."));Check(Radio.HasLitres("Залей 10л"));Check(Radio.HasLitres("Add 30 liters"));
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;
