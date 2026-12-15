@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-record Order(int Mode,int Liters=0);
+record Order(int Mode,int Liters=0,PitPlan Plan=null);
 static class Radio {
  public static string Clean(string s)=>Regex.Replace(s.ToLowerInvariant().Trim().TrimEnd('.','!','?').Replace('’','\''),@"\s+"," ");
  // Tolerate a clipped initial vowel only for read-only questions.

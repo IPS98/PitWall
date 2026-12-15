@@ -42,7 +42,7 @@
 <Style TargetType="RadioButton">
  <Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,3"/><Setter Property="Foreground" Value="#BAC7D8"/>
  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
- <Border CornerRadius="8" Name="Box" Background="Transparent" Padding="12,13"><DockPanel>
+ <Border CornerRadius="8" Name="Box" Background="Transparent" Padding="12,10"><DockPanel>
  <TextBlock FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" FontSize="17" VerticalAlignment="Center" Width="31"/><ContentPresenter VerticalAlignment="Center"/></DockPanel></Border>
  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#1C2A3D"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="#123D40"/><Setter Property="Foreground" Value="#64F2D6"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger></ControlTemplate.Triggers>
  </ControlTemplate></Setter.Value></Setter>
@@ -60,29 +60,31 @@
 </Style>
 </Window.Resources>
 <Grid>
-<Grid.ColumnDefinitions><ColumnDefinition Width="213"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+<Grid.ColumnDefinitions><ColumnDefinition Width="231"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 <Border Background="#101925" BorderThickness="0,0,1,0" BorderBrush="#253240" Padding="14,24,14,16">
 <DockPanel>
-<StackPanel DockPanel.Dock="Top">
-<StackPanel Orientation="Horizontal" Margin="10,0,0,30">
-<Image Source="PitWall.ico" Width="36" Height="36"/>
-<TextBlock FontWeight="Bold" FontSize="27" Margin="9,0,0,0">PitWall</TextBlock>
-</StackPanel>
-<TextBlock Style="{StaticResource label}" Margin="12,0,0,8">RACE ENGINEER</TextBlock>
-<RadioButton x:Name="RadioNav" Click="Page" Tag="&#xE720;" IsChecked="True">Race radio</RadioButton>
-<RadioButton x:Name="VoiceNav" Click="Page" Tag="&#xE767;">Voice &amp; AI</RadioButton>
-<RadioButton x:Name="KeysNav" Click="Page" Tag="&#xE7FC;">Controls</RadioButton>
-<RadioButton x:Name="TeamNav" Click="Page" Tag="&#xE716;">Endurance</RadioButton>
-<RadioButton x:Name="HistoryNav" Click="Page" Tag="&#xE81C;">Race history</RadioButton>
-</StackPanel>
 <StackPanel DockPanel.Dock="Bottom" Margin="5">
 <TextBlock Style="{StaticResource label}">INTERFACE</TextBlock>
 <ComboBox x:Name="UiLanguage"/>
 <Border Height="1" Background="#283447" Margin="0,16"/>
 <TextBlock x:Name="Identity" Foreground="#72E7D3" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.12 RC1</TextBlock>
+<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.13 RC1</TextBlock>
 </StackPanel>
-<Border/>
+<ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
+<StackPanel Orientation="Horizontal" Margin="10,0,0,16">
+<Image Source="PitWall.ico" Width="36" Height="36"/>
+<TextBlock FontWeight="Bold" FontSize="27" Margin="9,0,0,0">PitWall</TextBlock>
+</StackPanel>
+<TextBlock Style="{StaticResource label}" Margin="12,15,0,6">RACE SESSION</TextBlock>
+<RadioButton x:Name="RadioNav" Click="Page" Tag="&#xE720;" IsChecked="True">Race radio</RadioButton>
+<RadioButton x:Name="PitNav" Click="Page" Tag="&#xE90F;">Pit service</RadioButton><RadioButton x:Name="TeamNav" Click="Page" Tag="&#xE716;">Endurance</RadioButton>
+<RadioButton x:Name="HistoryNav" Click="Page" Tag="&#xE81C;">Race history</RadioButton>
+<TextBlock Style="{StaticResource label}" Margin="12,15,0,6">ON SCREEN</TextBlock>
+<RadioButton x:Name="OverlayNav" Click="Page" Tag="&#xE7F4;">Overlays</RadioButton><TextBlock Style="{StaticResource label}" Margin="12,15,0,6">SETTINGS</TextBlock>
+<RadioButton x:Name="VoiceNav" Click="Page" Tag="&#xE767;">Voice &amp; AI</RadioButton>
+<RadioButton x:Name="KeysNav" Click="Page" Tag="&#xE7FC;">Controls</RadioButton>
+</StackPanel></ScrollViewer>
+
 </DockPanel></Border>
 <Grid Grid.Column="1" Margin="22,18,17,12">
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -132,6 +134,13 @@
 </UniformGrid>
 <DockPanel><Button DockPanel.Dock="Right" Click="Save" Content="Save profile"/><CheckBox Foreground="White" VerticalAlignment="Center" x:Name="Speak" IsChecked="True" Content="Voice reply"/><TextBlock Name="BindingHint" Margin="18,0,0,0" VerticalAlignment="Center" Foreground="#9BABBF"/></DockPanel>
 </StackPanel></Expander></Border>
+</StackPanel>
+<StackPanel Name="PitPage" Visibility="Collapsed"><Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><TextBlock Foreground="#68E5CD" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12">Selected services</TextBlock><TextBlock x:Name="PitReadback" FontSize="17" TextWrapping="Wrap"/><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Buttons apply the same commands as your voice. Check the simulator after each change.</TextBlock></StackPanel></Border>
+<Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><TextBlock Foreground="#68E5CD" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12">Replace tires</TextBlock><UniformGrid Columns="2"><Button Padding="9,12" Click="PitPreset" CommandParameter="change front left">LF · Front left</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change front right">RF · Front right</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change rear left">LR · Rear left</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change rear right">RR · Rear right</Button></UniformGrid><UniformGrid Columns="4"><Button Padding="9,12" Click="PitPreset" CommandParameter="change front">Front pair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change rear">Rear pair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change left">Left pair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change right">Right pair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change all">All four</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="no tires">No tires</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="fit slicks">Slicks</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="fit wets">Wets</Button></UniformGrid><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Each selection replaces the previous tire selection. Pressure example: front left 175 kPa.</TextBlock></StackPanel></Border>
+<Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><TextBlock Foreground="#68E5CD" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12">Other services</TextBlock><UniformGrid Columns="2"><Button Padding="9,12" Click="PitPreset" CommandParameter="fast repair">Fast repair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="no fast repair">No fast repair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="clean windshield">Windshield</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="no tear off">No tear off</Button></UniformGrid><UniformGrid Columns="2"><Button Padding="9,12" Click="PitPreset" CommandParameter="pit menu">Pit menu</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="undo">Undo last change</Button></UniformGrid></StackPanel></Border>
+</StackPanel>
+<StackPanel Name="OverlayPage" Visibility="Collapsed"><Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><DockPanel><CheckBox Name="RadarOn" DockPanel.Dock="Right" Content="Show radar"/><TextBlock Foreground="#68E5CD" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12">Proximity radar  ·  BETA</TextBlock></DockPanel><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Orange marks indicate occupied sides. Distances follow the track. Lateral placement is unknown.</TextBlock></StackPanel></Border>
+<Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Border Name="PreviewHost" Height="285" Background="#0B1421" CornerRadius="16" Margin="0,4,22,4"/><StackPanel Grid.Column="1"><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Size</TextBlock><Slider Name="RadarSize" Minimum="160" Maximum="490" Value="270"/><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Opacity</TextBlock><Slider Name="RadarAlpha" Minimum="25" Maximum="100" Value="90"/><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Range</TextBlock><Slider Name="RadarRange" Minimum="10" Maximum="80" Value="30"/><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Horizontal</TextBlock><Slider Name="RadarX" Minimum="0" Maximum="100" Value="50"/><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Vertical</TextBlock><Slider Name="RadarY" Minimum="0" Maximum="100" Value="72"/><TextBlock x:Name="RadarValues" Margin="0,14" Foreground="#61EACF"/></StackPanel></Grid><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Use borderless windowed mode. Starts off. DEMO uses sample traffic.</TextBlock></StackPanel></Border>
 </StackPanel>
 <StackPanel x:Name="TeamPage" Visibility="Collapsed">
 <Border Style="{StaticResource card}"><StackPanel>

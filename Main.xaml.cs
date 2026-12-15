@@ -43,7 +43,7 @@ public partial class PitWindow:Window {
     if(steps.Count==0){Say(L("Перевір піт-меню.","Check pit menu.","Проверь пит-меню."));return;}
     if(demo){
         foreach(var step in steps)menu=menu.Apply(step);
-        d["PitSvFlags"]=menu.Flags;d["PitSvFuel"]=menu.Fuel;Render();Say(Restored());return;
+        menu.Write(d);Render();Say(Restored());return;
     }
     sentTick=D("_tick");
     foreach(var step in steps)if(!sim.Send(step.Mode,step.Liters)){
@@ -76,12 +76,12 @@ public partial class PitWindow:Window {
     Driver.LostKeyboardFocus+=(_,_)=>{
         if(!Driver.IsKeyboardFocusWithin&&!Driver.IsDropDownOpen&&Driver.Text.Trim() is {Length:>0 and <=40} name&&Driver.SelectedItem as string!=name)SaveDriver(name);
     };
-    ModelState();Demo();InitOptions();
+    ModelState();Demo();InitOptions();InitModules();
     Voice.Configure(CpuOnly.IsChecked==true);Loaded+=(_,_)=>WarmVoice();
     Status.Text=U("Демо • iRacing можна не запускати","Demo • iRacing can stay closed","Демо • iRacing можно не запускать");
     var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(45)};
     timer.Tick+=(_,_)=>Tick();timer.Start();
-    Closed+=(_,_)=>{timer.Stop();voice.Stop();sim.Dispose();};
+    Closed+=(_,_)=>{radar?.Close();timer.Stop();voice.Stop();sim.Dispose();};
  }
  string lastTiming="";
  async void WarmVoice(){
@@ -141,6 +141,7 @@ public partial class PitWindow:Window {
     ClearChanges();
     connected=true;stint=new();stint.Burns.AddRange(new[]{2.4,2.5,2.6,2.5,2.5});
     d=new(){["Precipitation"]=0,["FuelLevel"]=18.5,["PitSvFlags"]=31,["PitSvFuel"]=12,["PlayerCarPosition"]=7,["PlayerCarClassPosition"]=4,["AirTemp"]=24,["TrackTempCrew"]=36,["LapBestLapTime"]=107.325};
+    foreach(var key in PitPlan.Keys)d[key]=175;d["PitSvTireCompound"]=0;
     d["Lap"]=9;d["LapCompleted"]=8;d["LapLastLapTime"]=109.482;d["LapCurrentLapTime"]=43.21;
     d["PitsOpen"]=1;d["PitRepairLeft"]=0;d["PitOptRepairLeft"]=0;
     services=1;lastService=24.65;
@@ -181,6 +182,10 @@ public partial class PitWindow:Window {
     if(checking!=null&&Now<deadline&&D("_tick")!=sentTick&&menu!=null){
         if(restoreTarget!=null){
             if(restoreTarget.Matches(menu)){restoreTarget=null;checking=null;Say(Restored());}
+        }else if(checking.Plan!=null){
+            if(advancedTarget?.Matches(menu)==true){
+                var completed=checking;checking=null;lastChange=new(sentMenu,menu,Now+60000);Say(Applied(completed));
+            }
         }else if(Radio.Verified(checking,menu.Flags,menu.Fuel)){
             var o=checking;checking=null;Remember(sentMenu,menu,o);Say(Applied(o));
         }
@@ -196,7 +201,7 @@ public partial class PitWindow:Window {
  string Pos(string k)=>D(k)>0?F(D(k),"0"):"—";
  void Render(){
     UpdatePanels();
-    Identity.Text=Driver.Text;
+    UpdateModules();Identity.Text=Driver.Text;
     Traffic.Text=U("Розрив у класі","Class gap","Разрыв в классе")+$" ≈   ↑ {F(race.Ahead?.Gap??double.NaN)} s    ↓ {F(race.Behind?.Gap??double.NaN)} s      •      {U("До фінішу","Laps to go","До финиша")}   {(ToGo()>0?ToGo().ToString():"—")}     •     {U("Кола пілота","Driver laps","Круги пилота")}   {race.DriverLaps}";
     State.Text="●  "+T(demo?"DEMO":connected?"LIVE":"Waiting");
     V0.Text=Pos("PlayerCarPosition")+" / "+Pos("PlayerCarClassPosition");
@@ -215,11 +220,13 @@ public partial class PitWindow:Window {
  }
  string Fuel()=>F(D("FuelLevel"))+L(" літрів"," liters"," литров")+(double.IsFinite(Range)?L($". Запас у колах: {Range:0.0}.",$", about {Range:0.0} laps",$". Запас в кругах: {Range:0.0}."):"");
  string Describe(Order o)=>o.Mode switch{
+    -1=>DescribePlan(o.Plan),
     7=>L("Без заміни гуми","No tire change","Без замены шин"),
     11=>L("Без заправки","No refueling","Без заправки"),
     0=>L("Скасувати всі роботи","Clear all services","Отменить все работы"),
     _=>L($"Додати {o.Liters} літрів",$"Add {o.Liters} liters",$"Добавить {o.Liters} литров")};
  string Applied(Order o){
+    if(o.Plan!=null)return L("Прийнято. ","Copy. ","Принято. ")+DescribePlan(o.Plan);
     if(o.Mode==7)return L("Добре, гуму не міняємо.","Copy, no tires.","Хорошо, резину не меняем.");
     if(o.Mode==11)return L("Без дозаправки.","No refueling.","Без дозаправки.");
     if(o.Mode==0)return L("Усі роботи скасовано.","All services cleared.","Все работы отменены.");
@@ -274,7 +281,7 @@ public partial class PitWindow:Window {
         return;
     }
     pending=null;
-    if(Radio.Parse(text) is Order o){
+    if(PitPlan.Parse(text) is Order o){
         if(AllowPit.IsChecked!=true){Reply.Text=T("Pit requests disabled");Say(Reply.Text,false);return;}
         if(passive&&Listening.SelectedIndex!=1&&AmbientPit.IsChecked!=true){
             Say(L("Для піт-команди затисни кнопку.","Hold to talk for pit service.","Для пит-команды зажми кнопку."));return;
@@ -345,6 +352,7 @@ public partial class PitWindow:Window {
     int before=epoch;
     Refresh();
     if(before!=epoch||!connected)return;
+    if(o.Plan!=null){ApplyAdvanced(o);return;}
     if(demo){
         var previous=PitMenu.Read(d);
         int f=(int)D("PitSvFlags");

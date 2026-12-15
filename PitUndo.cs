@@ -1,27 +1,46 @@
 // Only service flags and selected litres, never the car's actual fuel level.
-record PitMenu(int Flags,double Fuel){
+record PitMenu(int Flags,double Fuel,int Compound=-1,double[] Pressures=null){
  public static PitMenu Read(Dictionary<string,double> data){
     var f=data.GetValueOrDefault("PitSvFlags",double.NaN);
-    return f is >=0 and <=127?new((int)f,data.GetValueOrDefault("PitSvFuel",double.NaN)):null;
+    return f is >=0 and <=127?new((int)f,data.GetValueOrDefault("PitSvFuel",double.NaN),(int)data.GetValueOrDefault("PitSvTireCompound",-1),PitPlan.Keys.Select(k=>data.GetValueOrDefault(k,double.NaN)).ToArray()):null;
  }
- public bool Matches(PitMenu other)=>other!=null&&Flags==other.Flags&&((Flags&16)==0||Math.Abs(Fuel-other.Fuel)<.1);
- public PitMenu Apply(Order o)=>o.Mode switch{
-    0=>new(0,Fuel),7=>new(Flags&~15,Fuel),11=>new(Flags&~16,Fuel),
-    2=>new(Flags|16,o.Liters),1=>new(Flags|32,Fuel),8=>new(Flags|64,Fuel),
-    >=3 and <=6=>new(Flags|(1<<(o.Mode-3)),Fuel),_=>throw new ArgumentException()};
+ public void Write(Dictionary<string,double> data){
+    data["PitSvFlags"]=Flags;data["PitSvFuel"]=Fuel;data["PitSvTireCompound"]=Compound;
+    if(Pressures!=null)for(int i=0;i<4;i++)data[PitPlan.Keys[i]]=Pressures[i];
+ }
+ public bool Matches(PitMenu other)=>other!=null&&Flags==other.Flags&&Compound==other.Compound&&((Flags&16)==0||Math.Abs(Fuel-other.Fuel)<.1)
+    &&(Pressures==null||other.Pressures!=null&&Pressures.Zip(other.Pressures,(a,b)=>a.Equals(b)||Math.Abs(a-b)<.51).All(x=>x));
+ public PitMenu Apply(Order o){
+    if(o.Mode is >=3 and <=6){
+        var p=Pressures?.ToArray();
+        if(o.Liters>0&&p!=null)p[o.Mode-3]=o.Liters;
+        return this with{Flags=Flags|1<<(o.Mode-3),Pressures=p};
+    }
+    return o.Mode switch{
+        0=>this with{Flags=0},7=>this with{Flags=Flags&~15},11=>this with{Flags=Flags&~16},
+        2=>this with{Flags=Flags|16,Fuel=o.Liters},1=>this with{Flags=Flags|32},8=>this with{Flags=Flags|64},
+        9=>this with{Flags=Flags&~32},10=>this with{Flags=Flags&~64},12=>this with{Compound=o.Liters},
+        _=>throw new ArgumentException()};
+ }
  public List<Order> RestoreFrom(PitMenu current){
     List<Order> steps=[];
-    if(current==null||(current.Flags&~Flags&~16)!=0)return steps;
+    if(current==null)return steps;
+    if(Compound!=current.Compound){if(Compound<0)return [];steps.Add(new(12,Compound));}
+    int active=current.Flags&15;
+    for(int i=0;i<4;i++)if(Pressures!=null&&current.Pressures!=null&&!Pressures[i].Equals(current.Pressures[i])&&!(Math.Abs(Pressures[i]-current.Pressures[i])<.51)){
+        if(!(Pressures[i] is >=50 and <=500)||Math.Abs(Pressures[i]-Math.Round(Pressures[i]))>.5)return [];
+        steps.Add(new(3+i,(int)Math.Round(Pressures[i])));active|=1<<i;
+    }
+    if((active&~Flags)!=0){steps.Add(new(7));active=0;}
+    for(int i=0;i<4;i++)if((Flags&~active&(1<<i))!=0)steps.Add(new(3+i));
     if((Flags&16)!=0){
         if((current.Flags&16)==0||Math.Abs(current.Fuel-Fuel)>=.1){
-            if(!(Fuel is >=1 and <=999)||Math.Abs(Math.Round(Fuel)-Fuel)>.01)return steps;
+            if(!(Fuel is >=1 and <=999)||Math.Abs(Math.Round(Fuel)-Fuel)>.01)return [];
             steps.Add(new(2,(int)Math.Round(Fuel)));
         }
     }else if((current.Flags&16)!=0)steps.Add(new(11));
-    int missing=Flags&~current.Flags;
-    for(int i=0;i<4;i++)if((missing&(1<<i))!=0)steps.Add(new(3+i));
-    if((missing&32)!=0)steps.Add(new(1));
-    if((missing&64)!=0)steps.Add(new(8));
+    if(((Flags^current.Flags)&32)!=0)steps.Add(new((Flags&32)!=0?1:9));
+    if(((Flags^current.Flags)&64)!=0)steps.Add(new((Flags&64)!=0?8:10));
     return steps;
  }
 }

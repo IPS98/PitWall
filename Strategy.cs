@@ -2,9 +2,16 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 
 record Metadata(double[] Boundaries,Dictionary<int,string> Drivers,string Track,string Session,double Tank){
+ public double Metres {get;init;}
+ public Dictionary<int,string> Compounds {get;init;}=new();
+ public int IndexFor(bool wet){
+    var found=Compounds.Where(x=>wet?x.Value is "wet" or "rain":x.Value is "dry" or "slick" or "slicks" or "hard" or "medium" or "soft").ToArray();
+    return found.Length==1?found[0].Key:-1;
+ }
  public static Metadata Empty=new([],new(),"","",0);
  public static Metadata Parse(string yaml){
     var splits=new SortedSet<double>();var drivers=new Dictionary<int,string>();
+    double metres=0;int tire=-1;var compounds=new Dictionary<int,string>();
     int car=-1;string track="",session="";double tank=0,pct=1;
     foreach(var raw in yaml.Split('\n')){
         string line=raw.Trim().TrimStart('-').Trim();
@@ -12,6 +19,12 @@ record Metadata(double[] Boundaries,Dictionary<int,string> Drivers,string Track,
         string value=line[(ix+1)..].Trim().Trim('"','\'');
         double Num()=>double.TryParse(value.TrimEnd('%'),CultureInfo.InvariantCulture,out var n)?n:double.NaN;
         switch(line[..ix]){
+            case "TrackLength":
+                var length=value.Split(' ');
+                if(length.Length==2&&double.TryParse(length[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var distance))metres=distance*(length[1]=="km"?1000:length[1]=="mi"?1609.344:0);
+                break;
+            case "TireIndex":tire=int.TryParse(value,out int ti)?ti:-1;break;
+            case "TireCompoundType":if(tire is >=0 and <32)compounds[tire]=value.Trim('"').ToLowerInvariant();tire=-1;break;
             case "SectorStartPct": if(Num() is >=0 and <1)splits.Add(Num());break;
             case "CarIdx": car=int.TryParse(value,out int id)?id:-1;break;
             case "UserName": if(car is >=0 and <64 && value.Length is >0 and <100)drivers[car]=value;car=-1;break;
@@ -21,7 +34,7 @@ record Metadata(double[] Boundaries,Dictionary<int,string> Drivers,string Track,
             case "DriverCarMaxFuelPct":if(Num()>0)pct=Num()>1?Num()/100:Num();break;
         }
     }
-    return new(splits.Count is >=2 and <=64 && splits.Min==0?splits.ToArray():[],drivers,track,session,tank*pct);
+    return new(splits.Count is >=2 and <=64 && splits.Min==0?splits.ToArray():[],drivers,track,session,tank*pct){Metres=metres,Compounds=compounds};
  }
 }
 class SectorClock {

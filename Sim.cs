@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 
 class Sim : IDisposable {
-    static readonly string[] TelemetryKeys="Throttle Brake Speed PlayerCarIdx LapLastLapTime SessionLapsRemainEx SessionTimeRemain SessionState SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad Lap LapCurrentLapTime PitstopActive PitsOpen PitRepairLeft PitOptRepairLeft LFwearL LFwearM LFwearR LFtempCL LFtempCM LFtempCR RFwearL RFwearM RFwearR RFtempCL RFtempCM RFtempCR LRwearL LRwearM LRwearR LRtempCL LRtempCM LRtempCR RRwearL RRwearM RRwearR RRtempCL RRtempCM RRtempCR".Split();
+    static readonly string[] TelemetryKeys="Throttle Brake Speed PlayerCarIdx LapLastLapTime SessionLapsRemainEx SessionTimeRemain SessionState SessionNum SessionTime LapCompleted LapDistPct LapBestLapTime FuelLevel PlayerCarPosition PlayerCarClassPosition AirTemp TrackTemp TrackTempCrew Precipitation PitSvFlags PitSvFuel IsOnTrack IsReplayPlaying OnPitRoad Lap LapCurrentLapTime PitstopActive PitsOpen PitRepairLeft PitOptRepairLeft LFwearL LFwearM LFwearR LFtempCL LFtempCM LFtempCR RFwearL RFwearM RFwearR RFtempCL RFtempCM RFtempCR LRwearL LRwearM LRwearR LRtempCL LRtempCM LRtempCR RRwearL RRwearM RRwearR RRtempCL RRtempCM RRtempCR CarLeftRight PitSvLFP PitSvRFP PitSvLRP PitSvRRP PitSvTireCompound".Split();
     MemoryMappedFile file;
     MemoryMappedViewAccessor view;
     Dictionary<string,(int type,int off)> fields = new();

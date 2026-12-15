@@ -65,6 +65,14 @@ public partial class PitWindow {
         OutputLang.SelectedIndex=0;Run("Не міняй гуму");Require(D("PitSvFlags")==16,"Direct tires");
         Run("Скасуй останню зміну");Require(D("PitSvFlags")==31&&D("PitSvFuel")==20,"Demo undo tires");
         Run("Заправ 35 літрів");Run("Отмени последнюю команду");Require(D("PitSvFuel")==20,"Demo undo fuel");
+        Demo();Run("На наступному піт-стопі заправ 30 літрів, заміни тільки передні колеса і не роби ремонт");
+        Require(D("PitSvFlags")==19&&D("PitSvFuel")==30,"Combined plan");
+        Run("undo");Require(D("PitSvFlags")==31&&D("PitSvFuel")==12,"Combined undo");
+        Run("Постав дощові шини");Require(D("PitSvTireCompound")==1,"Wet tires");
+        Run("Тиск переднє праве 185 кПа");Require(D("PitSvRFP")==185,"Pressure selection");
+        Run("undo");Require(D("PitSvRFP")==175,"Restore pressure");
+        Run("Fast repair and clean windshield");Require(D("PitSvFlags")==127,"Repair and glass");
+        RadarOn.IsChecked=true;Require(radar?.IsVisible==true,"Overlay visible");RadarOn.IsChecked=false;Require(!radar.IsVisible,"Overlay off");
         var live=new SimSession();var original=sim;sim=live;demo=false;Reset();Refresh();
         Run("Стан шин");Require(Reply.Text==UnknownRadio(),"No invented tire data");
         live.Frame["PitstopActive"]=0;Refresh();live.Frame["PitstopActive"]=1;Refresh();
@@ -86,6 +94,10 @@ public partial class PitWindow {
         live.Frame["IsReplayPlaying"]=1;Run("add 10 liters");live.Frame["IsReplayPlaying"]=0;
         live.Frame["OnPitRoad"]=1;Run("add 10 liters");live.Frame["OnPitRoad"]=0;
         Require(live.Sent.Count==count,"Replay and pit lane blocked");
+        Run("Заміни тільки задні");Require(checking!=null&&live.Sent.TakeLast(3).Select(x=>x.Mode).SequenceEqual(new[]{7,5,6}),"Rear only SDK");
+        live.Next(116,25);Refresh();Require(checking!=null,"Partial plan rejected");
+        live.Next(124,25);Refresh();Require(checking==null&&lastChange!=null,"Rear only verified");
+        Run("undo");live.Next(127,25);Refresh();Require(checking==null&&Reply.Text==Restored(),"Restore live selection");
         live.Reject=true;Run("add 10 liters");Require(checking==null,"Rejected broadcast");
         live.Reject=false;Run("add 10 liters");deadline=Now-1;Tick();
         Require(checking==null&&lastChange==null,"Timeout clears pending operation");

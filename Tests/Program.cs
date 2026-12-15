@@ -206,6 +206,26 @@ foreach(string q in new[]{"Кономія","єкономія","економія"
 }
 foreach(string q in new[]{"Команда","Заправ 20 літрів","позиція","економіка"})Check(!Radio.Savings(q));
 Check(!Radio.HasLitres("Заправ 23."));Check(Radio.HasLitres("Заправ 20 літрів."));Check(Radio.HasLitres("Залей 10л"));Check(Radio.HasLitres("Add 30 liters"));
+foreach(var test in new (string text,int mask)[]{
+    ("Заміни тільки передні",3),("заміни переднє ліве колесо",1),("заміни всю гуму",15),("change rear right",8),("замени только левые",5),("поменяй задние шины",12),("change right",10),("поміняй заднє ліве",4),("front right",0)}){
+    var plan=PitPlan.Parse(test.text)?.Plan;
+    Check((plan?.Mask??0)==test.mask);
+    if(plan==null)continue;
+    for(int f=0;f<128;f++){
+        var beforeMenu=new PitMenu(f,25);
+        var changedMenu=plan.Steps(-1).Aggregate(beforeMenu,(m,o)=>m.Apply(o));
+        Check(changedMenu.Flags==((f&~15)|test.mask));
+        Check(beforeMenu.Matches(beforeMenu.RestoreFrom(changedMenu).Aggregate(changedMenu,(m,o)=>m.Apply(o))));
+    }
+}
+Check(PitPlan.Parse("На наступному піт-стопі заправ 30 літрів, заміни тільки передні колеса і не роби ремонт")?.Plan==new PitPlan(3,30,0));
+Check(PitPlan.Parse("Тиск переднє ліве 175 кПа")?.Plan?.Pressure==175);
+Check(PitPlan.Parse("Не замінюй гуму на наступному пітстопі")==new Order(7));
+foreach(var bad in new[]{"change left and change right","add 30 liters and unknown","тиск переднє ліве 999 кПа","change all?","не заміни передні","no tires and fit wets"})Check(PitPlan.Parse(bad)==null);
+var sheet=Metadata.Parse("TrackLength: 4 km\n - TireIndex: 3\n   TireCompoundType: Wet\n - TireIndex: 2\n   TireCompoundType: Dry");
+Check(sheet.IndexFor(true)==3&&sheet.IndexFor(false)==2&&sheet.Metres==4000);
+var near=Proximity.Read(new(){{"PlayerCarIdx",0},{"CarLeftRight",4},{"LapDistPct",.999},{"CarIdxLapDistPct1",.002},{"CarIdxLapDistPct2",.995},{"CarIdxLapDistPct3",.998},{"CarIdxOnPitRoad3",1}},4000);
+Check(near.Left==1&&near.Right==1&&Math.Abs(near.Ahead-12)<.001&&Math.Abs(near.Behind-16)<.001);
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

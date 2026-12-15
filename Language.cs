@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 public partial class PitWindow {
- RadioButton[] Navs()=>[RadioNav,TeamNav,VoiceNav,HistoryNav,KeysNav];
+ RadioButton[] Navs()=>[RadioNav,TeamNav,VoiceNav,HistoryNav,KeysNav,PitNav,OverlayNav];
  static readonly Dictionary<string,string[]> Phrases="""
 Profile and languages|Профіль і мови|Профиль и языки
 Command shortcuts|Кнопки команд|Кнопки команд
@@ -17,6 +17,41 @@ Fast mode uses less audio context for clips up to 6 seconds. Check numbers in de
 Pit commands and listening|Піт-команди й прослуховування|Пит-команды и прослушивание
 Engineer preferences|Стиль і повідомлення інженера|Стиль и сообщения инженера
 Personality|Стиль відповідей|Стиль ответов
+RACE SESSION|ЗАЇЗД|ЗАЕЗД
+Pit service|Піт-стоп|Пит-стоп
+ON SCREEN|НА ЕКРАНІ|НА ЭКРАНЕ
+Overlays|Оверлеї|Оверлеи
+SETTINGS|НАЛАШТУВАННЯ|НАСТРОЙКИ
+Selected services|Обрані роботи|Выбранные работы
+Buttons apply the same commands as your voice. Check the simulator after each change.|Кнопки діють так само, як голосові команди. Звір результат із піт-меню гри.|Кнопки работают как голосовые команды. Сверь результат с меню игры.
+Replace tires|Заміна шин|Замена шин
+LF · Front left|LF · Переднє ліве|LF · Переднее левое
+RF · Front right|RF · Переднє праве|RF · Переднее правое
+LR · Rear left|LR · Заднє ліве|LR · Заднее левое
+RR · Rear right|RR · Заднє праве|RR · Заднее правое
+Front pair|Передні|Передние
+Rear pair|Задні|Задние
+Left pair|Ліві|Левые
+Right pair|Праві|Правые
+All four|Усі чотири|Все четыре
+Slicks|Сліки|Слики
+Wets|Дощові|Дождевые
+Each selection replaces the previous tire selection. Pressure example: front left 175 kPa.|Кожен вибір замінює попередній набір шин. Скажи «Тиск переднє ліве 175 кПа».|Каждый выбор заменяет предыдущий набор шин. Скажи «Давление переднее левое 175 кПа».
+Other services|Додаткові роботи|Другие работы
+Fast repair|Швидкий ремонт|Быстрый ремонт
+No fast repair|Без швидкого ремонту|Без быстрого ремонта
+Windshield|Скло|Стекло
+No tear off|Не чистити скло|Не чистить стекло
+Undo last change|Скасувати зміну|Отменить изменение
+Show radar|Показати радар|Показать радар
+Proximity radar  ·  BETA|Радар поруч  ·  БЕТА|Радар рядом  ·  БЕТА
+Orange marks indicate occupied sides. Distances follow the track. Lateral placement is unknown.|Помаранчеві позначки показують зайнятий бік. Відстані приблизні, уздовж траси. Точна позиція по ширині невідома.|Оранжевые отметки показывают занятый бок. Расстояние вдоль трассы приблизительное. Точная поперечная позиция неизвестна.
+Size|Розмір|Размер
+Opacity|Непрозорість|Непрозрачность
+Range|Радіус|Радиус
+Horizontal|По горизонталі|По горизонтали
+Vertical|По вертикалі|По вертикали
+Use borderless windowed mode. Starts off. DEMO uses sample traffic.|Використовуй віконний режим без рамки. Після запуску радар вимкнений. У ДЕМО показано приклад.|Используй оконный режим без рамки. При запуске радар выключен. В ДЕМО показан пример.
 Race radio|Радіозв’язок|Радиосвязь
 Race history|Історія заїздів|История заездов
 Voice & AI|Голос і ШІ|Голос и ИИ

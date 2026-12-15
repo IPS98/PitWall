@@ -63,6 +63,7 @@ public partial class PitWindow {
     try{
         Directory.CreateDirectory(Voice.Folder);
         File.WriteAllText(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim())));
+        SaveOverlay();
         File.WriteAllText(prefs,JsonSerializer.Serialize(new Preferences(Outputs.SelectedIndex,voice.Threshold,RadioEffect.IsChecked==true,Voices.Text,Loss.Text,Capacity.Text,FollowDriver.IsChecked==true,Voice.Choice==1,Voice.Choice,PttSound.IsChecked==true,ShortCommands.IsChecked==true,CpuOnly.IsChecked==true)));
         Status.Text=U("Збережено. Після перезапуску мікрофон працює за кнопкою.","Saved. Listening resets to push-to-talk on restart.","Сохранено. После перезапуска микрофон работает по кнопке.");
         return true;
@@ -71,7 +72,7 @@ public partial class PitWindow {
  void Page(object sender,RoutedEventArgs e){
     EndBind("");
     var index=Array.IndexOf(Navs(),sender);
-    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage,KeysPage};
+    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage,KeysPage,PitPage,OverlayPage};
     for(int i=0;i<pages.Length;i++)pages[i].Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
     Heading.Text=Navs()[index].Content.ToString();Scroll.ScrollToTop();
     if(index==2&&download==null)Models(null,null);
