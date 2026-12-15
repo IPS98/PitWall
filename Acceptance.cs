@@ -69,6 +69,19 @@ public partial class PitWindow {
             Run(phrase,false,true);Require(D("PitSvFlags")==18&&D("PitSvFuel")==12,"Screenshot corner "+phrase);
             Run("Замена всех шин.",false,true);Require(D("PitSvFlags")==31&&D("PitSvFuel")==12,"Screenshot all tires");
         }
+        Run("Поменяй левое заднее",false,true);Require(D("PitSvFlags")==20,"Russian rear left");
+        Run("Поменяй всю резину",false,true);Require(D("PitSvFlags")==31,"Russian full set");
+        Run("Долей 20 литров",false,true);Require(D("PitSvFuel")==20,"Russian spoken liters");
+        foreach(var (words,answer) in new[]{("Сколько надо дозаправить?","14"),("Какие мы выедем после пита?","8"),("Какое время пита?","0:24.650"),("Какие повреждения?","неизвестны")}){
+            Run(words,false,true);Require(Reply.Text.Contains(answer)&&D("PitSvFuel")==20&&D("PitSvFlags")==31,"Russian read-only "+words);
+        }
+        Run("Дозправь по плану плюс круг",false,true);Require(D("PitSvFuel")==14&&D("PitSvFlags")==31,"Calculated one spare lap");
+        Run("undo");Require(D("PitSvFuel")==20,"Calculated fuel undo");
+        Run("Дозаправь по плану плюс круг?",false,true);Require(D("PitSvFuel")==20,"Question cannot refuel");
+        Run("Дозаправь по плану плюс круг",true,true);Require(D("PitSvFuel")==20,"No ambient planned refuel");
+        d["PitRepairLeft"]=48;d["PitOptRepairLeft"]=13;Run("Какие повреждения?");
+        Require(Reply.Text.Contains("48")&&Reply.Text.Contains("13"),"Damage timers");
+        Demo();
         Require(interpretations==0,"Screenshot phrases work offline");
         OutputLang.SelectedIndex=0;
         Run(complexRequest,false,true);

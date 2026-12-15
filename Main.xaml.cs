@@ -212,7 +212,7 @@ public partial class PitWindow:Window {
  }
  string Plan(){
     int n=ToGo();if(n<1||n>999)return L("Вкажи кількість кіл до фінішу","Enter laps to go","Укажи число кругов до финиша");
-    if(stint.Burns.Count==0)return L("Потрібне повне коло","Waiting for a full lap","Нужен полный круг");
+    if(stint.Burns.Count==0||!double.IsFinite(D("FuelLevel"))||D("FuelLevel")<0||!(stint.Avg(5)>0))return L("Потрібне повне коло","Waiting for a full lap","Нужен полный круг");
     var a=stint.Need(n,D("FuelLevel"));
     var p=FuelPlan.Create(n,D("FuelLevel"),Tank,stint.Avg(5));
     if(p?.Stops>1)return L($"Загалом {p.Total} л. Зупинок {p.Stops}, перша до {p.First} л",$"Total {p.Total} L. {p.Stops} stops, first up to {p.First} L",$"Всего {p.Total} л. Остановок {p.Stops}, первая до {p.First} л");
@@ -286,6 +286,7 @@ public partial class PitWindow:Window {
     if(PitPlan.Parse(text) is Order o){
         SubmitOrder(o,passive,microphone,text);return;
     }
+    if(StrategyRequest(text,passive))return;
     if(master&&!passive&&SmartPit.IsChecked==true&&AllowPit.IsChecked==true&&Intent.Evidence(text)!=null){
         _=Interpret(text,true,microphone);return;
     }
@@ -417,7 +418,7 @@ public partial class PitWindow:Window {
             s=match.Groups[1].Value;
         }
         if(!passive&&PttSound.IsChecked==true)pttReply=questionId+1;
-        if(watch.ElapsedMilliseconds>12000&&(PitPlan.Parse(s)!=null||Intent.Evidence(s)!=null||PitChange.Requested(s))){
+        if(watch.ElapsedMilliseconds>12000&&(PitPlan.Parse(s)!=null||RaceIntent.Planned(s)||Intent.Evidence(s)!=null||PitChange.Requested(s))){
             Heard.Text=s;Say(L("Команда застаріла. Повтори.","Command expired. Please repeat.","Команда устарела. Повтори."));return;
         }
         Run(s,passive,true);
