@@ -68,6 +68,9 @@ public partial class PitWindow {
         Demo();Run("На наступному піт-стопі заправ 30 літрів, заміни тільки передні колеса і не роби ремонт");
         Require(D("PitSvFlags")==19&&D("PitSvFuel")==30,"Combined plan");
         Run("undo");Require(D("PitSvFlags")==31&&D("PitSvFuel")==12,"Combined undo");
+        Run("Шини на заміну тільки передні",false,true);
+        Require(D("PitSvFlags")==19&&D("PitSvFuel")==12,"Natural front-only request keeps fuel");
+        Run("undo");Require(D("PitSvFlags")==31,"Natural tire undo");
         Run("Постав дощові шини");Require(D("PitSvTireCompound")==1,"Wet tires");
         Run("Тиск переднє праве 185 кПа");Require(D("PitSvRFP")==185,"Pressure selection");
         Run("undo");Require(D("PitSvRFP")==175,"Restore pressure");
@@ -197,6 +200,9 @@ public partial class PitWindow {
         reopened.Close();
         Voices.SelectedIndex=0;
         Driver.Text="Driver A";Save(null,null);
+        foreach(var (phrase,expected) in new[]{("На якому я зараз місці?","7"),("Скільки ще в мене залишилось кіл у гонці?","12"),("А за скільки я проїхав минуле коло?","1:49.482"),("Як там моя гума?","89%"),("Скільки я в середньому витрачаю пального на коло?","2.50"),("Какое у меня было самое быстрое время круга?","1:47.325"),("What's my fastest lap so far?","1:47.325")}){
+            Run(phrase);Require(Reply.Text.Replace(',','.').Contains(expected),"Natural question "+phrase);
+        }
         Run("Яка погода?");Require(Log.Text.Contains("24")&&Log.Text.Contains("36"),"Weather");
         Run("Скільки кіл до фінішу?");Require(Reply.Text.Contains("12"),"Race laps separate");
         Run("На скільки кіл вистачить палива?");Require(Reply.Text.Contains("7,4")||Reply.Text.Contains("7.4"),"Fuel endurance separate");
@@ -231,14 +237,14 @@ public partial class PitWindow {
         await voice.Preload();LogStep("Preloaded Whisper "+voice.Backend);
         await Lada.Install();LogStep("PASS Ukrainian voice checksums");
         Direct.IsChecked=true;Rate.Value=1;
-        foreach(string phrase in new[]{"Як мене чути?","Моє ім’я Вано."}){
+        foreach(string phrase in new[]{"Як мене чути?","Моє ім’я Вано.","Шини на заміну тільки передні."}){
             await Lada.Synthesize(phrase,"conversation.wav",0);
             using var input=new AudioFileReader("conversation.wav");
             var pcm=new SampleToWaveProvider16(new WdlResamplingSampleProvider(input,16000));
             using var speech=new MemoryStream();var block=new byte[4096];int read;
             while((read=pcm.Read(block,0,block.Length))>0)speech.Write(block,0,read);
             var heard=await Task.Run(()=>voice.Decode(speech.ToArray(),"uk"));
-            LogStep($"Conversation {phrase} heard: {heard} / check={RadioCheck(heard)} / name={IntroducedName(heard)}");
+            LogStep($"Conversation {phrase} heard: {heard} / check={RadioCheck(heard)} / name={IntroducedName(heard)} / tires={PitPlan.Parse(heard)?.Plan?.Mask}");
         }
         for(int i=0;i<3;i++){
             var path=Path.GetFullPath($"speech{i}.wav");

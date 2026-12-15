@@ -247,6 +247,17 @@ for(int sideCode=0;sideCode<=6;sideCode++){
     var signal=Proximity.Side(sideCode);Check(signal.Occupied==(sideCode>=2));
     Check(signal.Available==(sideCode!=0)&&signal.Left==new[]{0,0,1,0,1,2,0}[sideCode]&&signal.Right==new[]{0,0,0,1,1,0,2}[sideCode]);
 }
+foreach(var action in new[]{"заміни","поміняй","зміни","постав","на заміну","замени","поменяй","на замену","change","swap","replace"})
+foreach(var noun in new[]{"шини","гуму","колеса","покришки","резину","шины","tires","tyres"})
+foreach(var (where,mask) in new[]{("тільки передні",3),("лише задні",12),("зліва",5),("праві",10),("ліву передню",1),("праве заднє",8),("только задние",12),("only front right",2),("rear left",4)}){
+    foreach(var sentence in new[]{$"{action} {noun} {where}",$"{noun} {action} {where}",$"{where} {noun} {action}"}){
+        Check(PitPlan.Parse(sentence)?.Plan?.Mask==mask);
+    }
+}
+foreach(var command in new[]{"шини на заміну тільки передні","Шини на заміну, тільки передні.","Пітвол, будь ласка поміняй гуму на передній осі","на наступному піті лише передні шини поміняй","шины на замену только передние","постав гуму лише на перед"})Check(PitPlan.Parse(command)?.Plan?.Mask==3);
+foreach(var command in new[]{"не міняй тільки передні","чи треба шини на заміну тільки передні","шини на заміну тільки передні?","заміни передні або задні","шини на заміну не передні","шини на заміну ліві праві","заміни всі крім правих","передні шини","передні шини під заміну чи ні","постав передні і не знаю","шини на заміну тільки передні, ні задні","чи можна залити 20 літрів","не додавай 20 літрів","заправ 20 літрів або 10","заправ двадцять пального п'ять літрів"})Check(PitPlan.Parse(command)==null);
+foreach(var command in new[]{"налий мені двадцять літрів пального","двадцять літрів залий","на наступному піті додай палива 20 літрів","залей мне топлива 20 литров","please add fuel 20 liters"})Check(PitPlan.Parse(command)==new Order(2,20));
+Check(PitPlan.Parse("шини на заміну тільки передні і заправ 20 літрів")?.Plan==new PitPlan(3,20));
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

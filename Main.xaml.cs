@@ -315,6 +315,11 @@ public partial class PitWindow:Window {
             $"To finish without refuelling save {saving} liters per lap. Target {goal} liters with no reserve.",
             $"До финиша без дозаправки экономь {saving} л на круге. Цель до {goal} л без запаса."));return;
     }
+    s=Natural.Query(s);
+    if(s=="fuel consumption"){
+        double average=stint.Avg(5);
+        Say(double.IsFinite(average)&&average>0?F(average,"0.00")+L(" літра на коло."," liters per lap."," литра на круг."):UnknownRadio());return;
+    }
     if(Has("вистачить палива до фінішу","вистачить пального до фінішу","хватит топлива до финиша","хватит ли топлива до финиша","enough fuel to finish","make it on fuel")){
         int laps=ToGo();double use=stint.Avg(5);
         if(laps<=0||!double.IsFinite(Range)||use<=0)Say(L("Потрібні дані про кола й витрату.","Need lap and consumption data.","Нужны данные о кругах и расходе."));
