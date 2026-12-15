@@ -137,6 +137,14 @@ public partial class PitWindow {
         live.Next(116,25);Refresh();Require(checking!=null,"Partial plan rejected");
         live.Next(124,25);Refresh();Require(checking==null&&lastChange!=null,"Rear only verified");
         Run("undo");live.Next(127,25);Refresh();Require(checking==null&&Reply.Text==Restored(),"Restore live selection");
+        OutputLang.SelectedIndex=2;
+        Run("Замени переднюю правую шину",false,true);
+        Require(checking?.Plan?.Mask==2&&live.Sent.TakeLast(2).Select(x=>x.Mode).SequenceEqual(new[]{7,4}),"Russian front right dispatch");
+        live.Next(114,25);Refresh();
+        Require(checking==null&&D("PitSvFuel")==25&&Reply.Text.Contains("Только переднее правое колесо"),"Russian front right readback");
+        Run("undo");live.Next(127,25);Refresh();
+        Require(checking==null&&Reply.Text==Restored(),"Russian front right undo");
+        OutputLang.SelectedIndex=0;
         Run("fit wets");Require(checking==null,"Refuse unidentified compound");
         live.Reject=true;Run("add 10 liters");Require(checking==null,"Rejected broadcast");
         live.Reject=false;Run("add 10 liters");deadline=Now-1;Tick();

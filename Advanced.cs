@@ -4,7 +4,13 @@ public partial class PitWindow {
     List<string> words=[];
     var wheels=PitPlan.Wheels[Math.Max(0,OutputLang.SelectedIndex)];
     if(p.Compound>=0)words.Add(p.Compound==1?L("дощові","wet tires","дождевые"):L("сліки","slicks","слики"));
-    if(p.Mask>=0)words.Add(p.Mask==0?Describe(new(7)):L("Шини ","Tires ","Шины ")+wheels[Array.IndexOf(PitPlan.Masks,p.Mask)]);
+    if(p.Mask==0)words.Add(Describe(new(7)));
+    else if(p.Mask>0){
+        int index=Array.IndexOf(PitPlan.Masks,p.Mask);
+        string wheel=wheels[index];
+        words.Add(index<4?L("Тільки "+wheel+" колесо",wheel+" tire only","Только "+wheel+" колесо"):
+            index==8?L("Усі шини","All tires","Все шины"):L("Тільки "+wheel+" шини",wheel+" tires only","Только "+wheel+" шины"));
+    }
     if(p.Wheel>=0)words.Add(wheels[p.Wheel]+" "+p.Pressure+L(" кілопаскалів"," kilopascals"," килопаскалей"));
     if(p.Fuel>=0)words.Add(Describe(p.Fuel==0?new(11):new(2,p.Fuel)));
     if(p.Repair>=0)words.Add(p.Repair==1?L("швидкий ремонт","fast repair","быстрый ремонт"):L("без швидкого ремонту","no fast repair","без быстрого ремонта"));

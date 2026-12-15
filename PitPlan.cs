@@ -49,7 +49,7 @@ record PitPlan(int Mask=-1,int Fuel=-1,int Repair=-1,int Glass=-1,int Compound=-
                 plan=plan with{Compound=1,Mask=15};
             else if(plan.Compound<0&&plan.Mask<0&&tire is "сліки" or "сухі шини" or "слики" or "сухие шины" or "slicks" or "dry tires" or "dry tyres")
                 plan=plan with{Compound=0,Mask=15};
-            else if(tire!=part&&plan.Mask<0&&WheelMask(tire)>0)plan=plan with{Mask=WheelMask(tire)};
+            else if(tire!=part&&plan.Mask<0&&WheelMask(tire)>0&&(!Natural.SingleTire(part)||Array.IndexOf(Masks,WheelMask(tire))<4))plan=plan with{Mask=WheelMask(tire)};
             else{
                 var m=Regex.Match(part,@"^(?:встанови тиск|тиск|давление|установи давление|set pressure|pressure) (.+?) (\d{2,3}|[\p{L}' ]+) (?:кпа|kpa|кілопаскалів|килопаскалей)$");
                 if(!m.Success||plan.Wheel>=0)return null;

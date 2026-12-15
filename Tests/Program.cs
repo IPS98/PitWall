@@ -258,6 +258,15 @@ foreach(var command in new[]{"шини на заміну тільки перед
 foreach(var command in new[]{"не міняй тільки передні","чи треба шини на заміну тільки передні","шини на заміну тільки передні?","заміни передні або задні","шини на заміну не передні","шини на заміну ліві праві","заміни всі крім правих","передні шини","передні шини під заміну чи ні","постав передні і не знаю","шини на заміну тільки передні, ні задні","чи можна залити 20 літрів","не додавай 20 літрів","заправ 20 літрів або 10","заправ двадцять пального п'ять літрів"})Check(PitPlan.Parse(command)==null);
 foreach(var command in new[]{"налий мені двадцять літрів пального","двадцять літрів залий","на наступному піті додай палива 20 літрів","залей мне топлива 20 литров","please add fuel 20 liters"})Check(PitPlan.Parse(command)==new Order(2,20));
 Check(PitPlan.Parse("шини на заміну тільки передні і заправ 20 літрів")?.Plan==new PitPlan(3,20));
+foreach(var (corner,mask) in new[]{("переднюю левую",1),("переднюю правую",2),("заднюю левую",4),("заднюю правую",8),("передню ліву",1),("передню праву",2),("задню ліву",4),("задню праву",8)})
+foreach(var verb in new[]{"замени","поменяй","смени","заміни","поміняй"})
+foreach(var noun in new[]{"шину","резину","покрышку","покришку"}){
+    var reverse=string.Join(" ",corner.Split().Reverse());
+    foreach(var phrase in new[]{$"{verb} {corner} {noun}",$"{verb} только {reverse} {noun}",$"{noun} {verb} {corner}",$"{corner} {noun} на замену"}){
+        Check(PitPlan.Parse(phrase)?.Plan==new PitPlan(mask));
+    }
+}
+foreach(string part in new[]{"замени правую шину","заміни передню шину","замени переднюю правую или левую шину","не меняй переднюю правую шину","замени левое колесо","change front tire"})Check(PitPlan.Parse(part)==null);
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

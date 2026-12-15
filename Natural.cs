@@ -7,10 +7,10 @@ static class Natural {
     foreach(var word in words.Split(' ',StringSplitOptions.RemoveEmptyEntries))Vocabulary.Add(word,key);
  }
  static Natural(){
-    Group("change","змінюй замінюй менять міняти заміни замінити заміняй замінимо міняй зміни змінити поміняй поміняти поміняємо постав поставити встанови перевзуй замени заменить поменяй поменять меняй сменить смени поменяем поставь установить переобуй change swap fit replace switch");
-    Group("tire","шини шин шину гуму гума гуми резину резина резины шины колесо колеса коліс колес колёса покришки покришку покрышки покрышку tire tires tyre tyres wheel wheels");
-    Group("front","передні передній передней переднє передню передня передніх перед передок передние передний переднее переднюю передняя передних front fronts");
-    Group("rear","задні задній задней заднє задню задня задніх зад задок задние задний заднее заднюю задняя задних rear rears back");
+    Group("change","змінюй замінюй менять міняти заміни замінити заміняй замінимо замінюємо міняємо міняй зміни змінити поміняй поміняти поміняємо постав поставити встанови перевзуй замени заменить поменяй поменять меняй сменить смени поменяем меняем замени-ка поменяй-ка поставь установить переобуй change swap fit replace switch");
+    Group("tire","шини шин шину гуму гума гуми резину резина резины шины колесо колеса коліс колес колёса покришки покришку покрышки покрышку покрышка покришка шина баллон баллоны tire tires tyre tyres wheel wheels");
+    Group("front","передні передній передней переднє передню передня передніх перед передок спереду спереди передние передний переднее переднюю передняя передних front fronts");
+    Group("rear","задні задній задней заднє задню задня задніх зад задок ззаду сзади задние задний заднее заднюю задняя задних rear rears back");
     Group("left","ліве лівий ліву ліва ліві лівих зліва ліворуч левое левый левую левая левые левых слева left lefts");
     Group("right","праве правий праву права праві правих справа праворуч правое правый правую правая правые правых right rights");
     Group("all","всі усі всю усю весь все всё all");
@@ -24,6 +24,9 @@ static class Natural {
  public static string Prepare(string s){
     s=Regex.Replace(s,@"^(?:піт ?волл?|пит ?волл?|pit ?wall|інженере|инженер)[, ]+","");
     s=Regex.Replace(s,@"\b(?:на (?:наступному |следующем |ближайшем |найближчому )?(?:піт[ -]?стопі|піті|пит[ -]?стопе|пите)|(?:at|on) (?:the )?(?:next )?pit stop)\b", " ");
+    s=Regex.Replace(s,@"\b(?:с правой стороны|з правого боку)\b","справа");
+    s=Regex.Replace(s,@"\b(?:с левой стороны|з лівого боку)\b","зліва");
+    s=Regex.Replace(s,@"\b(передн(?:ьо|е)|задн(?:ьо|е))[- ](?=прав|лів|лев)",m=>m.Value.StartsWith("перед")?"передні ":"задні ");
     s=Regex.Replace(s,@"\bна (передній|задній|передней|задней) (осі|оси)\b","$1 вісь");
     s=Regex.Replace(s,@"\bна (перед|зад)\b","$1");
     s=Regex.Replace(s,@"\b(?:на заміну|під заміну|на замену|заміна|замена|t[yi]re change)\b","замінити");
@@ -32,6 +35,7 @@ static class Natural {
     s=Regex.Replace(s,@"(?<=замінити|заміни|замени|change|шини|шины|tires) *[,:–—-] *(?=тільки |лише |только |only |передн|задн|front |rear )"," ");
     return Regex.Replace(s,@"^(?:, )|(?:,)$","");
  }
+ public static bool SingleTire(string part)=>Regex.IsMatch(part,@"\b(?:шина|шину|колесо|покрышку|покришку|покрышка|покришка|баллон|tire|tyre|wheel)\b");
  public static Order Service(string part){
     // Never discard unknown words, questions, alternatives or negations.
     if(part.Length==0||part.Contains('?'))return null;
@@ -60,6 +64,7 @@ static class Natural {
     int side=Has("left")?5:Has("right")?10:15;
     if(Has("axle")&&(axle==15||side!=15)||Has("all")&&(axle!=15||side!=15))return null;
     if(axle==15&&side==15&&!Has("all"))return null;
+    if(SingleTire(part)&&(axle==15||side==15))return null;
     return new Order(-1,0,new PitPlan(Mask:axle&side));
  }
  public static string Query(string s){
