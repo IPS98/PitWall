@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.8 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.9 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -47,7 +47,7 @@ Use one command per utterance. The pit grammar accepts whole numbers 1–999 in 
 
 - **Controls** maps 20 functions to separate keyboard and DirectInput wheel slots (up to 128 buttons per supported device). Choose a slot, press the desired key or button within 12 seconds, or use Delete to unbind. Prior WinMM bindings require remapping. F8, F9 and F10 are defaults. Choose a microphone under **Voice & AI**. Recording is limited to nine seconds.
 - Wake phrase mode accepts pit requests after “PitWall”. Continuous listening requires separate permission for pit requests. Use headphones. Restart returns to push-to-talk.
-- Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For English (Ryan, Lessac) or Russian (Ruslan, Irina) choose **Get voice** to download the selected [offline voice](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (~21 MB each). For Ukrainian select **Get voices** to download one [Piper model with Lada, Mykyta and Tetiana](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium) (~77 MB). The app verifies SHA-256 and performs inference in process via ONNX Runtime. Select playback, voice and optional radio filter. Click **Test voice**. Use a Ukrainian spelling for spoken names. Old 0.5 external Piper installs are ignored.
+- Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For English (Ryan, Lessac) or Russian (Ruslan, Irina, Dmitri, Denis) choose **Get voice** to download the selected [offline voice](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (compact ~21 MB, Russian FP32 ~67 MB, English High ~116 MB). For Ukrainian select **Get voices** to download one [Piper model with Lada, Mykyta and Tetiana](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium) (~77 MB). The app verifies SHA-256 and performs inference in process via ONNX Runtime. Select playback, voice and optional radio filter. Click **Test voice**. Use a Ukrainian spelling for spoken names. Old 0.5 external Piper installs are ignored.
 - Calibrate in push-to-talk mode with usual background noise and three seconds of silence. The calibrated threshold controls speech detection in continuous modes. Click Save settings. The microphone is only active during push-to-talk, calibration or explicitly enabled listening.
 - Optional advice requires [Ollama](https://ollama.com/) and a downloaded local model. Install the Ollama Windows service separately. Use **Download / update model** or run **ollama pull qwen3:4b**, then enable local AI. Unmatched questions now route to local AI. Prefix a question with **AI**, **ШІ** or **ИИ** to bypass the quick replies. The local endpoint at 127.0.0.1:11434 receives text and telemetry. The last three exchanges form short-term context. Advice can be wrong and cannot trigger service commands.
 

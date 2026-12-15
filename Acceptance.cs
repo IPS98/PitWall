@@ -57,6 +57,8 @@ public partial class PitWindow {
         Require(File.Exists(settings)&&File.Exists(config),"Profile persistence");
         Run("Яка позиція?");Require(Log.Text.Contains("Driver A, Позиція 7"),"Driver greeting");
         Run("Яка погода?");Require(Log.Text.Contains("24")&&Log.Text.Contains("36"),"Weather");
+        Run("Скільки кіл до фінішу?");Require(Reply.Text.Contains("12"),"Race laps separate");
+        Run("На скільки кіл вистачить палива?");Require(Reply.Text.Contains("7,4")||Reply.Text.Contains("7.4"),"Fuel endurance separate");
         await Voice.Install();LogStep("PASS Whisper checksum");
         await Lada.Install();LogStep("PASS Ukrainian voice checksums");
         Direct.IsChecked=true;Rate.Value=1;
@@ -87,13 +89,13 @@ public partial class PitWindow {
         foreach(var pack in SpeechPack.All){
             LogStep("Fetching "+pack.Name);
             await pack.Install();
-            var path=Path.GetFullPath(pack.Code+".wav");
+            var path=Path.GetFullPath(pack.Code+pack.Tier+".wav");
             await pack.Synthesize(pack.Code.StartsWith("ru")?"Позиция семь, в классе четыре.":"Position seven, fourth in class.",path);
             using var sound=new AudioFileReader(path);
             Require(sound.TotalTime.TotalSeconds>.75,"Voice "+pack.Name);
             if(pack.Code.StartsWith("ru")){
                 Rate.Value=1;
-                var normal=Path.GetFullPath("normal-"+pack.Code+".wav");
+                var normal=Path.GetFullPath("normal-"+pack.Code+pack.Tier+".wav");
                 await pack.Synthesize("Позиция семь, в классе четыре.",normal);
                 using var standard=new AudioFileReader(normal);
                 Require(sound.TotalTime<standard.TotalTime,"Accelerated "+pack.Name);

@@ -3,12 +3,37 @@ using NAudio.Wave;
 using NAudio.Dsp;
 using NAudio.Wave.SampleProviders;
 class RadioFilter(ISampleProvider source):ISampleProvider {
- readonly BiQuadFilter high=BiQuadFilter.HighPassFilter(source.WaveFormat.SampleRate,340,.7f);
- readonly BiQuadFilter low=BiQuadFilter.LowPassFilter(source.WaveFormat.SampleRate,3100,.7f);
+ readonly BiQuadFilter high=BiQuadFilter.HighPassFilter(source.WaveFormat.SampleRate,390,.75f);
+ readonly BiQuadFilter low=BiQuadFilter.LowPassFilter(source.WaveFormat.SampleRate,2950,.76f);
+ readonly BiQuadFilter presence=BiQuadFilter.PeakingEQ(source.WaveFormat.SampleRate,1750,1.1f,4f);
+ readonly Random noise=new(917);
+ int intro=source.WaveFormat.SampleRate/40,tail=source.WaveFormat.SampleRate/14;
+ float envelope;
+ bool ended;
  public WaveFormat WaveFormat=>source.WaveFormat;
+ float Static()=>noise.NextSingle()*2-1;
  public int Read(float[] buffer,int offset,int count){
-    int n=source.Read(buffer,offset,count);
-    for(int i=offset;i<offset+n;i++)buffer[i]=(float)Math.Tanh(2.7*low.Transform(high.Transform(buffer[i])))*.75f;
+    int n=0;
+    while(n<count&&intro>0){
+        buffer[offset+n++]=low.Transform(high.Transform(Static()*.09f));intro--;
+    }
+    if(!ended&&n<count){
+        int got=source.Read(buffer,offset+n,count-n);
+        ended=got==0;
+        for(int i=0;i<got;i++){
+            int index=offset+n++;
+            float x=presence.Transform(high.Transform(buffer[index]));
+            float level=Math.Abs(x);
+            envelope+=(level-envelope)*(level>envelope?.035f:.00045f);
+            float gain=Math.Clamp(.42f/Math.Max(.01f,envelope),.65f,3.5f);
+            float carrier=.77f*MathF.Tanh(2.1f*gain*x)+Static()*.009f;
+            buffer[index]=Math.Clamp(low.Transform(carrier),-.94f,.94f);
+        }
+    }
+    while(ended&&n<count&&tail>0){
+        float fade=tail--*14f/WaveFormat.SampleRate;
+        buffer[offset+n++]=low.Transform(high.Transform(Static()*.16f*fade));
+    }
     return n;
  }
 }

@@ -25,7 +25,7 @@ public partial class PitWindow {
     bool uk=OutputLang.SelectedIndex==0&&Voices.SelectedIndex is >=0 and <=2;
     bool ready=pack?.Ready??(uk&&Lada.Ready);
     LadaButton.IsEnabled=!ready&&(uk||pack!=null);
-    LadaButton.Content=ready?U("✓ Голос готовий","✓ Voice ready","✓ Голос готов"):uk?U("Завантажити голоси","Get voices","Скачать голоса")+" • 77 MB":pack!=null?U("Завантажити голос","Get voice","Скачать голос")+" • 21 MB":"Windows SAPI";
+    LadaButton.Content=ready?U("✓ Голос готовий","✓ Voice ready","✓ Голос готов"):uk?U("Завантажити голоси","Get voices","Скачать голоса")+" • 77 MB":pack!=null?U("Завантажити голос","Get voice","Скачать голос")+$" • {pack.Size} MB":"Windows SAPI";
  }
  async void InstallLada(object sender,RoutedEventArgs e){
     downloadingVoice=true;LadaButton.IsEnabled=false;LadaButton.Content="Downloading…";
@@ -142,9 +142,12 @@ public partial class PitWindow {
     if(asking||AI.IsChecked!=true){Say("Enable Ollama in Voice & AI or wait for a reply.",false);return;}
     int rev=revision;asking=true;Say("Ollama …",false);
     try{
-        string context=$"Historic driving: {DriverMemory()}. {Rejoin()}. {Sectors()}. {Rain()}. Demo={demo}. Position {V0.Text}, fuel liters {V1.Text}, laps left {ToGo()}, {Strategy.Text}, {Traffic.Text}, air / track Celsius {V3.Text}.";
+        string context=$"Demo={demo}. Position={Pos("PlayerCarPosition")}. Fuel remaining in liters={F(D("FuelLevel"))}. Estimated fuel endurance in laps={F(Range)}. Race laps to finish={ToGo()}. Average liters per lap={F(stint.Avg(5))}. Air Celsius={F(D("AirTemp"))}. Track Celsius={F(Track)}. Gap ahead seconds={F(race.Ahead?.Gap??double.NaN)}. Gap behind seconds={F(race.Behind?.Gap??double.NaN)}.";
         var result=await engineer.Ask(Model.Text.Trim(),question,context,OutputLang.Text,Personality.Text);
-        if(rev==revision&&pending==null&&checking==null&&AI.IsChecked==true)Say(NamePrefix+result);
+        if(rev==revision&&pending==null&&checking==null&&AI.IsChecked==true){
+            if(Spoken.SafeAdvice(result))Say(NamePrefix+result);
+            else Say(L("Нечітка відповідь ШІ. Перевір показники.","Unclear AI reply. Check telemetry.","Неясный ответ ИИ. Проверь показатели."),false);
+        }
     }catch(Exception ex){Say("Ollama • "+ex.Message,false);}finally{asking=false;}
  }
 }

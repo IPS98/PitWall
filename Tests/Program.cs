@@ -176,6 +176,13 @@ Check(Radio.Parse("Заправ 20 литрів.")==new Order(2,20));
 Check(Radio.Parse("Не міня гуму.")==new Order(7));
 Check(Radio.Parse("Не меняй резина.")==new Order(7));
 Check(Radio.Parse("Дудо 35 литрів.")==null);
+Check(!Spoken.SafeAdvice("Ваня )(?*:(?* 12 кіл на 3 кола *?(*):?()"));
+Check(!Spoken.SafeAdvice("12 кіл на 3 кола"));
+Check(Spoken.SafeAdvice("Ваня, пального на сім кіл."));
+Check(Spoken.Clean("18,5 л",0)=="18 з половиною літрів");
+Check(Spoken.Clean("20.0 л",2)=="20 литров");
+Check(Spoken.Clean("—",0)=="");
+Check(Spoken.Clean("-3°C",1)=="minus 3 degrees");
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

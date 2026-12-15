@@ -72,6 +72,7 @@ public partial class PitWindow:Window {
     else if(!s.StartsWith("› "))Status.Text=s;
     if(!master||!talk||Speak.IsChecked!=true||(recording&&!ambient))return;
     try{
+        s=Spoken.Clean(s,OutputLang.SelectedIndex);if(s.Length==0)return;
         if(ambient&&recording){revision++;voice.Stop();}
         if((SelectedPack is {Ready:false}||OutputLang.SelectedIndex==0&&!Lada.Ready&&Voices.SelectedIndex<=2)&&!downloadingVoice)
             Status.Text=U("Голос і ШІ → завантаж вибраний голос. Спробую голос Windows.","Voice & AI → download the selected voice. Trying Windows.","Голос и ИИ → скачай выбранный голос. Пробую голос Windows.");
@@ -141,7 +142,7 @@ public partial class PitWindow:Window {
     if(p?.Stops>1)return L($"Загалом {p.Total} л. Зупинок {p.Stops}, перша до {p.First} л",$"Total {p.Total} L. {p.Stops} stops, first up to {p.First} L",$"Всего {p.Total} л. Остановок {p.Stops}, первая до {p.First} л");
     return L($"Додати {a} л із запасом на коло",$"Add {a} L including one spare lap",$"Добавить {a} л с запасом на круг");
  }
- string Fuel()=>F(D("FuelLevel"))+L(" літрів"," liters"," литров")+(double.IsFinite(Range)?L($", приблизно {Range:0.0} кіл",$", about {Range:0.0} laps",$", около {Range:0.0} кругов"):"");
+ string Fuel()=>F(D("FuelLevel"))+L(" літрів"," liters"," литров")+(double.IsFinite(Range)?L($". Запас у колах: {Range:0.0}.",$", about {Range:0.0} laps",$". Запас в кругах: {Range:0.0}."):"");
  string Describe(Order o)=>o.Mode switch{
     7=>L("Без заміни гуми","No tire change","Без замены шин"),
     11=>L("Без заправки","No refueling","Без заправки"),
@@ -175,6 +176,11 @@ public partial class PitWindow:Window {
     }
     var s=Radio.Clean(text);
     bool Has(params string[] words)=>words.Any(w=>s.Contains(w));
+    if(Has("кіл до фінішу","кола до фінішу","кругов до финиша","круга до финиша","laps to go","laps left in the race")){
+        int left=ToGo();
+        Say(left>0?L($"До фінішу залишилось кіл: {left}.",$"Laps to go: {left}.",$"До финиша осталось кругов: {left}."):L("Немає даних","No data","Нет данных"));return;
+    }
+    if(Has("на скільки кіл","на сколько кругов","fuel range","laps of fuel")){Say(Fuel());return;}
     if(s.StartsWith("ai ")||s.StartsWith("ші ")||s.StartsWith("ии ")){Ask(text);return;}
     if(Has("економ","сэконом","fuel saving","save fuel")){
         var p=FuelPlan.Create(ToGo(),D("FuelLevel"),Tank,stint.Avg(5));
