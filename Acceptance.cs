@@ -8,18 +8,20 @@ public partial class PitWindow {
     void LogStep(string s)=>File.AppendAllText(report,s+Environment.NewLine);
     void Require(bool ok,string label){if(!ok)throw new Exception(label);LogStep("PASS "+label);}
     try{
-        Speak.IsChecked=false;
+        Width=1180;Height=900;Speak.IsChecked=false;
         Run("Скільки палива?");
         Require(Reply.Text.Contains("18,5")||Reply.Text.Contains("18.5"),"Fuel demo in Ukrainian");
         Run("Яка моя позиція?");
         Require(Reply.Text.Contains("7")&&Reply.Text.Contains("4"),"Position demo");
+        async Task Snap(string file){
         await Dispatcher.InvokeAsync(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         UpdateLayout();
         var preview=new System.Windows.Media.Imaging.RenderTargetBitmap((int)ActualWidth,(int)ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
         preview.Render(this);
         var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
         encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(preview));
-        using(var png=File.Create("Preview.png"))encoder.Save(png);
+        using(var png=File.Create(file))encoder.Save(png);
+        }
         UiLanguage.SelectedIndex=1;Require(Heading.Text=="Race radio","English navigation");
         UiLanguage.SelectedIndex=2;Require(Heading.Text=="Радиосвязь","Russian navigation");
         UiLanguage.SelectedIndex=0;Require(Heading.Text=="Радіозв’язок","Ukrainian navigation");
@@ -33,6 +35,9 @@ public partial class PitWindow {
         Run("заправ двісті літрів");Require(pending==new Order(2,200),"Fuel above 150 in demo");Cancel(null,null);
         AllowPit.IsChecked=false;Run("add 20 liters");Require(pending==null,"Disabled pit control");AllowPit.IsChecked=true;
         
+        foreach(var nav in Navs()){nav.IsChecked=true;Page(nav,null);UpdateLayout();Require(Heading.Text==nav.Content.ToString(),"Page "+Heading.Text);}
+        RadioNav.IsChecked=true;Page(RadioNav,null);
+        foreach(var lang in new[]{1,2,0}){VoiceLanguage.SelectedIndex=lang;Require(OutputLang.SelectedIndex==lang&&Voices.Items.Count>=3,"Voice selection "+lang);}
         Require(demo&&ToGo()==12&&Predicted==8,"Demo initial state");
         Run("Не міняй гуму");Require(pending?.Mode==7,"Ukrainian tire request");
         Cancel(null,null);Require(D("PitSvFlags")==31,"Cancel leaves pit state unchanged");
@@ -72,6 +77,13 @@ public partial class PitWindow {
             using var sound=new AudioFileReader(path);
             Require(sound.TotalTime.TotalSeconds>.75,"Voice "+pack.Name);
         }
+        ModelState();
+        Require(Voice.Ready&&Talk.IsEnabled&&!InstallBtn.IsEnabled,"Whisper cached and ready");
+        Driver.Text="Demo";Speak.IsChecked=false;
+        Run("Скільки палива залишилось?");
+        Speak.IsChecked=true;
+        Status.Text="Демо • iRacing можна не запускати";
+        await Snap("Preview.png");
         Application.Current.Shutdown(0);
     }catch(Exception ex){LogStep(ex.ToString());Application.Current.Shutdown(1);}
  }

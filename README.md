@@ -1,10 +1,10 @@
 # PitWall • Race Engineer
 
-**0.6 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.7 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
-A local voice engineer for iRacing. Try the simulated race in Demo, ask about your fuel and class position, then connect to Test Drive. English interface with Ukrainian, English and Russian commands and replies.
+A local voice engineer for iRacing. Try the simulated race in Demo, ask about your fuel and class position, then connect to Test Drive. Choose the interface, input and response language independently. Ukrainian, English and Russian are available. The interface starts in Ukrainian. Use the selector at the bottom left for English.
 
 [Українська інструкція](docs/uk.md) · [Windows builds](https://github.com/IPS98/PitWall/actions/workflows/windows.yml) · [Report an issue](https://github.com/IPS98/PitWall/issues/new)
 
@@ -18,6 +18,12 @@ A local voice engineer for iRacing. Try the simulated race in Demo, ask about yo
 6. Start a Test Drive in a fuel-powered car. Click **Connect to iRacing**. Verify position, temperatures and fuel. Confirm a single request while driving outside pit road. Check the service settings in the simulator before relying on the result.
 
 **Controls are global.** Check key conflicts first. Confirmation is physical or on-screen. F10 cancels a pending request only. A missing acknowledgment after three seconds does not prove failure. Other tools and auto fuel may overwrite settings. No commands in replay or while already on pit road. Never rely on this preview as your only pit display.
+
+## Voice assistant first
+
+**Assistant** stops microphone listening and spoken replies. Typed demo commands and telemetry remain available. **Controls** also provides independent switches for pit requests, recording laps, strategy details and quick actions. Overlay and radar are deferred.
+
+Whisper transcribes microphone input. Keep the existing model under %LOCALAPPDATA%/PitWall across restarts and upgrades. Another Whisper model requires its own one-time download. Use **You said** and **Engineer** to compare a transcription with the resulting response. Try “How much fuel is left?” (18.5 liters), “Position” (P7 overall, P4 in class) or “Weather” (24 and 36 °C). The Hold to talk button works without a key binding. Core commands do not use Ollama.
 
 ## Radio
 
@@ -37,11 +43,11 @@ A local voice engineer for iRacing. Try the simulated race in Demo, ask about yo
 | No fuel | Без дозаправки | Без дозаправки |
 | Clear all | Скасуй усе | Отмени всё |
 
-Use one command per utterance. The pit grammar accepts whole numbers 1–150 in digits or words. Speech recognition can mishear numbers or negations. Read back the requested action before confirming.
+Use one command per utterance. The pit grammar accepts whole numbers 1–999 in digits or words. Speech recognition can mishear numbers or negations. Read back the requested action before confirming.
 
-- **Voice & AI** lets you bind a legacy Windows joystick button (WinMM, first 32 buttons) and choose a microphone. F8 remains available. Recording is limited to nine seconds.
+- **Controls** maps 20 functions to separate keyboard and DirectInput wheel slots (up to 128 buttons per supported device). Choose a slot, press the desired key or button within 12 seconds, or use Delete to unbind. Prior WinMM bindings require remapping. F8, F9 and F10 are defaults. Choose a microphone under **Voice & AI**. Recording is limited to nine seconds.
 - Continuous listening and the “PitWall” wake phrase are experimental, local and query-only. Say the wake phrase and query together. Use headphones. Hold F8 or the bound button for a pit change. Recording always defaults to push-to-talk after restart.
-- Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For Ukrainian select **Get Ukrainian voices** to download one [Piper model with Lada, Mykyta and Tetiana](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium) (~77 MB). The app verifies SHA-256 and performs inference in process via ONNX Runtime. Select playback, voice and optional radio filter. Click **Test voice**. Use a Ukrainian spelling for spoken names. Old 0.5 external Piper installs are ignored.
+- Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For English (Ryan, Lessac) or Russian (Ruslan, Irina) choose **Get voice** to download the selected [offline voice](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (~21 MB each). For Ukrainian select **Get voices** to download one [Piper model with Lada, Mykyta and Tetiana](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium) (~77 MB). The app verifies SHA-256 and performs inference in process via ONNX Runtime. Select playback, voice and optional radio filter. Click **Test voice**. Use a Ukrainian spelling for spoken names. Old 0.5 external Piper installs are ignored.
 - Calibrate in push-to-talk mode with usual background noise and three seconds of silence. The calibrated threshold controls speech detection in continuous modes. Click Save settings. The microphone is only active during push-to-talk, calibration or explicitly enabled listening.
 - Optional advice requires [Ollama](https://ollama.com/) and a downloaded local model. Install the Ollama Windows service separately. Use **Download / update model** or run **ollama pull qwen3:4b**, then enable local AI. Unmatched questions now route to local AI. Prefix a question with **AI**, **ШІ** or **ИИ** to bypass the quick replies. The local endpoint at 127.0.0.1:11434 receives text and telemetry. The last three exchanges form short-term context. Advice can be wrong and cannot trigger service commands.
 

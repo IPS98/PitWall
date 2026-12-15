@@ -1,7 +1,6 @@
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 class Engineer {
  static readonly HttpClient Shared=new(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(45)};
@@ -21,15 +20,5 @@ class Engineer {
     history.Add(query);history.Add(new{role="assistant",content=answer});
     if(history.Count>6)history.RemoveRange(0,2);
     return answer;
- }
-}
-static class Wheel {
- [StructLayout(LayoutKind.Sequential)]
- struct Info {public uint size,flags,x,y,z,r,u,v,buttons,number,pov,a,b;}
- [DllImport("winmm.dll")]static extern uint joyGetPosEx(uint id,ref Info info);
- public static uint Buttons(int device){
-    if(device<0)return 0;
-    Info v=new(){size=(uint)Marshal.SizeOf<Info>(),flags=128};
-    return joyGetPosEx((uint)device,ref v)==0?v.buttons:0;
  }
 }

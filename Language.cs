@@ -35,7 +35,7 @@ Low fuel alert|Мало пального|Мало топлива
 DRIVER PROFILE|ПРОФІЛЬ ПІЛОТА|ПРОФИЛЬ ПИЛОТА
 MIC LANGUAGE|МОВА КОМАНД|ЯЗЫК КОМАНД
 REPLY LANGUAGE|МОВА ВІДПОВІДІ|ЯЗЫК ОТВЕТА
-LAPS LEFT  •  BLANK = AUTO|КІЛ ДО ФІНІШУ • АВТО|ДО ФИНИША • АВТО
+LAPS LEFT • BLANK = AUTO|КІЛ ДО ФІНІШУ • АВТО|ДО ФИНИША • АВТО
 Save profile|Зберегти профіль|Сохранить профиль
 Voice reply|Озвучення|Озвучка
 YOU SAID|РОЗПІЗНАНА ФРАЗА|РАСПОЗНАННАЯ ФРАЗА
@@ -116,6 +116,7 @@ Live laps only. Choose a local sync folder shared by your team to exchange lap r
 LAN or VPN • one peer on UDP 47851. Enter peer IPv4 and a shared secret (16+ characters). Shares driver, lap, fuel, roster and recent lap history for the same team and event.|LAN або VPN • UDP 47851. Введи IPv4 напарника та спільну фразу від 16 символів. Надсилаються пілот, коло, пальне, черга й історія кіл цієї команди та події.|LAN или VPN • UDP 47851. Введи IPv4 напарника и общую фразу от 16 символов. Передаются пилот, круг, топливо, очередь и история кругов этой команды и события.
 Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Only push-to-talk can request pit changes by voice.|Для постійного прослуховування використовуй навушники. Слово активації «Пітвол». Для зміни піт-стопу затисни кнопку розмови.|Для постоянного прослушивания используй наушники. Слово активации «Питвол». Для изменения пит-стопа зажми кнопку разговора.
 Unmatched questions go to your local model when enabled. AI cannot send pit commands. Use AI or ШІ to ask directly.|Почни зі «ШІ» для прямого запиту. Рішення щодо піт-стопів залишаються за тобою.|Начни с «ИИ» для прямого запроса. Решения о пит-стопах остаются за тобой.
+Voice model|Модель розпізнавання|Модель распознавания
 """.Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Trim().Split('|')).ToDictionary(x=>x[0]);
  string T(string key)=>Phrases.TryGetValue(key,out var values)?values[UiLanguage.SelectedIndex switch{0=>1,2=>2,_=>0}]:key;
  string U(string ua,string en,string ru)=>UiLanguage.SelectedIndex switch{0=>ua,2=>ru,_=>en};
@@ -124,6 +125,10 @@ Unmatched questions go to your local model when enabled. AI cannot send pit comm
     if(node is FrameworkElement el){
         string s=el switch{TextBlock t=>t.Text,Expander exp=>exp.Header as string,ContentControl c=>c.Content as string,_=>null};
         if(originals.TryGetValue(el,out var old))s=old;
+        if(s!=null&&!Phrases.ContainsKey(s)&&el is TextBlock&&s.Length>0&&el.Name==""){
+            string flat=System.Text.RegularExpressions.Regex.Replace(s,@"\s+"," ");
+            s=Phrases.Keys.FirstOrDefault(k=>System.Text.RegularExpressions.Regex.Replace(k,@"\s+"," ")==flat);
+        }
         if(s!=null&&Phrases.ContainsKey(s)){
             originals[el]=s;
             if(el is TextBlock t)t.Text=T(s);
@@ -139,6 +144,14 @@ Unmatched questions go to your local model when enabled. AI cannot send pit comm
     Mode.Content=T(demo?"Connect to iRacing":"Back to demo");
     AiInstructions.Text=U("Лише для вільних запитань. Запусти Ollama, завантаж модель один раз і ввімкни поради. Для радіокоманд Ollama не потрібна.","Optional. Start Ollama, download one model once and enable advice. Radio commands work independently.","Только для свободных вопросов. Запусти Ollama, скачай модель один раз и включи советы. Для радиокоманд Ollama не нужна.");
     RefreshSlots();ModelState();VoiceButton();
+    refreshAt=0;Render();
+    if(!recording){
+        int mode=Listening.SelectedIndex,style=Personality.SelectedIndex;
+        Listening.ItemsSource=new[]{T("Push to talk"),U("Слово активації","Wake phrase","Слово активации"),U("Завжди слухати","Always listening","Всегда слушать")};
+        Listening.SelectedIndex=Math.Max(0,mode);
+        Personality.ItemsSource=new[]{U("Лаконічний","Concise","Краткий"),U("Підтримка","Encouraging","Поддержка"),U("Технічний","Technical","Технический")};
+        Personality.SelectedIndex=Math.Max(0,style);
+    }
  }
  void UpdateGuide(){
     if(!started)return;

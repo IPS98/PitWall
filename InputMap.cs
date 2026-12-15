@@ -148,7 +148,7 @@ public partial class PitWindow {
             case 1:Confirm(null,null);break;
             case 2:Cancel(null,null);break;
             case 4:Speak.IsChecked=Speak.IsChecked!=true;if(Speak.IsChecked!=true)Playback.Interrupt();break;
-            default:if(pending==null&&!busy||ambient&&pending==null)Run(Actions[i]);break;
+            default:if(pending==null&&(!busy||ambient))Run(Actions[i]);break;
         }
     }
     if(!master)return;

@@ -27,6 +27,7 @@ public partial class PitWindow:Window {
  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
  public PitWindow(){
     InitializeComponent();
+    Height=Math.Min(Height,SystemParameters.WorkArea.Height);Width=Math.Min(Width,SystemParameters.WorkArea.Width);
     if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true"&&Environment.GetCommandLineArgs().Contains("--ci-test"))Loaded+=async (_,_)=>await Acceptance();
     InputLang.ItemsSource=new[]{"Українська","English","Русский","Auto"};
     OutputLang.ItemsSource=new[]{"Українська","English","Русский"};
@@ -40,7 +41,7 @@ public partial class PitWindow:Window {
     Driver.ItemsSource=profiles.Keys.ToList();
     if(profiles.Count>0)Driver.SelectedIndex=0;
     ModelState();Demo();InitOptions();
-    Say(L("Демо. Спробуй «Яка позиція?» або «Дозаправка 20 літрів».","Demo. Try position or add 20 liters.","Демо. Спроси позицию или скажи «Заправь 20 литров»."),false);
+    Status.Text=U("Демо • iRacing можна не запускати","Demo • iRacing can stay closed","Демо • iRacing можно не запускать");
     var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(45)};
     timer.Tick+=(_,_)=>Tick();timer.Start();
     Closed+=(_,_)=>{timer.Stop();voice.Stop();sim.Dispose();};
@@ -48,7 +49,7 @@ public partial class PitWindow:Window {
  bool installing;
  void ModelState(){
     if(installing)return;
-    InstallBtn.Content=Voice.Ready?(Voice.Quality?"Small ready":"Base ready"):(Voice.Quality?"Get Whisper • 190 MB":"Get Whisper • 148 MB");
+    InstallBtn.Content=Voice.Ready?(Voice.Quality?"✓ Small Q5":"✓ Base"):(T("Get Whisper")+(Voice.Quality?" • 190 MB":" • 148 MB"));
     InstallBtn.IsEnabled=!Voice.Ready;UpdateGuide();
  }
  void Save(object sender,RoutedEventArgs e){
@@ -67,9 +68,12 @@ public partial class PitWindow:Window {
     if(Log.Text.Length>16000)Log.Text=Log.Text[4000..];
     Log.ScrollToEnd();
     if(talk)Reply.Text=s;
+    else if(!s.StartsWith("› "))Status.Text=s;
     if(!master||!talk||Speak.IsChecked!=true||(recording&&!ambient))return;
     try{
         if(ambient&&recording){revision++;voice.Stop();}
+        if((SelectedPack is {Ready:false}||OutputLang.SelectedIndex==0&&!Lada.Ready&&Voices.SelectedIndex<=2)&&!downloadingVoice)
+            Status.Text=U("Голос і ШІ → завантаж вибраний голос. Спробую голос Windows.","Voice & AI → download the selected voice. Trying Windows.","Голос и ИИ → скачай выбранный голос. Пробую голос Windows.");
         Playback.Device=Outputs.SelectedIndex-1;Playback.Filter=RadioEffect.IsChecked==true;
         mutedUntil=Now+45000;
         int seq=++speechId;
@@ -120,13 +124,13 @@ public partial class PitWindow:Window {
  void Render(){
     UpdatePanels();
     Identity.Text=Driver.Text;
-    Traffic.Text=$"Class gap ≈   ↑ {F(race.Ahead?.Gap??double.NaN)} s    ↓ {F(race.Behind?.Gap??double.NaN)} s      •      Laps to go   {(ToGo()>0?ToGo().ToString():"—")}     •     Driver laps   {race.DriverLaps}";
+    Traffic.Text=U("Розрив у класі","Class gap","Разрыв в классе")+$" ≈   ↑ {F(race.Ahead?.Gap??double.NaN)} s    ↓ {F(race.Behind?.Gap??double.NaN)} s      •      {U("До фінішу","Laps to go","До финиша")}   {(ToGo()>0?ToGo().ToString():"—")}     •     {U("Кола пілота","Driver laps","Круги пилота")}   {race.DriverLaps}";
     State.Text="●  "+T(demo?"DEMO":connected?"LIVE":"Waiting");
     V0.Text=Pos("PlayerCarPosition")+" / "+Pos("PlayerCarClassPosition");
     V1.Text=F(D("FuelLevel"));V2.Text=F(Range)+" / "+F(stint.Avg(5),"0.00");V3.Text=F(D("AirTemp"))+" / "+F(Track);
     int f=(int)D("PitSvFlags");
-    Pit.Text=f<0?"Pit service unavailable":$"PIT    •    Fuel  {((f&16)>0?F(D("PitSvFuel"))+" L":"off")}     /     Tires  {System.Numerics.BitOperations.PopCount((uint)f&15)} of 4";
-    Strategy.Text=$"Avg 3 / 5 / 10    {F(stint.Avg(3))}   /   {F(stint.Avg(5))}   /   {F(stint.Avg(10))} L     •     "+(connected?Plan():"Waiting for live data");
+    Pit.Text=f<0?U("Піт-меню недоступне","Pit service unavailable","Пит-меню недоступно"):$"PIT    •    {T("Fuel")}  {((f&16)>0?F(D("PitSvFuel"))+" L":"off")}     /     {U("Шини","Tires","Шины")}  {System.Numerics.BitOperations.PopCount((uint)f&15)} / 4";
+    Strategy.Text=U("Середнє","Avg","Среднее")+$" 3 / 5 / 10    {F(stint.Avg(3))}   /   {F(stint.Avg(5))}   /   {F(stint.Avg(10))} L     •     "+(connected?Plan():"Waiting for live data");
  }
  string Plan(){
     int n=ToGo();if(n<1||n>999)return L("Вкажи кількість кіл до фінішу","Enter laps to go","Укажи число кругов до финиша");
@@ -149,9 +153,9 @@ public partial class PitWindow:Window {
     if(checking!=null)return;
     if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
     pending=null;Heard.Text=text;Say("› "+text,false);
-    if(!connected){Say("Waiting for iRacing",false);return;}
+    if(!connected){Say(T("Waiting")+" • iRacing",false);return;}
     if(Radio.Parse(text) is Order o){
-        if(AllowPit.IsChecked!=true){Say(T("Pit requests disabled"),false);return;}
+        if(AllowPit.IsChecked!=true){Reply.Text=T("Pit requests disabled");Say(Reply.Text,false);return;}
         if(passive){Say("PTT required for pit requests",false);return;}pending=o;deadline=Now+12000;
         Say((demo?L("Демо. ","Demo. ","Демо. "):"")+Describe(o)+L(". Підтвердь",". Confirm",". Подтверди"));return;
     }
@@ -169,11 +173,11 @@ public partial class PitWindow:Window {
     else if(Has("сектор","sector"))Say(Sectors());
     else if(Has("позаду","наздоганяє","сзади","догоняет","behind"))Say(NamePrefix+RivalInfo(race.Behind,false));
     else if(Has("попереду","впереди","ahead"))Say(NamePrefix+RivalInfo(race.Ahead,true));
-    else if(Has("позиці","позиц","position","place","який я","какой я"))Say(NamePrefix+L("Позиція ","Position ","Позиция ")+V0.Text.Split('/')[0]+L(", у класі ",", in class ",", в классе ")+Pos("PlayerCarClassPosition"));
+    else if(Has("позиці","позиц","position","place","який я","какой я"))Say(NamePrefix+L("Позиція ","Position ","Позиция ")+Pos("PlayerCarPosition")+L(", у класі ",", in class ",", в классе ")+Pos("PlayerCarClassPosition"));
     else if(Has("погод","дощ","дожд","rain","weather","температур","temperature"))Say(L("Повітря ","Air ","Воздух ")+F(D("AirTemp"))+L(", траса ",", track ",", трасса ")+F(Track)+L(" градусів"," degrees Celsius"," градусов")+Rain());
     else if(Has("strategy","стратег","фініш","финиш","finish"))Say(Plan());
     else if(Has("найкращ","best lap","лучш"))Say(D("LapBestLapTime")>0?F(D("LapBestLapTime"),"0.000")+L(" секунд"," seconds"," секунд"):"—");
-    else if(Has("пальн","палив","бензин","топлив","скільки кіл","сколько круг","fuel left","how much fuel","how much gas","how many laps")||s=="fuel")Say(Fuel());
+    else if(Has("пальн","палив","палива","топлива","скільки бензину","бензин","топлив","скільки кіл","сколько круг","fuel left","how much fuel","how much gas","how many laps")||s=="fuel")Say(Fuel());
     else if(Has("додай","заправ","долий","літр","литр","гума","гуму","резину","add ","liter","litre","tyres","tires"))Say(L("Змін немає. Уточни одну команду.","No changes. Repeat one command.","Без изменений. Уточни одну команду."));
     else if(AI.IsChecked==true)Ask(text);
     else Say(L("Не зрозумів. Змін немає.","Unrecognized. No changes.","Не понял. Без изменений."));

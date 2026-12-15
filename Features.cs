@@ -6,14 +6,12 @@ using NAudio.Wave;
 using Microsoft.Win32;
 
 public partial class PitWindow {
- record Options(string Driver,string Team,string Event,string Limit,string Roster,string Sync,int Device,int WheelId,uint Button,int Style,bool Name,bool Announce,bool Ai,string Model);
+ record Options(string Driver,string Team,string Event,string Limit,string Roster,string Sync,int Device,int Style,bool Name,bool Announce,bool Ai,string Model);
  string config=>Path.Combine(Voice.Folder,"options.json");
  string sync="",logName="pitwall-"+Guid.NewGuid().ToString("N")+".jsonl";
  string PathLog=>string.IsNullOrEmpty(sync)?Path.Combine(Voice.Folder,"laps"):sync;
  Race race=new();
  Engineer engineer=new();
- int wheelId=-1;
- uint wheelButton;
  long mutedUntil,announceAfter;
  bool ambient,asking;
  int revision;
@@ -27,7 +25,7 @@ public partial class PitWindow {
     bool uk=OutputLang.SelectedIndex==0&&Voices.SelectedIndex is >=0 and <=2;
     bool ready=pack?.Ready??(uk&&Lada.Ready);
     LadaButton.IsEnabled=!ready&&(uk||pack!=null);
-    LadaButton.Content=ready?"✓ Voice ready":uk?"Get voices • 77 MB":pack!=null?"Get voice • 21 MB":"Windows SAPI";
+    LadaButton.Content=ready?U("✓ Голос готовий","✓ Voice ready","✓ Голос готов"):uk?U("Завантажити голоси","Get voices","Скачать голоса")+" • 77 MB":pack!=null?U("Завантажити голос","Get voice","Скачать голос")+" • 21 MB":"Windows SAPI";
  }
  async void InstallLada(object sender,RoutedEventArgs e){
     downloadingVoice=true;LadaButton.IsEnabled=false;LadaButton.Content="Downloading…";
@@ -35,7 +33,7 @@ public partial class PitWindow {
     catch(Exception ex){Status.Text=ex.Message;}finally{downloadingVoice=false;VoiceButton();}
  }
  void TryVoice(object sender,RoutedEventArgs e){
-    Status.Text="Testing selected reply voice. See Radio log for errors.";
+    Status.Text=master&&Speak.IsChecked==true?U("Перевірка голосу","Voice check","Проверка голоса"):U("Увімкни асистента й озвучення.","Enable assistant and voice replies.","Включи ассистента и озвучку.");
     Say(NamePrefix+L("перевірка зв’язку. Як мене чути?","radio check. Do you copy?","проверка связи. Как слышно?"));
  }
  void InitOptions(){
@@ -52,21 +50,21 @@ public partial class PitWindow {
             if(profiles.ContainsKey(o.Driver))Driver.SelectedItem=o.Driver;
             Team.Text=o.Team;EventName.Text=o.Event;Limit.Text=o.Limit;Roster.Text=o.Roster;
             sync=o.Sync??"";Devices.SelectedIndex=Math.Clamp(o.Device,0,Devices.Items.Count-1);
-            wheelId=o.WheelId;wheelButton=o.Button;Personality.SelectedIndex=Math.Clamp(o.Style,0,2);
+            Personality.SelectedIndex=Math.Clamp(o.Style,0,2);
             UseName.IsChecked=o.Name;Updates.IsChecked=o.Announce;AI.IsChecked=o.Ai;Model.Text=o.Model;
         }
     }catch(Exception ex){Say(ex.Message,false);}
     Driver.SelectionChanged+=(_,_)=>{engineer=new();revision++;pending=null;};
-    Listening.SelectionChanged+=(_,_)=>{if(ambient&&recording)voice.Stop();revision++;};
+    Listening.SelectionChanged+=(_,_)=>{if(ambient&&recording)voice.Stop();revision++;UpdateGuide();};
     Garage();SetupControls();ReadArchive(null,null);
-    if(Driver.Text.Length>0)Say(NamePrefix+L("радіо готове","radio ready","радио готово"));
+    if(master&&Driver.Text.Length>0)Say(NamePrefix+L("радіо готове","radio ready","радио готово"));
  }
  void Persist(){
     try{
         Directory.CreateDirectory(Voice.Folder);
-        File.WriteAllText(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,wheelId,wheelButton,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim())));
+        File.WriteAllText(config,JsonSerializer.Serialize(new Options(Driver.Text.Trim(),Team.Text.Trim(),EventName.Text.Trim(),Limit.Text,Roster.Text,sync,Devices.SelectedIndex,Personality.SelectedIndex,UseName.IsChecked==true,Updates.IsChecked==true,AI.IsChecked==true,Model.Text.Trim())));
         File.WriteAllText(prefs,JsonSerializer.Serialize(new Preferences(Outputs.SelectedIndex,voice.Threshold,RadioEffect.IsChecked==true,Voices.Text,Loss.Text,Capacity.Text,FollowDriver.IsChecked==true,Voice.Quality)));
-        Status.Text="Saved. Continuous listening resets to push-to-talk on restart.";
+        Status.Text=U("Збережено. Після перезапуску мікрофон працює за кнопкою.","Saved. Listening resets to push-to-talk on restart.","Сохранено. После перезапуска микрофон работает по кнопке.");
     }catch(Exception ex){Status.Text=ex.Message;Say(ex.Message,false);}
  }
  void Page(object sender,RoutedEventArgs e){
@@ -75,6 +73,7 @@ public partial class PitWindow {
     var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage,KeysPage};
     for(int i=0;i<pages.Length;i++)pages[i].Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
     Heading.Text=Navs()[index].Content.ToString();Scroll.ScrollToTop();
+    if(index==2&&download==null)Models(null,null);
     if(index==3)ReadArchive(null,null);if(index==1)Reload(null,null);
  }
  void Apply(object sender,RoutedEventArgs e){
@@ -135,7 +134,7 @@ public partial class PitWindow {
     if(D("IsOnTrack")!=1||D("IsReplayPlaying")!=0){race=new();return;}
     if(!race.Update(d))return;
     SaveLap();
-    if(Updates.IsChecked!=true||(busy&&!ambient)||pending!=null||checking!=null)return;
+    if(!master||Updates.IsChecked!=true||(busy&&!ambient)||pending!=null||checking!=null)return;
     if(Names().Length>1&&race.DriverLaps==Cap()-1)Say(NamePrefix+L("наступний пілот ","next driver ","следующий пилот ")+NextName());
     else if(race.Behind?.Catch<=3&&Now>announceAfter){announceAfter=Now+90000;Say(NamePrefix+RivalInfo(race.Behind,false));}
  }

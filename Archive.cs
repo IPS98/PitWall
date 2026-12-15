@@ -37,7 +37,7 @@ public partial class PitWindow {
     sectorClock.Sample(sim.Info.Boundaries,D("LapDistPct"),D("SessionTime"),invalid);
     weather.Add(D("SessionTime"),Track,D("Precipitation"));
     if(!invalid&&D("Throttle")>=0&&D("Brake")>=0){samples++;throttle+=D("Throttle")>.95?1:0;brake+=D("Brake")>.05?1:0;}
-    if(!invalid&&Updates.IsChecked==true&&oldRain<=.01&&D("Precipitation")>.01&&!busy&&pending==null&&checking==null)
+    if(master&&!invalid&&Updates.IsChecked==true&&oldRain<=.01&&D("Precipitation")>.01&&!busy&&pending==null&&checking==null)
         Say(NamePrefix+L("почався дощ","rain has started","начался дождь"));
     oldRain=D("Precipitation");
  }
@@ -46,7 +46,7 @@ public partial class PitWindow {
     if(Now<refreshAt)return;
     refreshAt=Now+1000;
     string temp=double.IsFinite(weather.Change)?$"   Δ {weather.Change:+0.0;-0.0;0} °C":"";
-    Extra.Text=$"Pit exit ≈ P{(Predicted>0?Predicted.ToString():"—")}  /  {Loss.Text}s     •     Rain {F(D("Precipitation")*100,"0")}%{temp}     •     {(sectorClock.Times.Length>0?sectorClock.Times.Length+" SDK sectors":"Distance thirds")}";
+    Extra.Text=U("Виїзд","Pit exit","Выезд")+$" ≈ P{(Predicted>0?Predicted.ToString():"—")}  /  {Loss.Text}s     •     {U("Дощ","Rain","Дождь")} {F(D("Precipitation")*100,"0")}%{temp}     •     {(sectorClock.Times.Length>0?sectorClock.Times.Length+U(" сектори SDK"," SDK sectors"," сектора SDK"):U("Третини кола","Distance thirds","Трети круга"))}";
     if(TeamPage.Visibility==Visibility.Visible)Rotation.Text=StrategyMath.Rotation(Roster.Text,ToGo(),Cap(),race.DriverLaps,Range,Tank/stint.Avg(5));
  }
  string DriverMemory(){

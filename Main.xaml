@@ -1,11 +1,13 @@
-<Window x:Class="PitWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="PitWall  /  Race Engineer" Background="#09111C" Foreground="#EEF4FB" Width="1160" Height="895" MinWidth="1020" MinHeight="550" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
+<Window x:Class="PitWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="PitWall  /  Race Engineer" Background="#09111C" Foreground="#EEF4FB" Width="1180" Height="900" MinWidth="980" MinHeight="550" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources>
 <Style TargetType="Button">
  <Setter Property="Cursor" Value="Hand"/><Setter Property="Background" Value="#25354B"/><Setter Property="Foreground" Value="White"/><Setter Property="Padding" Value="12,9"/><Setter Property="Margin" Value="3"/>
  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border CornerRadius="6" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter>
  <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".78"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".48"/></Trigger></Style.Triggers>
 </Style>
-<Style TargetType="TextBox"><Setter Property="Padding" Value="8"/><Setter Property="Background" Value="#182539"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#35465C"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+<Style TargetType="TextBox"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+<Border x:Name="Entry" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6"><ScrollViewer x:Name="PART_ContentHost"/></Border><ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Entry" Property="BorderBrush" Value="#4CCAB6"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+<Setter Property="Padding" Value="8"/><Setter Property="Background" Value="#101926"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#35465C"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
 <Style x:Key="label" TargetType="TextBlock"><Setter Property="Foreground" Value="#9BABBF"/><Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,0,0,7"/></Style>
 <Style x:Key="card" TargetType="Border"><Setter Property="Background" Value="#151F2F"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="14"/><Setter Property="Margin" Value="3"/></Style>
 <Style TargetType="CheckBox">
@@ -44,6 +46,17 @@
  <TextBlock FontFamily="Segoe MDL2 Assets" Text="{TemplateBinding Tag}" FontSize="17" VerticalAlignment="Center" Width="31"/><ContentPresenter VerticalAlignment="Center"/></DockPanel></Border>
  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#1C2A3D"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="#123D40"/><Setter Property="Foreground" Value="#64F2D6"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger></ControlTemplate.Triggers>
  </ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style TargetType="ScrollBar">
+ <Setter Property="Width" Value="9"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+ <Grid Background="#09111C">
+ <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+ <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+ <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#37465A" CornerRadius="4" Margin="2,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+ <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+ </Track>
+ </Grid></ControlTemplate></Setter.Value></Setter>
 </Style>
 </Window.Resources>
 <Grid>
@@ -98,11 +111,11 @@
 <TextBlock x:Name="Traffic" TextWrapping="Wrap" Margin="0,6,0,0"/>
 <TextBlock x:Name="Extra" Foreground="#9DBFEB" Margin="0,5,0,0" TextWrapping="Wrap"/><TextBlock x:Name="Strategy" Foreground="#A6B7CF" Margin="0,6,0,0" TextWrapping="Wrap"/>
 </StackPanel></Border>
-<UniformGrid Columns="4" Margin="3,12">
+<UniformGrid Columns="4" Margin="3,8">
 <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource label}">DRIVER PROFILE</TextBlock><ComboBox IsEditable="True" x:Name="Driver" MaxDropDownHeight="140"/></StackPanel>
 <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource label}">MIC LANGUAGE</TextBlock><ComboBox x:Name="InputLang"/></StackPanel>
 <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource label}">REPLY LANGUAGE</TextBlock><ComboBox x:Name="OutputLang"/></StackPanel>
-<StackPanel><TextBlock Style="{StaticResource label}">LAPS LEFT  •  BLANK = AUTO</TextBlock><TextBox x:Name="Laps" MaxLength="3"/></StackPanel>
+<StackPanel><TextBlock Style="{StaticResource label}">LAPS LEFT • BLANK = AUTO</TextBlock><TextBox x:Name="Laps" MaxLength="3"/></StackPanel>
 </UniformGrid>
 <DockPanel><Button DockPanel.Dock="Right" Click="Save" Content="Save profile"/><CheckBox Foreground="White" VerticalAlignment="Center" x:Name="Speak" IsChecked="True" Content="Voice reply"/><TextBlock Name="BindingHint" Margin="18,0,0,0" VerticalAlignment="Center" Foreground="#9BABBF"/></DockPanel>
 <Border Style="{StaticResource card}"><StackPanel>
@@ -187,5 +200,5 @@
 </StackPanel></Border>
 </StackPanel>
 </StackPanel></ScrollViewer>
-<DockPanel Grid.Row="2" Margin="4,8,8,0"><Button DockPanel.Dock="Right" Click="Apply" Background="#1A5555" Content="Save settings"/><TextBlock x:Name="Status" Foreground="#BCCCDD" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" MaxHeight="54"/></DockPanel>
+<DockPanel Grid.Row="2" Margin="4,4,8,0"><Button DockPanel.Dock="Right" Click="Apply" Background="#1A5555" Content="Save settings"/><TextBlock x:Name="Status" Foreground="#BCCCDD" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" MaxHeight="54"/></DockPanel>
 </Grid></Grid></Window>
