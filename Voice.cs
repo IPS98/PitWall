@@ -96,9 +96,9 @@ class Voice {
     try{
     EnsureModel(model);
     string prompt=language switch{
-        "uk"=>"Автоперегони. Піт-стоп, дозаправка, заправ, літрів, пальне, гума, шини, позиція, коло, погода.",
-        "ru"=>"Автогонка. Пит-стоп, заправь, дозаправка, литров, топливо, резина, шины, позиция, круг, погода.",
-        "en"=>"Race engineer, pit stop, tires, refuel, liters, position, weather.",
+        "uk"=>"Автоперегони. Піт-стоп, дозаправка, заправ, літрів, пальне, гума, шини, позиція, коло, погода. Перевірка зв’язку, як мене чути, моє ім’я, шини на заміну, тільки передні, задні, ліва, права.",
+        "ru"=>"Автогонка. Пит-стоп, заправь, дозаправка, литров, топливо, резина, шины, позиция, круг, погода. Проверка связи, меня зовут, замени шину, переднюю, заднюю, левую, правую.",
+        "en"=>"Race engineer, pit stop, tires, refuel, liters, position, weather, radio check, my name, tire change, front, rear, left, right.",
         _=>"iRacing."
     };
     var builder=factory.CreateBuilder().WithLanguage(language).WithPrompt(prompt).WithTemperature(0f).WithThreads(Math.Clamp(Environment.ProcessorCount/2,1,6));

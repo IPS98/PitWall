@@ -42,6 +42,9 @@ static class Lada {
     // Mark word stress for the text-based Ukrainian model, including expanded digits.
     text=Regex.Replace(text,@"\bдвадцять\b","два́дцять");
     text=Regex.Replace(text,@"\bлітрів\b","лі́трів");
+    text=Regex.Replace(text,@"\b(моє|ім'я|чути|мене|шини|заміну|тільки|передні|задні|праве|ліве)\b",m=>m.Value switch{
+        "моє"=>"моє́","ім'я"=>"ім'я́","чути"=>"чу́ти","мене"=>"мене́","шини"=>"ши́ни","заміну"=>"замі́ну",
+        "тільки"=>"ті́льки","передні"=>"пере́дні","задні"=>"за́дні","праве"=>"пра́ве","ліве"=>"лі́ве",_=>m.Value});
     List<long> ids=[1,0];
     foreach(char c in text.Take(360)){
         int token=alphabet.IndexOf(c);

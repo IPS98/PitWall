@@ -182,14 +182,14 @@ public partial class PitWindow {
         Require(Driver.Text=="Ваня"&&Reply.Text=="Ваня"&&Command.Text=="","Name button saves typed name");
         foreach(var phrase in new[]{"моє імя вано","Моє імʼя — Вано.","Пітвол, моє ім’я, Вано!","Моє ім я Вано","Моє ім'я це Вано","Мене зовуть Вано","Моё имя Вано","Call me Вано"})
             Require(IntroducedName(phrase)=="Вано","Introduction "+phrase);
-        Require(VoiceName("Моє ім’я Воно.")=="Вано"&&IntroducedName("Моє ім’я Воно.")=="Воно","Speech-only homophone correction");
+        Require(VoiceName("Мує ім’я воно.")=="Вано"&&VoiceName("Моє ім’я Воно.")=="Вано"&&IntroducedName("Моє ім’я Воно.")=="Воно","Speech-only homophone correction");
         Run("моє імя вано",false,true);
         Require(Driver.Text=="Вано"&&Reply.Text.Contains("Вано"),"Voice nickname");
         Run("Яке моє ім’я?");Require(Reply.Text=="Вано","Recall nickname");
         ShowMicResult("Моє ім’я Олег",100);
         Require(MicReport.Text.Contains("· Олег")&&Driver.Text=="Вано","Preview does not change name");
         connected=false;
-        foreach(var phrase in new[]{"Як мене чути?","Йок мане чути.","А зараз мене нормально чути?","Пітвол, ти мене чуєш?","Алло, як мене чутно?","Перевірка зв’язку","Как меня слышно?","Ты меня слышишь?","Radio check","Can you hear me?"}){
+        foreach(var phrase in new[]{"Як мене чути?","Йок мане чути.","Йокмонечути.","А зараз мене нормально чути?","Пітвол, ти мене чуєш?","Алло, як мене чутно?","Перевірка зв’язку","Как меня слышно?","Ты меня слышишь?","Radio check","Can you hear me?"}){
             Run(phrase,false,true);Require(Reply.Text.Contains("Чую тебе")&&Driver.Text=="Вано","Radio check "+phrase);
         }
         connected=true;

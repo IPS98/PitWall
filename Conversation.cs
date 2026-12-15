@@ -12,6 +12,7 @@ public partial class PitWindow {
  static bool RadioCheck(string text){
     var s=Radio.Clean(ConversationText(text));
     // A short radio check is read-only, so tolerate phonetic variants and filler words.
+    if(Regex.IsMatch(s,@"^(?:як|й[ао]к|як ти) *м[еаоє]н[еія] *(?:чути|чуті|чутно|чуєш)$"))return true;
     var parts=Regex.Split(s,@"[ ,.!?]+");
     if(parts.Length<=12&&parts.Any(w=>w is "чути" or "чутно" or "чуєш" or "чуєте" or "чуті" or "слышно" or "слышишь" or "слышите" or "hear" or "copy")&&
        parts.All(w=>w is "а" or "ну" or "і" or "раз" or "два" or "три" or "зараз" or "мене" or "мане" or "меня" or "мєня" or "ти" or "ви" or "як" or "йок" or "якось" or "я" or "чи" or "там" or "тут" or "добре" or "чітко" or "нормально" or "чути" or "чуті" or "чутно" or "чуєш" or "чуєте" or "мені" or "как" or "хорошо" or "сейчас" or "ты" or "вы" or "ли" or "слышно" or "слышишь" or "слышите" or "по" or "рації" or "рации" or "радіо" or "радио" or "can" or "do" or "you" or "hear" or "copy" or "me" or "loud" or "and" or "clear" or "now" or "okay" or "how" or "well" or "clearly"))return true;
@@ -27,7 +28,7 @@ public partial class PitWindow {
  }
  static string IntroducedName(string text){
     var s=ConversationText(text).TrimEnd('.','!','…');
-    var m=Regex.Match(s,@"(?i)^(?:мене (?:звати|зовуть|зовут|кличуть)|меня (?:зовут|зовуть)|(?:називай|клич|зви) мене|(?:называй|зови) меня|my name is|call me|мо[єеё] [іи]м'?я|(?:запам'ятай|запомни),? (?:мо[єеё] [іи]м'?я|мене звати|меня зовут))(?: *[,:–—.-] *| +)(?:це |это )?(.+)$");
+    var m=Regex.Match(s,@"(?i)^(?:мене (?:звати|зовуть|зовут|кличуть)|меня (?:зовут|зовуть)|(?:називай|клич|зви) мене|(?:называй|зови) меня|my name is|call me|м[оу][єеё] [іи]м'?я|(?:запам'ятай|запомни),? (?:м[оу][єеё] [іи]м'?я|мене звати|меня зовут))(?: *[,:–—.-] *| +)(?:це |это )?(.+)$");
     if(!m.Success)return null;
     var name=m.Groups[1].Value.Trim().Trim('«','»','"');
     if(!ValidName(name)||RadioCheck(name)||PitPlan.Parse(name)!=null||PitChange.Requested(name)||
