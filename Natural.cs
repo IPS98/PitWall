@@ -29,6 +29,9 @@ static class Natural {
     s=Regex.Replace(s,@"\b(передн(?:ьо|е)|задн(?:ьо|е))[- ](?=прав|лів|лев)",m=>m.Value.StartsWith("перед")?"передні ":"задні ");
     s=Regex.Replace(s,@"\bна (передній|задній|передней|задней) (осі|оси)\b","$1 вісь");
     s=Regex.Replace(s,@"\bна (перед|зад)\b","$1");
+    // Whisper sometimes substitutes the first consonant. Require both the
+    // replacement instruction and an explicit selection before accepting it.
+    s=Regex.Replace(s,@"^чини (?=на заміну (?:тільки |лише )?(?:передні|задні|ліві|праві)$)","шини ");
     s=Regex.Replace(s,@"\b(?:на заміну|під заміну|на замену|заміна|замена|t[yi]re change)\b","замінити");
     s=Regex.Replace(s,@"\b(?:будь ласка|пожалуйста|please)\b"," ");
     s=Regex.Replace(s,@"\s+"," ").Trim(' ');

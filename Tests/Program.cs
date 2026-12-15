@@ -267,6 +267,8 @@ foreach(var noun in new[]{"шину","резину","покрышку","покр
     }
 }
 foreach(string part in new[]{"замени правую шину","заміни передню шину","замени переднюю правую или левую шину","не меняй переднюю правую шину","замени левое колесо","change front tire"})Check(PitPlan.Parse(part)==null);
+Check(PitPlan.Parse("Чини на заміну тільки передні.")?.Plan==new PitPlan(3));
+foreach(var unclear in new[]{"чини передні","чини на заміну","чини на заміну тільки передні?","чини на заміну не передні","чини на заміну передні або задні","не чини на заміну тільки передні","чини на заміну тільки передні і заправ 30 літрів"})Check(PitPlan.Parse(unclear)==null);
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;
