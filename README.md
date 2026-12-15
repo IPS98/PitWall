@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.14 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.15 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -21,7 +21,7 @@ A local voice engineer for iRacing. Try the simulated race in Demo, ask about yo
 
 ## Voice assistant first
 
-**Assistant** stops microphone listening and spoken replies. Typed demo commands and telemetry remain available. **Controls** also provides independent switches for pit requests, recording laps, strategy details and quick actions. Overlay and radar are deferred.
+**Assistant** stops microphone listening and spoken replies. Typed demo commands and telemetry remain available. **Controls** also provides independent switches for pit requests, recording laps, strategy details and quick actions.
 
 Whisper transcribes microphone input. Keep the existing model under %LOCALAPPDATA%/PitWall across restarts and upgrades. Another Whisper model requires its own one-time download. Use **You said** and **Engineer** to compare a transcription with the resulting response. Try “How much fuel is left?” (18.5 liters), “Position” (P7 overall, P4 in class) or “Weather” (24 and 36 °C). The Hold to talk button works without a key binding. Core commands do not use Ollama.
 
@@ -93,10 +93,14 @@ Say **Undo last command** within 60 seconds to restore the last verified pit sel
 
 Try “Add 30 liters, change front tires and no fast repair”, “change rear left”, “clean windshield”, “pressure front left 175 kPa”, “fit wets” and “undo”. Wheel selections replace the previous selection. A pressure request selects that wheel. Wet or slick requests select all four and require an unambiguous compound mapping from the car. Unsupported or partial readback is not a confirmed change. Each operation is an independent simulator message. Check the black box before pit entry.
 
-The optional click-through radar is off after startup. Select Overlays, adjust its position and size, then save settings. Orange bars show side occupancy from CarLeftRight. Nearest front/rear distances use lap fraction and track length with start-line wrapping. These are estimates, not lateral coordinates. Use a borderless window. DEMO uses sample traffic.
+The radar starts off. Overlays → Edit mode shows a draggable sample. Double-click to lock it. Position is saved automatically. Use borderless windowed mode.
 
 ## 0.14 · Pre-race check
 
 Enable the assistant, install Whisper once and select Push to talk. Use Test microphone for a five-second capture. Try “Add 30 liters change front tires no fast repair”. Review the transcript, parsed action and decode time. This preview sends no pit requests. Use DEMO with push to talk to hear full replies. Save settings to retain a separate speaker for each language.
 
-Superseded or late voice results are discarded. The optional radar polls independently at a target interval of 45 ms and hides on pit road and in replay. Side indicators represent spotter zones. Longitudinal distances are estimates along the track.
+Superseded or late voice results are discarded. The optional radar polls independently at a target interval of 45 ms and hides on pit road and in replay. Side indicators represent spotter zones.
+
+## 0.15 · Radar
+
+The live overlay appears only for CarLeftRight codes 2–6. Mint is the player, orange shows side and count. These are symbolic slots. No distances or exact offsets are inferred. DEMO simulates traffic.

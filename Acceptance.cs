@@ -72,7 +72,22 @@ public partial class PitWindow {
         Run("Тиск переднє праве 185 кПа");Require(D("PitSvRFP")==185,"Pressure selection");
         Run("undo");Require(D("PitSvRFP")==175,"Restore pressure");
         Run("Fast repair and clean windshield");Require(D("PitSvFlags")==127,"Repair and glass");
-        RadarOn.IsChecked=true;Require(radar?.IsVisible==true,"Overlay visible");RadarOn.IsChecked=false;Require(!radar.IsVisible,"Overlay off");
+        RadarOn.IsChecked=true;
+        foreach(int code in new[]{1,2,1,3,4,0,5,6,1,7}){
+            DisplayRadar(Proximity.Side(code));
+            Require((radar?.IsVisible==true)==(code is >=2 and <=6),"Overlay signal "+code);
+        }
+        DisplayRadar(Proximity.Side(4));DisplayRadar(null);Require(!radar.IsVisible,"Overlay missing data");
+        RadarOn.IsChecked=false;
+        EditRadar.IsChecked=true;
+        Require(radar.IsVisible&&radar.Editable,"Edit without traffic");
+        radar.Left=SystemParameters.VirtualScreenLeft+40;radar.Top=SystemParameters.VirtualScreenTop+50;
+        DropRadar();
+        Require(Math.Abs(radar.Left-SystemParameters.VirtualScreenLeft-40)<2&&Math.Abs(radar.Top-SystemParameters.VirtualScreenTop-50)<2,"Drag position");
+        var savedX=radarX;var savedY=radarY;
+        EditRadar.IsChecked=false;Require(radar==null,"Editor closes");
+        RadarOn.IsChecked=true;DisplayRadar(Proximity.Side(3));Require(radar.IsVisible&&!radar.Editable,"Locked radar");
+        RadarOn.IsChecked=false;Require(!radar.IsVisible,"Overlay off");
         var live=new SimSession();var original=sim;sim=live;demo=false;Reset();Refresh();
         ShowMicResult("Заправ 35 літрів",125);
         Require(live.Sent.Count==0&&MicReport.Text.Contains("35")&&MicReport.Text.Contains("125"),"Microphone preview isolated from simulator");
@@ -148,6 +163,7 @@ public partial class PitWindow {
             reopened.VoiceLanguage.SelectedIndex=language;
             Require(reopened.Voices.SelectedIndex==(language==2?2:1),"Saved speaker for language "+language);
         }
+        Require(reopened.radarX==savedX&&reopened.radarY==savedY&&!reopened.Editing,"Radar position survives reopening");
         reopened.Close();
         Voices.SelectedIndex=0;
         Driver.Text="Driver A";Save(null,null);

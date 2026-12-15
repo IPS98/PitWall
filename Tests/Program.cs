@@ -156,8 +156,10 @@ using(var reader=new Sim()){
         view.Write(4168,2);view.Write(4196,(float)(((tick%500)/500.0+.003)%1));
         var frame=reader.Read();
         var close=reader.RadarSample();
-        Check(close!=null&&close.Left==1&&Math.Abs(close.Ahead-12)<.001);
+        Check(close!=null&&close.Left==1&&close.Right==0&&close.Occupied);
         view.Write(4168,3);Check(reader.RadarSample().Right==1);
+        view.Write(4168,1);Check(!reader.RadarSample().Occupied);
+        view.Write(4168,6);Check(reader.RadarSample().Right==2);
         view.Write(4184,(byte)1);Check(reader.RadarSample()==null);view.Write(4184,(byte)0);
         view.Write(4176,(byte)1);Check(reader.RadarSample()==null);view.Write(4176,(byte)0);
         meter.Track((int)frame["LapCompleted"],frame["FuelLevel"],false);
@@ -230,8 +232,7 @@ Check(PitPlan.Parse("Не замінюй гуму на наступному пі
 foreach(var bad in new[]{"change left and change right","add 30 liters and unknown","тиск переднє ліве 999 кПа","change all?","не заміни передні","no tires and fit wets"})Check(PitPlan.Parse(bad)==null);
 var sheet=Metadata.Parse("TrackLength: 4 km\n - TireIndex: 3\n   TireCompoundType: Wet\n - TireIndex: 2\n   TireCompoundType: Dry");
 Check(sheet.IndexFor(true)==3&&sheet.IndexFor(false)==2&&sheet.Metres==4000);
-var near=Proximity.Read(new(){{"PlayerCarIdx",0},{"CarLeftRight",4},{"LapDistPct",.999},{"CarIdxLapDistPct1",.002},{"CarIdxLapDistPct2",.995},{"CarIdxLapDistPct3",.998},{"CarIdxOnPitRoad3",1}},4000);
-Check(near.Left==1&&near.Right==1&&Math.Abs(near.Ahead-12)<.001&&Math.Abs(near.Behind-16)<.001);
+foreach(double invalid in new[]{-1,0,1,2.5,7,double.NaN,double.PositiveInfinity})Check(!Proximity.Side(invalid).Occupied);
 foreach(var line in new[]{"Заправ 30 літрів заміни тільки передні колеса не роби ремонт","Please add 30 liters change front tires no fast repair","Заправь 30 литров поменяй передние колеса без ремонта"}){
     Check(PitPlan.Parse(line)?.Plan==new PitPlan(3,30,0));
 }
@@ -243,7 +244,7 @@ foreach(int litres in Enumerable.Range(1,999)){
     }
 }
 for(int sideCode=0;sideCode<=6;sideCode++){
-    var signal=Proximity.Read(new(){{"CarLeftRight",sideCode}},0);
+    var signal=Proximity.Side(sideCode);Check(signal.Occupied==(sideCode>=2));
     Check(signal.Available==(sideCode!=0)&&signal.Left==new[]{0,0,1,0,1,2,0}[sideCode]&&signal.Right==new[]{0,0,0,1,1,0,2}[sideCode]);
 }
 Console.WriteLine($"Total verified: {count}");

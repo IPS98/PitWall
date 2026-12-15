@@ -69,8 +69,8 @@ class Sim : IDisposable {
         throw new InvalidOperationException();
     }
     // Fast path for the overlay. Do not publish partial frames to the race logic.
-    readonly Dictionary<string,double> nearFrame=new(140);
-    static readonly string[] FastKeys=["IsOnTrack","IsReplayPlaying","OnPitRoad","PlayerCarIdx","LapDistPct","CarLeftRight"];
+    readonly Dictionary<string,double> nearFrame=new(4);
+    static readonly string[] FastKeys=["IsOnTrack","IsReplayPlaying","OnPitRoad","CarLeftRight"];
     public Proximity RadarSample(){
         if(view==null||I(32) is <1 or >4||(I(4)&1)==0||I(24)!=fields.Count)return null;
         int h=48;
@@ -84,14 +84,7 @@ class Sim : IDisposable {
             nearFrame[key]=f.type switch{1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
         }
         if(nearFrame.GetValueOrDefault("IsOnTrack")!=1||nearFrame.GetValueOrDefault("OnPitRoad",1)!=0||nearFrame.GetValueOrDefault("IsReplayPlaying",1)!=0)return null;
-        for(int c=2;c<=4;c+=2){
-            if(!fields.TryGetValue(Cars[c],out var field))continue;
-            for(int i=0;i<Math.Min(64,counts[Cars[c]]);i++){
-                int pos=start+field.off;
-                nearFrame[Labels[c][i]]=field.type==1?view.ReadByte(pos+i):field.type==4?view.ReadSingle(pos+4*i):I(pos+4*i);
-            }
-        }
-        return I(h)==tick?Proximity.Read(nearFrame,Info.Metres):null;
+        return I(h)==tick&&I(h+4)==start?Proximity.Side(nearFrame.GetValueOrDefault("CarLeftRight")):null;
     }
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
