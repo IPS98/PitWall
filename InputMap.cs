@@ -9,8 +9,17 @@ public partial class PitWindow {
  record Slot(int Key,string Pad);
  record Layout(int Locale,Slot[] Slots,bool Enabled,bool Pit,bool Record,bool Details,bool Quick,bool Immediate=true,double Speed=1.25,bool Ambient=false);
  string layoutPath=>Path.Combine(Voice.Folder,"controls.json");
- static readonly string[] Actions={"Push to talk","Confirm","Cancel","Assistant","Voice reply","Fuel","Position","Weather","Strategy","Ahead","Behind","No tires","No fuel","Best lap","Sectors","Rejoin","Next driver","Fuel saving","Clear all","Who am I"};
- static Slot[] Standard()=>Actions.Select((_,i)=>new Slot(i<3?119+i:0,"")).ToArray();
+ static readonly string[] Actions={"Push to talk","Confirm","Cancel","Assistant","Voice reply","Fuel","Position","Weather","Strategy","Ahead","Behind","No tires","No fuel","Best lap","Sectors","Rejoin","Next driver","Fuel saving","Clear all","Who am I","Radar edit mode"};
+ const int RadarSlot=20;
+ static Slot[] Standard()=>Actions.Select((_,i)=>new Slot(i<3?119+i:i==RadarSlot?123:0,"")).ToArray();
+ static Slot[] RestoreSlots(Slot[] saved){
+    var result=Standard();
+    if(saved==null)return result;
+    for(int i=0;i<Math.Min(saved.Length,result.Length);i++)
+        if(saved[i]?.Pad!=null)result[i]=saved[i];
+    if(saved.Length<=RadarSlot&&result.Take(RadarSlot).Any(x=>x.Key==123))result[RadarSlot]=new(0,"");
+    return result;
+ }
  Slot[] slots=Standard();
  bool[] pressed=new bool[Actions.Length];
  bool mouseTalk;
@@ -38,7 +47,7 @@ public partial class PitWindow {
     try{
         if(File.Exists(layoutPath)){
             var data=JsonSerializer.Deserialize<Layout>(File.ReadAllText(layoutPath));
-            if(data.Slots?.Length==Actions.Length&&data.Slots.All(x=>x!=null))slots=data.Slots;
+            slots=RestoreSlots(data.Slots);
             UiLanguage.SelectedIndex=Math.Clamp(data.Locale,0,2);
             EnabledVoice.IsChecked=data.Enabled;AllowPit.IsChecked=data.Pit;RecordHistory.IsChecked=data.Record;
             Direct.IsChecked=data.Immediate;Rate.Value=data.Speed>0?Math.Clamp(data.Speed,.9,1.6):1.25;AmbientPit.IsChecked=data.Ambient;
@@ -106,6 +115,7 @@ public partial class PitWindow {
     }
     var old=slots[capture];
     slots[capture]=padMode?old with{Pad=pad}:old with{Key=key};
+    pressed[capture]=true;
     EndBind(T("Saved"));
  }
  void CaptureKey(object sender,KeyEventArgs e){
@@ -127,6 +137,7 @@ public partial class PitWindow {
         string name=parts.Length==2?pads.Labels.GetValueOrDefault(parts[0],T("Controller")):"";
         controls[i,1].Content=parts.Length!=2?"+ "+T("Wheel button"):name[..Math.Min(20,name.Length)]+"  ·  "+parts[1];
     }
+    RadarKey.Text=T(Actions[RadarSlot])+"   ·   "+K(RadarSlot)+(slots[RadarSlot].Pad.Length>0?"   /   "+controls[RadarSlot,1].Content:"");
     BindingHint.Text=AllowPit.IsChecked!=true?T("Pit requests disabled"):Direct.IsChecked==true?T("Direct pit commands"):$"{K(0)}  {T("Talk")}     {K(1)}  {T("Confirm")}     {K(2)}  {T("Cancel")}";
     Talk.Content=T("Hold to talk")+"  "+K(0);
  }
@@ -148,6 +159,7 @@ public partial class PitWindow {
         bool active=keyboard||down.Contains(s.Pad)||(i==0&&mouseTalk);
         bool edge=active&&!pressed[i];pressed[i]=active;
         if(!edge)continue;
+        if(i==RadarSlot){EditRadar.IsChecked=!Editing;continue;}
         if(i==3){EnabledVoice.IsChecked=!master;continue;}
         if(!master)continue;
         switch(i){

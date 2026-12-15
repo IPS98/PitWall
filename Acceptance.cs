@@ -72,6 +72,23 @@ public partial class PitWindow {
         Run("Тиск переднє праве 185 кПа");Require(D("PitSvRFP")==185,"Pressure selection");
         Run("undo");Require(D("PitSvRFP")==175,"Restore pressure");
         Run("Fast repair and clean windshield");Require(D("PitSvFlags")==127,"Repair and glass");
+        Require(K(RadarSlot)=="F12","Radar key default");
+        var legacy=slots.Take(RadarSlot).ToArray();
+        legacy[0]=new Slot(123,"wheel/4");
+        Require(RestoreSlots(legacy)[0]==legacy[0]&&RestoreSlots(legacy)[RadarSlot].Key==0,"Preserve legacy F12");
+        BeginBind(RadarSlot,true);Assign(0,"demo/42");
+        Require(slots[RadarSlot].Pad=="demo/42","Wheel edit binding");
+        Defaults(null,null);
+        foreach(int side in new[]{2,3,4,5,6}){
+            var face=new RadarFace();
+            face.Set(Proximity.Side(side),"");
+            face.Measure(new Size(300,144));face.Arrange(new Rect(0,0,300,144));face.UpdateLayout();
+            var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(300,144,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+            bmp.Render(face);
+            var row=new byte[1200];bmp.CopyPixels(new Int32Rect(0,72,300,1),row,1200,0);
+            bool Lit(int x)=>row[4*(150+x)+3]>0;
+            Require(Lit(0)&&!Lit(25)&&!Lit(100)&&Lit(-43)==(side is 2 or 4 or 5)&&Lit(43)==(side is 3 or 4 or 6)&&Lit(-60)==(side==5)&&Lit(60)==(side==6),"Overlay pixels "+side);
+        }
         RadarOn.IsChecked=true;
         foreach(int code in new[]{1,2,1,3,4,0,5,6,1,7}){
             DisplayRadar(Proximity.Side(code));

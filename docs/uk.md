@@ -1,4 +1,4 @@
-# PitWall 0.15 RC1 • Windows x64
+# PitWall 0.15 RC2 • Windows x64
 Experimental personal test build. Start PitWall.exe at normal user privileges. No account or separate .NET installation. A single self-extracting executable caches runtime files under %TEMP%/.net. If native speech loading fails check the Microsoft Visual C++ 2015–2022 x64 runtime and CPU support for AVX2.
 
 ## Три незалежні мови
@@ -113,4 +113,6 @@ ollama pull qwen3:4b
 
 ## 0.15 · Radar
 
-На трасі радар з’являється лише для сигналів CarLeftRight 2–6. Бірюзове авто твоє, помаранчеві показують бік і кількість сусідів. Позиції умовні. У DEMO рух змодельований.
+На трасі радар з’являється лише для сигналів CarLeftRight 2–6. Бірюзове авто твоє, помаранчеві смужки показують бік і кількість сусідів. Позиції умовні. У DEMO рух змодельований.
+
+F12 перемикає режим редагування навіть із вимкненим голосом. Зміни клавішу або признач кнопку керма в розділі «Керування» → «Редагування радара». Попереднє призначення F12 має пріоритет.

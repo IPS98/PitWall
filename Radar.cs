@@ -22,31 +22,24 @@ class RadarFace:FrameworkElement {
     g.PushTransform(new TranslateTransform(ActualWidth/2,ActualHeight/2));
     g.PushTransform(new ScaleTransform(scale,scale));
     void Box(double x,double y,double w,double h,string c,double r=4)=>g.DrawRoundedRectangle(Paint(c),null,new Rect(x-w/2,y-h/2,w,h),r,r);
-    void Car(double x,bool self){
-        string color=self?"#54F2CE":"#FF934B";
-        Box(x,0,44,86,"#FF06101B",13);
-        Box(x,0,40,82,color,12);
-        Box(x,-10,32,16,"#102332",6);
-        Box(x,20,30,10,"#172E3E",4);
-        Box(x,4,26,15,self?"#B8FFEC":"#FFD197",5);
-        foreach(int s in new[]{-1,1}){
-            Box(x+s*11,-33,9,4,"#FFFFFF",2);
-            Box(x+s*12,33,10,4,"#AF2634",2);
-            Box(x+s*16,5,3,17,"#193044",1);
-            Box(x+s*21,-6,5,4,color,2);
-        }
-    }
-    Box(0,0,298,142,Label==""?"#BF091321":"#F0091321",20);
+    // Leave the track visible around the indicators. Only the preview gets a label.
     if(Label!=""){
+        Box(0,-58,138,24,"#DF091321",7);
         var text=new FormattedText(Label,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI Bold"),14,Paint("#A7C9DD"),VisualTreeHelper.GetDpi(this).PixelsPerDip);
         g.DrawText(text,new Point(-text.Width/2,-68));
     }
-    Car(0,true);
+    // A contrasting keyline keeps the compact silhouette visible over kerbs.
+    Box(0,0,29,74,"#F0091321",10);
+    Box(0,0,25,70,"#54F2CE",9);
+    Box(0,-10,19,11,"#092332",4);
+    Box(0,16,18,7,"#092332",3);
     for(int sign=-1;sign<=1;sign+=2){
         int cars=(sign<0?Reading?.Left:Reading?.Right)??0;
-        if(cars==0)continue;
-        Box(sign*139,0,6,88,"#FF934B",3);
-        for(int i=0;i<cars;i++)Car(sign*(54+52*i),false);
+        for(int i=0;i<cars;i++){
+            double x=sign*(43+17*i);
+            Box(x,0,14,80,"#F0091321",7);
+            Box(x,0,10,76,"#FF812B",5);
+        }
     }
     g.Pop();g.Pop();
  }
