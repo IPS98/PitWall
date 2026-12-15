@@ -5,14 +5,22 @@ using NAudio.Wave;
 using Whisper.net;
 class Voice {
  public static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PitWall");
- public static bool Quality;
- static string Model=>Path.Combine(Folder,Quality?"ggml-small-q5_1.bin":"ggml-base.bin");
+ public static int Choice;
+ public static readonly string[] Names=["Base","Small Q5","Large v3 Turbo Q5"];
+ public static readonly int[] Sizes=[148,190,574];
+ static readonly string[] Files=["ggml-base.bin","ggml-small-q5_1.bin","ggml-large-v3-turbo-q5_0.bin"];
+ static readonly string[] Hashes=[
+    "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+    "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+    "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"];
+ public static bool Installed(int i)=>File.Exists(Path.Combine(Folder,Files[i]));
+ static string Model=>Path.Combine(Folder,Files[Choice]);
  public static bool Ready=>File.Exists(Model);
  public static async Task Install(){
     Directory.CreateDirectory(Folder);
     using var http=new HttpClient{Timeout=TimeSpan.FromMinutes(15)};
     string model=Model;
-    string hash=Quality?"ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb":"60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe";
+    string hash=Hashes[Choice];
     string tmp=model+Guid.NewGuid()+".part";
     try{
         using(var f=File.Create(tmp)){
@@ -58,19 +66,18 @@ class Voice {
  public void Stop()=>mic?.StopRecording();
  public void Release(){mic?.Dispose();mic=null;}
  public async Task<string> Decode(byte[] bytes,string language){
-    float[] audio=new float[bytes.Length/2];
-    for(int i=0;i<audio.Length;i++)audio[i]=BitConverter.ToInt16(bytes,i*2)/32768f;
-    if(audio.Length<4800 || audio.Max(x=>Math.Abs(x))<.009)return "";
+    var audio=AudioPrep.Prepare(bytes);
+    if(audio.Length==0)return "";
     string model=Model;
     if(loaded!=model){factory?.Dispose();factory=null;loaded=model;}
     factory??=WhisperFactory.FromPath(model);
     string prompt=language switch{
-        "uk"=>"Автоперегони. Піт-стоп, шини, не міняй гуму, дозаправка, літрів, позиція, погода.",
-        "ru"=>"Гонка, шины, дозаправка, литров, позиция, погода.",
+        "uk"=>"Автоперегони. Піт-стоп, дозаправка, заправ, літрів, пальне, гума, шини, позиція, коло, погода.",
+        "ru"=>"Автогонка. Пит-стоп, заправь, дозаправка, литров, топливо, резина, шины, позиция, круг, погода.",
         "en"=>"Race engineer, pit stop, tires, refuel, liters, position, weather.",
         _=>"iRacing."
     };
-    using var processor=factory.CreateBuilder().WithLanguage(language).WithPrompt(prompt).WithThreads(Math.Min(4,Math.Max(1,Environment.ProcessorCount/2))).Build();
+    using var processor=factory.CreateBuilder().WithLanguage(language).WithPrompt(prompt).WithTemperature(0f).WithThreads(Math.Min(4,Math.Max(1,Environment.ProcessorCount/2))).Build();
     string s="";
     await foreach(var segment in processor.ProcessAsync(audio))s+=segment.Text;
     return s.Trim();

@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.7 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.8 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -13,11 +13,11 @@ A local voice engineer for iRacing. Try the simulated race in Demo, ask about yo
 1. Download the PitWall-win-x64 artifact from a successful Windows workflow run and unzip it. Launch PitWall.exe normally. This unsigned preview bundles the .NET runtime and extracts dependencies under the Windows temp directory.
 2. Stay in **Demo**. Type a driver name, choose microphone and reply languages, and select **Save profile**. The last saved profile is restored. Choose a separate display name for each driver. Options such as the microphone and team are shared on this PC.
 3. Press **Position** or type **Fuel**. Demo starts at P7 overall, P4 in class, with 18.5 L. Strategy should suggest 14 L for 12 laps plus a spare lap.
-4. Choose Base or Small Q5 under Voice & AI. Return to Race radio and click **Get Whisper** once to download the multilingual model (Base ~148 MB, Small Q5 ~190 MB). Hold **F8** for a short command and release it. Check the recognized phrase. Use an explicit language for short phrases.
-5. Try **No tires**, then **F10** to cancel. Repeat and press **F9** within 12 seconds. Tires should show 0 of 4. Try **Add 20 liters** and confirm. The amount is fuel to add, not a target tank level.
-6. Start a Test Drive in a fuel-powered car. Click **Connect to iRacing**. Verify position, temperatures and fuel. Confirm a single request while driving outside pit road. Check the service settings in the simulator before relying on the result.
+4. Choose Base, Small Q5 or Large v3 Turbo Q5 under Voice & AI. Return to Race radio and click **Get Whisper** once to download the multilingual model (Base ~148 MB, Small Q5 ~190 MB, Turbo Q5 ~574 MB). Hold **F8** for a short command and release it. Check the recognized phrase. Use an explicit language for short phrases.
+5. Try **No tires** and **Add 20 liters**. Check 0 of 4 tires and 20 L requested. Speech speed defaults to 1.25× and can be adjusted in Voice & AI.
+6. Start a Test Drive in a fuel-powered car. Click **Connect to iRacing**. Verify position, temperatures and fuel. Try a single request while driving outside pit road. Check the service settings in the simulator before relying on the result.
 
-**Controls are global.** Check key conflicts first. Confirmation is physical or on-screen. F10 cancels a pending request only. A missing acknowledgment after three seconds does not prove failure. Other tools and auto fuel may overwrite settings. No commands in replay or while already on pit road. Never rely on this preview as your only pit display.
+**Controls are global.** Check key conflicts first. Direct mode applies voice, typed and shortcut requests immediately. Disable it to use F9 or the confirmation button within 12 seconds. F10 cancels a pending request only. A missing acknowledgment after three seconds does not prove failure. Other tools and auto fuel may overwrite settings. No commands in replay or while already on pit road. Never rely on this preview as your only pit display.
 
 ## Voice assistant first
 
@@ -43,10 +43,10 @@ Whisper transcribes microphone input. Keep the existing model under %LOCALAPPDAT
 | No fuel | Без дозаправки | Без дозаправки |
 | Clear all | Скасуй усе | Отмени всё |
 
-Use one command per utterance. The pit grammar accepts whole numbers 1–999 in digits or words. Speech recognition can mishear numbers or negations. Read back the requested action before confirming.
+Use one command per utterance. The pit grammar accepts whole numbers 1–999 in digits or words. Speech recognition can mishear numbers or negations. Check the service screen after each change.
 
 - **Controls** maps 20 functions to separate keyboard and DirectInput wheel slots (up to 128 buttons per supported device). Choose a slot, press the desired key or button within 12 seconds, or use Delete to unbind. Prior WinMM bindings require remapping. F8, F9 and F10 are defaults. Choose a microphone under **Voice & AI**. Recording is limited to nine seconds.
-- Continuous listening and the “PitWall” wake phrase are experimental, local and query-only. Say the wake phrase and query together. Use headphones. Hold F8 or the bound button for a pit change. Recording always defaults to push-to-talk after restart.
+- Wake phrase mode accepts pit requests after “PitWall”. Continuous listening requires separate permission for pit requests. Use headphones. Restart returns to push-to-talk.
 - Windows SAPI voices require matching uk-UA, en-US or ru-RU voices. For English (Ryan, Lessac) or Russian (Ruslan, Irina) choose **Get voice** to download the selected [offline voice](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (~21 MB each). For Ukrainian select **Get voices** to download one [Piper model with Lada, Mykyta and Tetiana](https://huggingface.co/rhasspy/piper-voices/tree/main/uk/uk_UA/ukrainian_tts/medium) (~77 MB). The app verifies SHA-256 and performs inference in process via ONNX Runtime. Select playback, voice and optional radio filter. Click **Test voice**. Use a Ukrainian spelling for spoken names. Old 0.5 external Piper installs are ignored.
 - Calibrate in push-to-talk mode with usual background noise and three seconds of silence. The calibrated threshold controls speech detection in continuous modes. Click Save settings. The microphone is only active during push-to-talk, calibration or explicitly enabled listening.
 - Optional advice requires [Ollama](https://ollama.com/) and a downloaded local model. Install the Ollama Windows service separately. Use **Download / update model** or run **ollama pull qwen3:4b**, then enable local AI. Unmatched questions now route to local AI. Prefix a question with **AI**, **ШІ** or **ИИ** to bypass the quick replies. The local endpoint at 127.0.0.1:11434 receives text and telemetry. The last three exchanges form short-term context. Advice can be wrong and cannot trigger service commands.

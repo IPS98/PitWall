@@ -21,6 +21,7 @@ public partial class PitWindow:Window {
  long Now=>Environment.TickCount64;
  int epoch;
  Order pending,checking;
+ double sentTick;
  long deadline,start,next;
  bool manualQueued;
 
@@ -49,7 +50,7 @@ public partial class PitWindow:Window {
  bool installing;
  void ModelState(){
     if(installing)return;
-    InstallBtn.Content=Voice.Ready?(Voice.Quality?"✓ Small Q5":"✓ Base"):(T("Get Whisper")+(Voice.Quality?" • 190 MB":" • 148 MB"));
+    InstallBtn.Content=Voice.Ready?"✓ "+Voice.Names[Voice.Choice]:T("Get Whisper")+$" • {Voice.Sizes[Voice.Choice]} MB";
     InstallBtn.IsEnabled=!Voice.Ready;UpdateGuide();
  }
  void Save(object sender,RoutedEventArgs e){
@@ -109,8 +110,8 @@ public partial class PitWindow:Window {
         stint.Track((int)D("LapCompleted"),D("FuelLevel"),D("OnPitRoad")==1);
     else stint=new();
     Render();
-    if(checking!=null && Radio.Verified(checking,(int)D("PitSvFlags"),D("PitSvFuel"))){
-        var o=checking;checking=null;Say(L("Перевірено. ","Verified. ","Проверено. ")+Describe(o));
+    if(checking!=null && D("_tick")!=sentTick && Radio.Verified(checking,(int)D("PitSvFlags"),D("PitSvFuel"))){
+        var o=checking;checking=null;Say(Applied(o));
     }
     if(Range>3)warning=false;
     if(master&&Range<=2.5&&!warning&&Alerts.IsChecked==true&&pending==null&&checking==null&&(!busy||ambient)){
@@ -146,6 +147,15 @@ public partial class PitWindow:Window {
     11=>L("Без заправки","No refueling","Без заправки"),
     0=>L("Скасувати всі роботи","Clear all services","Отменить все работы"),
     _=>L($"Додати {o.Liters} літрів",$"Add {o.Liters} liters",$"Добавить {o.Liters} литров")};
+ string Applied(Order o){
+    if(o.Mode==7)return L("Добре, гуму не міняємо.","Copy, no tires.","Хорошо, резину не меняем.");
+    if(o.Mode==11)return L("Без дозаправки.","No refueling.","Без дозаправки.");
+    if(o.Mode==0)return L("Усі роботи скасовано.","All services cleared.","Все работы отменены.");
+    var n=o.Liters;
+    int form=n%100 is >=11 and <=14?2:(n%10) switch{1=>0,2 or 3 or 4=>1,_=>2};
+    string unit=L(new[]{"літр","літри","літрів"}[form],n==1?"liter":"liters",new[]{"литр","литра","литров"}[form]);
+    return L($"Добре, заправлю {n} {unit}.",$"Copy, adding {n} {unit}.",$"Хорошо, заправлю {n} {unit}.");
+ }
  void Submit(object sender,RoutedEventArgs e){Run(Command.Text);Command.Clear();}
  void Key(object sender,KeyEventArgs e){if(e.Key==System.Windows.Input.Key.Enter)Submit(sender,e);}
  void Example(object sender,RoutedEventArgs e)=>Run(((Button)sender).Tag.ToString());
@@ -156,7 +166,11 @@ public partial class PitWindow:Window {
     if(!connected){Say(T("Waiting")+" • iRacing",false);return;}
     if(Radio.Parse(text) is Order o){
         if(AllowPit.IsChecked!=true){Reply.Text=T("Pit requests disabled");Say(Reply.Text,false);return;}
-        if(passive){Say("PTT required for pit requests",false);return;}pending=o;deadline=Now+12000;
+        if(passive&&Listening.SelectedIndex!=1&&AmbientPit.IsChecked!=true){
+            Say(L("Для піт-команди затисни кнопку.","Hold to talk for pit service.","Для пит-команды зажми кнопку."));return;
+        }
+        if(Direct.IsChecked==true){ExecuteOrder(o);return;}
+        pending=o;deadline=Now+12000;
         Say((demo?L("Демо. ","Demo. ","Демо. "):"")+Describe(o)+L(". Підтвердь",". Confirm",". Подтверди"));return;
     }
     var s=Radio.Clean(text);
@@ -173,11 +187,11 @@ public partial class PitWindow:Window {
     else if(Has("сектор","sector"))Say(Sectors());
     else if(Has("позаду","наздоганяє","сзади","догоняет","behind"))Say(NamePrefix+RivalInfo(race.Behind,false));
     else if(Has("попереду","впереди","ahead"))Say(NamePrefix+RivalInfo(race.Ahead,true));
-    else if(Has("позиці","позиц","position","place","який я","какой я"))Say(NamePrefix+L("Позиція ","Position ","Позиция ")+Pos("PlayerCarPosition")+L(", у класі ",", in class ",", в классе ")+Pos("PlayerCarClassPosition"));
+    else if(Has("місце","место","позіці","позиці","позиц","position","place","який я","какой я"))Say(NamePrefix+L("Позиція ","Position ","Позиция ")+Pos("PlayerCarPosition")+L(", у класі ",", in class ",", в классе ")+Pos("PlayerCarClassPosition"));
     else if(Has("погод","дощ","дожд","rain","weather","температур","temperature"))Say(L("Повітря ","Air ","Воздух ")+F(D("AirTemp"))+L(", траса ",", track ",", трасса ")+F(Track)+L(" градусів"," degrees Celsius"," градусов")+Rain());
     else if(Has("strategy","стратег","фініш","финиш","finish"))Say(Plan());
     else if(Has("найкращ","best lap","лучш"))Say(D("LapBestLapTime")>0?F(D("LapBestLapTime"),"0.000")+L(" секунд"," seconds"," секунд"):"—");
-    else if(Has("пальн","палив","палива","топлива","скільки бензину","бензин","топлив","скільки кіл","сколько круг","fuel left","how much fuel","how much gas","how many laps")||s=="fuel")Say(Fuel());
+    else if(Has("скільки лишилось","сколько горючего","на сколько кругов","пальн","палив","палива","топлива","скільки бензину","бензин","топлив","скільки кіл","сколько круг","fuel left","how much fuel","how much gas","how many laps")||s=="fuel")Say(Fuel());
     else if(Has("додай","заправ","долий","літр","литр","гума","гуму","резину","add ","liter","litre","tyres","tires"))Say(L("Змін немає. Уточни одну команду.","No changes. Repeat one command.","Без изменений. Уточни одну команду."));
     else if(AI.IsChecked==true)Ask(text);
     else Say(L("Не зрозумів. Змін немає.","Unrecognized. No changes.","Не понял. Без изменений."));
@@ -185,19 +199,26 @@ public partial class PitWindow:Window {
  void Cancel(object sender,RoutedEventArgs e){if(pending!=null){pending=null;Say(L("Скасовано","Cancelled","Отменено"));}}
  void Confirm(object sender,RoutedEventArgs e){
     if(pending==null||Now>=deadline||busy||AllowPit.IsChecked!=true)return;
-    Refresh();if(pending==null)return;
     var o=pending;pending=null;
+    ExecuteOrder(o);
+ }
+ void ExecuteOrder(Order o){
+    if(AllowPit.IsChecked!=true||checking!=null||!connected)return;
+    int before=epoch;
+    Refresh();
+    if(before!=epoch||!connected)return;
     if(demo){
         int f=(int)D("PitSvFlags");
         d["PitSvFlags"]=o.Mode switch{7=>f&~15,11=>f&~16,0=>0,_=>f|16};
         if(o.Mode==2)d["PitSvFuel"]=o.Liters;
-        Render();Say("Demo. "+Describe(o));return;
+        Render();Say(Applied(o));return;
     }
-    if(o.Mode==2&&((Tank>0&&o.Liters>Tank)||(sim.Info.Tank>0&&o.Liters>sim.Info.Tank))){Say("Fuel request exceeds tank capacity");return;}
+    if(o.Mode==2&&((Tank>0&&o.Liters>Tank)||(sim.Info.Tank>0&&o.Liters>sim.Info.Tank))){Say(L("Це більше за об’єм бака.","Above tank capacity.","Это больше объёма бака."));return;}
     if(D("IsOnTrack")!=1||D("IsReplayPlaying")!=0||D("OnPitRoad")!=0||!double.IsFinite(D("PitSvFlags"))||!Sim.Send(o.Mode,o.Liters)){
-        Say("Blocked. Drive on track, outside pit road.");return;
+        Say(L("Не виконано. Потрібно бути на трасі поза піт-лейном.","Not applied. Drive outside pit lane.","Не выполнено. Нужно быть на трассе вне пит-лейна."));return;
     }
-    checking=o;deadline=Now+3000;
+    sentTick=D("_tick");checking=o;deadline=Now+3000;
+    Reply.Text=L("Перевіряю піт-меню…","Checking pit menu…","Проверяю пит-меню…");
  }
  void Tick(){
     if(Now>=next){next=Now+200;Refresh();}
@@ -218,11 +239,12 @@ public partial class PitWindow:Window {
         var bytes=await voice.Start(Devices.SelectedIndex-1,passive).WaitAsync(TimeSpan.FromSeconds(13));
         recording=false;
         if(rev!=revision||passive&&(Now<mutedUntil||pending!=null||checking!=null))return;
+        MicState.Text=T("Recognizing…");
         var s=await Task.Run(()=>voice.Decode(bytes,lang));
         if(generation!=epoch||rev!=revision||!master||pending!=null||checking!=null)return;
         if(string.IsNullOrWhiteSpace(s)){if(!passive)Heard.Text=T("No speech detected");return;}
         if(passive&&listen==1){
-            var match=System.Text.RegularExpressions.Regex.Match(Radio.Clean(s),@"^(?:pit ?wall|піт ?волл?|пит ?волл?)[, .!]+(.+)$");
+            var match=System.Text.RegularExpressions.Regex.Match(s.Trim().ToLowerInvariant(),@"^(?:pit ?wall|піт ?волл?|пит ?волл?)[, .!]+(.+)$");
             if(!match.Success)return;
             s=match.Groups[1].Value;
         }

@@ -58,7 +58,7 @@ static class Lada {
         var input=new[]{
             NamedOnnxValue.CreateFromTensor("input",new DenseTensor<long>(ids,new int[]{1,ids.Length})),
             NamedOnnxValue.CreateFromTensor("input_lengths",new DenseTensor<long>(new long[]{ids.Length},new int[]{1})),
-            NamedOnnxValue.CreateFromTensor("scales",new DenseTensor<float>(new float[]{.5f,1f,.5f},new int[]{3})),
+            NamedOnnxValue.CreateFromTensor("scales",new DenseTensor<float>(new float[]{.5f,1f/Playback.Rate,.5f},new int[]{3})),
             NamedOnnxValue.CreateFromTensor("sid",new DenseTensor<long>(new long[]{speaker},new int[]{1}))
         };
         using var result=session.Run(input);

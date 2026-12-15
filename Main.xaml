@@ -80,7 +80,7 @@
 <ComboBox x:Name="UiLanguage"/>
 <Border Height="1" Background="#283447" Margin="0,16"/>
 <TextBlock x:Name="Identity" Foreground="#72E7D3" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.7 RC1</TextBlock>
+<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.8 RC1</TextBlock>
 </StackPanel>
 <Border/>
 </DockPanel></Border>
@@ -123,7 +123,7 @@
 <Expander Header="Radio log" Foreground="#B0BFD4" Margin="0,6,0,0">
 <TextBox x:Name="Log" IsReadOnly="True" FontFamily="Consolas" FontSize="14" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Height="130" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/></Expander>
 </StackPanel></Border>
-<DockPanel Margin="3,6"><Button DockPanel.Dock="Right" Click="Cancel">Cancel</Button><Button DockPanel.Dock="Right" Click="Confirm" Background="#81542B">Confirm</Button><Button DockPanel.Dock="Right" Click="Submit" Content="Send" Background="#55E6BD" Foreground="#092D27" Width="88"/><TextBox x:Name="Command" KeyDown="Key" MaxLength="160"/></DockPanel>
+<DockPanel Margin="3,6"><Button DockPanel.Dock="Right" x:Name="CancelOrder" Click="Cancel">Cancel</Button><Button DockPanel.Dock="Right" x:Name="ConfirmOrder" Click="Confirm" Background="#81542B">Confirm</Button><Button DockPanel.Dock="Right" Click="Submit" Content="Send" Background="#55E6BD" Foreground="#092D27" Width="88"/><TextBox x:Name="Command" KeyDown="Key" MaxLength="160"/></DockPanel>
 <StackPanel Name="Shortcuts"><WrapPanel><Button Click="Example">Position</Button><Button Click="Example">Weather</Button><Button Click="Example">Fuel</Button><Button Click="Example">Strategy</Button><Button Click="Example">No tires</Button><Button Click="Example">Add 20 liters</Button></WrapPanel>
 <WrapPanel><Button Click="Example">Rejoin</Button><Button Click="Example">Ahead</Button><Button Click="Example">Behind</Button><Button Click="Example">Sectors</Button><Button Click="Example">Fuel saving</Button><Button Click="Example">Next driver</Button><Button Click="Example">Best lap</Button><Button Click="Example">Who am I</Button></WrapPanel></StackPanel>
 </StackPanel>
@@ -169,8 +169,11 @@
 <WrapPanel><Button x:Name="LadaButton" Click="InstallLada">Get Ukrainian voices</Button><Button Click="TryVoice">Test voice</Button></WrapPanel>
 <TextBlock Margin="0,8">Microphone   /   Playback   /   Reply voice</TextBlock><UniformGrid Columns="3"><ComboBox x:Name="Devices"/><ComboBox x:Name="Outputs"/><ComboBox x:Name="Voices"/></UniformGrid>
 <WrapPanel><Button Click="Calibrate">Calibrate • stay quiet 3 s</Button><TextBlock x:Name="Noise" Margin="8,0" VerticalAlignment="Center"/><CheckBox Foreground="White" x:Name="RadioEffect" VerticalAlignment="Center" Content="Radio filter"/></WrapPanel>
+<DockPanel Margin="4,10"><TextBlock VerticalAlignment="Center" Text="Speech speed" Margin="0,0,14,0"/><TextBlock Name="RateLabel" DockPanel.Dock="Right" Width="72" Foreground="#68EDD5" FontWeight="SemiBold" TextAlignment="Right"/><Slider x:Name="Rate" Minimum="0.9" Maximum="1.6" Value="1.25" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"/></DockPanel>
+<CheckBox Name="Direct" Content="Apply pit commands immediately" IsChecked="True" Margin="0,7"/>
+<CheckBox Name="AmbientPit" Content="Allow pit requests in always listening mode" Margin="0,7"/>
 <UniformGrid Columns="3" Margin="0,10"><ComboBox x:Name="Recognition"/><ComboBox x:Name="Listening"/><ComboBox x:Name="Personality"/></UniformGrid>
-<TextBlock TextWrapping="Wrap" Foreground="#A6B7CF">Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Only push-to-talk can request pit changes by voice.</TextBlock>
+<TextBlock TextWrapping="Wrap" Foreground="#A6B7CF">Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Push-to-talk and wake phrases support pit requests.</TextBlock>
 <CheckBox Foreground="White" x:Name="UseName" IsChecked="True" Content="Address me by name" Margin="0,6"/>
 <CheckBox Foreground="White" x:Name="Updates" IsChecked="True" Content="Announce closing rivals and driver changes" Margin="0,6"/>
 </StackPanel></Border>
@@ -193,7 +196,7 @@
 </StackPanel></Border>
 <Border Style="{StaticResource card}"><StackPanel>
 <TextBlock FontSize="20" Margin="0,0,0,10">Features</TextBlock>
-<CheckBox Name="AllowPit" IsChecked="True" Content="Pit requests with confirmation" Margin="0,6"/>
+<CheckBox Name="AllowPit" IsChecked="True" Content="Pit service commands" Margin="0,6"/>
 <CheckBox Name="RecordHistory" IsChecked="True" Content="Save lap history" Margin="0,6"/>
 <CheckBox Name="ShowDetails" IsChecked="True" Content="Show strategy details" Margin="0,6"/>
 <CheckBox Name="Quick" IsChecked="True" Content="Show quick commands" Margin="0,6"/>

@@ -60,7 +60,7 @@ class Sim : IDisposable {
                     data[key+i]=f.type switch{1=>view.ReadByte(p),2=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
                 }
             }
-            if(I(h)==tick && data.ContainsKey("FuelLevel"))return data;
+            if(I(h)==tick && data.ContainsKey("FuelLevel")){data["_tick"]=tick;return data;}
         }
         throw new InvalidOperationException();
     }

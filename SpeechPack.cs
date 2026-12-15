@@ -44,7 +44,7 @@ record SpeechPack(string Name,string Code,string Hash){
                 engine=new OfflineTts(options);
                 current=Code;
             }
-            var wav=engine.Generate(text,1.04f,0);
+            var wav=engine.Generate(text,Playback.Rate,0);
             try{if(wav.NumSamples<100||!wav.SaveToWaveFile(path))throw new IOException("Voice synthesis failed");}finally{wav.Dispose();}
         }
     });

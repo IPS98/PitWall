@@ -167,6 +167,11 @@ using(var reader=new Sim()){
     view.Write(4,0);
     try{reader.Read();Check(false);}catch(InvalidOperationException){Check(true);}
 }
+foreach(var phrase in new[]{"Заправь, двадцать литров.","Долей мне ещё 20 литров топлива","Залий 20л","Дозаправ 20 літрів пального"})Check(Radio.Parse(phrase)==new Order(2,20));
+foreach(var phrase in new[]{"Заправь 20 литров?","Не долей 20 литров","Долий 20 або 30"})Check(Radio.Parse(phrase)==null);
+Check(AudioPrep.Prepare(new byte[32000]).Length==0);
+var quiet=Enumerable.Range(0,16000).SelectMany(i=>BitConverter.GetBytes((short)(300*Math.Sin(i*.1)))).ToArray();
+Check(AudioPrep.Prepare(quiet).Max()>.08f);
 Console.WriteLine($"Total verified: {count}");
 class MockModel:HttpMessageHandler{
  public int Count;

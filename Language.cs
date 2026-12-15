@@ -75,7 +75,11 @@ Controller|Пристрій|Устройство
 Press now…|Натисни…|Нажми…
 Timed out|Час вийшов|Время истекло
 Features|Функції|Функции
-Pit requests with confirmation|Зміни піт-стопу з підтвердженням|Изменения пит-стопа с подтверждением
+Pit service commands|Керування піт-стопом|Управление пит-стопом
+Speech speed|Темп голосу|Скорость речи
+Apply pit commands immediately|Виконувати команди піт-стопу одразу, без підтвердження|Выполнять команды пит-стопа сразу, без подтверждения
+Allow pit requests in always listening mode|Дозволити піт-команди під час постійного прослуховування|Разрешить пит-команды в режиме постоянного прослушивания
+Direct pit commands|Піт-стоп без підтвердження|Пит-стоп без подтверждения
 Pit requests disabled|Керування піт-стопом вимкнено|Управление пит-стопом отключено
 Save lap history|Записувати історію кіл|Записывать историю кругов
 Show strategy details|Деталі стратегії|Детали стратегии
@@ -114,7 +118,7 @@ Export CSV|Експорт CSV|Экспорт CSV
 Saved laps by event, session and driver • selected history folder|Кола за подією, сесією та пілотом|Круги по событию, сессии и пилоту
 Live laps only. Choose a local sync folder shared by your team to exchange lap records. Team, event, driver, UTC time and lap data will be visible there.|У спільній папці будуть доступні команда, сесія, пілот, час і дані кіл.|В общей папке будут доступны команда, сессия, пилот, время и данные кругов.
 LAN or VPN • one peer on UDP 47851. Enter peer IPv4 and a shared secret (16+ characters). Shares driver, lap, fuel, roster and recent lap history for the same team and event.|LAN або VPN • UDP 47851. Введи IPv4 напарника та спільну фразу від 16 символів. Надсилаються пілот, коло, пальне, черга й історія кіл цієї команди та події.|LAN или VPN • UDP 47851. Введи IPv4 напарника и общую фразу от 16 символов. Передаются пилот, круг, топливо, очередь и история кругов этой команды и события.
-Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Only push-to-talk can request pit changes by voice.|Для постійного прослуховування використовуй навушники. Слово активації «Пітвол». Для зміни піт-стопу затисни кнопку розмови.|Для постоянного прослушивания используй наушники. Слово активации «Питвол». Для изменения пит-стопа зажми кнопку разговора.
+Continuous modes process microphone audio locally in short clips. Use headphones. Wake phrase “PitWall” or “Пітвол”. Push-to-talk and wake phrases support pit requests.|Для постійного прослуховування використовуй навушники. Слово активації «Пітвол». Для піт-команд використовуй кнопку або слово активації.|Для постоянного прослушивания используй наушники. Слово активации «Питвол». Для пит-команд используй кнопку или слово активации.
 Unmatched questions go to your local model when enabled. AI cannot send pit commands. Use AI or ШІ to ask directly.|Почни зі «ШІ» для прямого запиту. Рішення щодо піт-стопів залишаються за тобою.|Начни с «ИИ» для прямого запроса. Решения о пит-стопах остаются за тобой.
 Voice model|Модель розпізнавання|Модель распознавания
 """.Split('\n',StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Trim().Split('|')).ToDictionary(x=>x[0]);

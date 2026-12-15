@@ -11,13 +11,13 @@ using NAudio.Wave;
 using Microsoft.Win32;
 public partial class PitWindow {
  bool calibrating;
- record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false);
+ record Preferences(int Output,int Threshold,bool Filter,string Speaker,string Loss,string Capacity,bool Follow,bool Small=false,int ModelIndex=-1);
  string prefs=>Path.Combine(Voice.Folder,"garage.json");
  void Garage(){
-    Recognition.ItemsSource=new[]{"Whisper Base • 148 MB","Whisper Small Q5 • 190 MB"};
+    Recognition.ItemsSource=Voice.Names.Select((name,i)=>$"{name} • {Voice.Sizes[i]} MB").ToArray();
     Recognition.SelectedIndex=0;
     Recognition.SelectionChanged+=(_,_)=>{
-        Voice.Quality=Recognition.SelectedIndex==1;
+        Voice.Choice=Math.Max(0,Recognition.SelectedIndex);revision++;
         if(ambient&&recording){revision++;voice.Stop();}
         if(!installing)ModelState();
     };
@@ -30,14 +30,14 @@ public partial class PitWindow {
     try{
         if(File.Exists(prefs)){
             var p=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(prefs));
-            Recognition.SelectedIndex=p.Small?1:0;
+            Recognition.SelectedIndex=p.ModelIndex is >=0 and <=2?p.ModelIndex:p.Small?1:0;
             Outputs.SelectedIndex=Math.Clamp(p.Output,0,Outputs.Items.Count-1);
             voice.Threshold=Math.Clamp(p.Threshold,300,16000);RadioEffect.IsChecked=p.Filter;
             Loss.Text=p.Loss;Capacity.Text=p.Capacity;FollowDriver.IsChecked=p.Follow;
             if(Voices.Items.Contains(p.Speaker))Voices.SelectedItem=p.Speaker;
         }
     }catch(Exception ex){Status.Text=ex.Message;}
-    if(!Voice.Ready&&File.Exists(Path.Combine(Voice.Folder,Voice.Quality?"ggml-base.bin":"ggml-small-q5_1.bin")))Recognition.SelectedIndex=1-Recognition.SelectedIndex;
+    if(!Voice.Ready)Recognition.SelectedIndex=new[]{1,2,0}.FirstOrDefault(Voice.Installed,1);
     Noise.Text="Threshold "+voice.Threshold;
     Closed+=(_,_)=>{peer?.Dispose();download?.Cancel();};
  }

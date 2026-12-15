@@ -7,7 +7,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 public partial class PitWindow {
  record Slot(int Key,string Pad);
- record Layout(int Locale,Slot[] Slots,bool Enabled,bool Pit,bool Record,bool Details,bool Quick);
+ record Layout(int Locale,Slot[] Slots,bool Enabled,bool Pit,bool Record,bool Details,bool Quick,bool Immediate=true,double Speed=1.25,bool Ambient=false);
  string layoutPath=>Path.Combine(Voice.Folder,"controls.json");
  static readonly string[] Actions={"Push to talk","Confirm","Cancel","Assistant","Voice reply","Fuel","Position","Weather","Strategy","Ahead","Behind","No tires","No fuel","Best lap","Sectors","Rejoin","Next driver","Fuel saving","Clear all","Who am I"};
  static Slot[] Standard()=>Actions.Select((_,i)=>new Slot(i<3?119+i:0,"")).ToArray();
@@ -26,7 +26,7 @@ public partial class PitWindow {
     if(!started)return;
     try{
         Directory.CreateDirectory(Voice.Folder);
-        File.WriteAllText(layoutPath,JsonSerializer.Serialize(new Layout(UiLanguage.SelectedIndex,slots,master,AllowPit.IsChecked==true,RecordHistory.IsChecked==true,ShowDetails.IsChecked==true,Quick.IsChecked==true)));
+        File.WriteAllText(layoutPath,JsonSerializer.Serialize(new Layout(UiLanguage.SelectedIndex,slots,master,AllowPit.IsChecked==true,RecordHistory.IsChecked==true,ShowDetails.IsChecked==true,Quick.IsChecked==true,Direct.IsChecked==true,Rate.Value,AmbientPit.IsChecked==true)));
     }catch(Exception ex){Status.Text=ex.Message;}
  }
  void SetupControls(){
@@ -41,6 +41,7 @@ public partial class PitWindow {
             if(data.Slots?.Length==Actions.Length&&data.Slots.All(x=>x!=null))slots=data.Slots;
             UiLanguage.SelectedIndex=Math.Clamp(data.Locale,0,2);
             EnabledVoice.IsChecked=data.Enabled;AllowPit.IsChecked=data.Pit;RecordHistory.IsChecked=data.Record;
+            Direct.IsChecked=data.Immediate;Rate.Value=data.Speed>0?Math.Clamp(data.Speed,.9,1.6):1.25;AmbientPit.IsChecked=data.Ambient;
             ShowDetails.IsChecked=data.Details;Quick.IsChecked=data.Quick;
         }
     }catch(Exception ex){Status.Text=ex.Message;}
@@ -57,13 +58,19 @@ public partial class PitWindow {
     PreviewKeyDown+=CaptureKey;
     Loaded+=(_,_)=>ScanPads(null,null);Closed+=(_,_)=>pads.Dispose();
     UiLanguage.SelectionChanged+=(_,_)=>{Localize();SaveLayout();};
-    foreach(var box in new[]{EnabledVoice,AllowPit,RecordHistory,ShowDetails,Quick}){
+    foreach(var box in new[]{EnabledVoice,AllowPit,RecordHistory,ShowDetails,Quick,Direct,AmbientPit}){
         box.Checked+=Toggle;box.Unchecked+=Toggle;
     }
     InputLang.SelectionChanged+=(_,_)=>UpdateGuide();
-    started=true;Localize();Toggle(null,null);
+    Rate.ValueChanged+=(_,_)=>{SetSpeed();SaveLayout();};
+    SetSpeed();started=true;Localize();Toggle(null,null);
  }
+ void SetSpeed(){Playback.Rate=(float)Rate.Value;RateLabel.Text=$"{Rate.Value:0.00}×";}
  void Toggle(object sender,RoutedEventArgs e){
+    if(sender==Direct||sender==AmbientPit||sender==AllowPit){pending=null;revision++;}
+    ConfirmOrder.Visibility=CancelOrder.Visibility=Direct.IsChecked==true||AllowPit.IsChecked!=true?Visibility.Collapsed:Visibility.Visible;
+    AmbientPit.IsEnabled=Direct.IsEnabled=AllowPit.IsChecked==true;
+    RefreshSlots();
     if(!master||AllowPit.IsChecked!=true)pending=null;
     if(!master){
         revision++;mouseTalk=manualQueued=false;
@@ -120,7 +127,7 @@ public partial class PitWindow {
         string name=parts.Length==2?pads.Labels.GetValueOrDefault(parts[0],T("Controller")):"";
         controls[i,1].Content=parts.Length!=2?"+ "+T("Wheel button"):name[..Math.Min(20,name.Length)]+"  ·  "+parts[1];
     }
-    BindingHint.Text=$"{K(0)}  {T("Talk")}     {K(1)}  {T("Confirm")}     {K(2)}  {T("Cancel")}";
+    BindingHint.Text=AllowPit.IsChecked!=true?T("Pit requests disabled"):Direct.IsChecked==true?T("Direct pit commands"):$"{K(0)}  {T("Talk")}     {K(1)}  {T("Confirm")}     {K(2)}  {T("Cancel")}";
     Talk.Content=T("Hold to talk")+"  "+K(0);
  }
  void HoldStart(object s,MouseButtonEventArgs e){mouseTalk=true;Talk.CaptureMouse();e.Handled=true;}

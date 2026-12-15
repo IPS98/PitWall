@@ -32,6 +32,11 @@ public partial class PitWindow {
         BeginBind(2,true);Assign(0,"demo/65");Require(slots[2].Pad=="","Reject duplicate");
         BeginBind(0,false);Assign(118,"");Require(K(0)=="F7","Keyboard remap");
         Defaults(null,null);
+        Require(Direct.IsChecked==true,"Direct default");
+        OutputLang.SelectedIndex=2;busy=true;Run("Заправь 20 литров");busy=false;
+        Require(pending==null&&D("PitSvFuel")==20&&Reply.Text=="Хорошо, заправлю 20 литров.","Direct Russian refuel");
+        OutputLang.SelectedIndex=0;Run("Не міняй гуму");Require(D("PitSvFlags")==16,"Direct tires");
+        Demo();Direct.IsChecked=false;
         Run("заправ двісті літрів");Require(pending==new Order(2,200),"Fuel above 150 in demo");Cancel(null,null);
         AllowPit.IsChecked=false;Run("add 20 liters");Require(pending==null,"Disabled pit control");AllowPit.IsChecked=true;
         
@@ -52,6 +57,7 @@ public partial class PitWindow {
         Run("Яка погода?");Require(Log.Text.Contains("24")&&Log.Text.Contains("36"),"Weather");
         await Voice.Install();LogStep("PASS Whisper checksum");
         await Lada.Install();LogStep("PASS Ukrainian voice checksums");
+        Direct.IsChecked=true;Rate.Value=1;
         for(int i=0;i<3;i++){
             var path=Path.GetFullPath($"speech{i}.wav");
             await Lada.Synthesize("Заправ двадцять літрів.",path,i);
@@ -65,10 +71,17 @@ public partial class PitWindow {
             string transcript=await Task.Run(()=>voice.Decode(audio.ToArray(),"uk"));
             LogStep($"Whisper {i} = {transcript} / match {Radio.Parse(transcript)==new Order(2,20)}");
             Require(transcript.Length>0,"Voice decode "+i);
-            Run(transcript);
-            Require(pending==new Order(2,20),"Captured refuel amount "+i);
-            Cancel(null,null);
+            d["PitSvFuel"]=0;busy=true;Run(transcript);busy=false;
+            Require(pending==null&&D("PitSvFuel")==20,"Captured refuel amount "+i);
+            if(i==0){
+                Rate.Value=1.25;
+                await Lada.Synthesize("Заправ двадцять літрів.","fast.wav",i);
+                using var fast=new AudioFileReader("fast.wav");
+                Require(fast.TotalTime<source.TotalTime,"Accelerated Ukrainian speech");
+                Rate.Value=1;
+            }
         }
+        Rate.Value=1.25;
         foreach(var pack in SpeechPack.All){
             LogStep("Fetching "+pack.Name);
             await pack.Install();

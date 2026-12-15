@@ -13,6 +13,7 @@ class RadioFilter(ISampleProvider source):ISampleProvider {
  }
 }
 static class Playback {
+ public static float Rate=1.25f;
  public static int Device=-1;
  public static bool Filter;
  static WaveOutEvent current;
@@ -39,6 +40,7 @@ static class Playback {
     try{
         await Task.Run(()=>{
             dynamic speaker=Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpVoice"));
+            speaker.Rate=(int)Math.Round(Math.Log2(Rate)*8);
             dynamic list=speaker.GetVoices("Language="+code,"");
             if(list.Count==0)throw new Exception("No matching SAPI voice. Install a Windows voice or use Ukrainian Piper.");
             speaker.Voice=list.Item(0);
