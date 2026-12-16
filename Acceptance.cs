@@ -213,6 +213,19 @@ public partial class PitWindow {
         AllowPit.IsChecked=false;Run("add 20 liters");Require(pending==null,"Disabled pit control");AllowPit.IsChecked=true;
         
         foreach(var nav in Navs()){nav.IsChecked=true;Page(nav,null);UpdateLayout();Require(Heading.Text==nav.Content.ToString(),"Page "+Heading.Text);}
+        GuideNav.IsChecked=true;Page(GuideNav,null);
+        Require(guideResults==CommandGuide.Entries.Count,"All guide topics visible");
+        foreach(var item in CommandGuide.Entries.Where(e=>e.Key is "@intro" or "@name"))
+            foreach(string phrase in item.Examples.SelectMany(l=>l))
+                Require(item.Key=="@intro"?IntroducedName(phrase)!=null:IsNameQuery(phrase),"Guide profile "+phrase);
+        guideGroups.SelectedIndex=1;guideLang.SelectedIndex=3;guideSearch.Text="переднюю правую";
+        Require(guideResults==1,"Russian tyre search");
+        guideSearch.Text="nonexistent phrase";Require(guideResults==0,"Empty guide results");
+        guideSearch.Clear();guideGroups.SelectedIndex=0;guideLang.SelectedIndex=0;
+        foreach(int langId in new[]{1,2,0}){
+            UiLanguage.SelectedIndex=langId;UpdateLayout();
+            Require(guideResults==CommandGuide.Entries.Count&&Heading.Text==GuideNav.Content.ToString(),"Guide locale "+langId);
+        }
         RadioNav.IsChecked=true;Page(RadioNav,null);
         foreach(var lang in new[]{1,2,0}){VoiceLanguage.SelectedIndex=lang;Require(OutputLang.SelectedIndex==lang&&Voices.Items.Count>=3,"Voice selection "+lang);}
         Voices.SelectedIndex=1;

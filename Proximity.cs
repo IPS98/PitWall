@@ -6,23 +6,24 @@ record Proximity(int Left,int Right,bool Available,double First=double.NaN,doubl
  public static Proximity Side(double code)=>code is >=1 and <=6&&code==Math.Truncate(code)?Signals[(int)code]:Signals[0];
  // The spotter is the only source of side. Track progress gives an approximate
  // longitudinal delta, but cannot pair two different sides with car identities.
- public static Proximity Read(Dictionary<string,double> frame,double length){
+ public static Proximity Read(Dictionary<string,double> frame,double length)=>Read(frame,length,default,default,true);
+ public static Proximity Read(Dictionary<string,double> frame,double length,ReadOnlySpan<float> positions,ReadOnlySpan<byte> pits,bool legacy=false){
     var side=Side(frame.GetValueOrDefault("CarLeftRight"));
     if(!side.Occupied||side.Left*side.Right!=0||!(length is >100 and <100000))return side;
     int me=(int)frame.GetValueOrDefault("PlayerCarIdx",-1);
     if(me is <0 or >=64)return side;
-    double here=frame.GetValueOrDefault(Progress[me],-1);
+    double here=legacy?frame.GetValueOrDefault(Progress[me],-1):me<positions.Length?positions[me]:-1;
     if(!(here is >=0 and <=1))here=frame.GetValueOrDefault("LapDistPct",-1);
     if(!(here is >=0 and <=1))return side;
     int count=0;double first=double.NaN,second=double.NaN;
-    for(int i=0;i<64;i++){
+    for(int i=0;i<(legacy?64:positions.Length);i++){
         if(i==me)continue;
-        double pos=frame.GetValueOrDefault(Progress[i],-1);
+        double pos=legacy?frame.GetValueOrDefault(Progress[i],-1):positions[i];
         if(!(pos is >=0 and <=1))continue;
         double delta=pos-here;
         double meters=(delta-Math.Round(delta))*length;
         if(Math.Abs(meters)>7)continue;
-        var pit=frame.GetValueOrDefault(PitRoad[i],-1);
+        double pit=legacy?frame.GetValueOrDefault(PitRoad[i],-1):i<pits.Length?pits[i]:-1;
         if(pit==1)continue;
         if(pit!=0||++count>side.Left+side.Right)return side;
         if(count==1)first=meters;else second=meters;

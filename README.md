@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.18 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.19 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -143,3 +143,9 @@ Use the demo with the microphone off to try the same parser with typed commands.
 | Відкоти останню зміну | Undo that | Отмени последнее действие |
 
 The radar does not request continuous animation frames on a clear track. The reader slows down when disconnected or off track. Recheck mirror positions and pit selections in Test Drive before racing. No third-party approval or anti-cheat guarantee is implied.
+
+## Phrasebook and radar 1.4
+
+Open **Phrasebook** to search by words from an example or reply. Choose a category, language and question or command filter. Expand a card to compare variants in all three languages. The guide is read-only. Replies illustrate a possible session, and live answers depend on available telemetry. The shared catalogue is in CommandGuide.cs. Its entries are finite examples, while grammatical word order, amounts, names and compound orders can produce additional sentences.
+
+Both radar windows now read car positions and pit flags in bulk. The Windows workflow compares a 64-car buffer against scalar SDK reads, including ambiguous traffic and cars in pit lane. The benchmark measures telemetry processing only.

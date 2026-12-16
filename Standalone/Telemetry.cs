@@ -8,7 +8,9 @@ sealed class Telemetry : IDisposable {
     static readonly string[] Keys=["IsOnTrack","IsReplayPlaying","OnPitRoad","CarLeftRight","PlayerCarIdx","LapDistPct","CarIdxLapDistPct","CarIdxOnPitRoad"];
     record Field(int Offset,int Type,string[] Names,bool Array);
     readonly List<Field> fields=[];
-    readonly Dictionary<string,double> frame=new(140);
+    readonly Dictionary<string,double> frame=new(6);
+    readonly float[] progress=new float[64];
+    readonly byte[] pits=new byte[64];
     MemoryMappedFile file;
     MemoryMappedViewAccessor view;
     int revision=-1,variables,table,last=-1;
@@ -86,9 +88,17 @@ sealed class Telemetry : IDisposable {
         if(now-changed>250){Active=Connected=false;if(now-changed>1500)Dispose();return null;}
         LoadFields();TrackLength();
         frame.Clear();
+        int positions=0,flags=0;
         foreach(var field in fields){
-            if(field.Array&&!Proximity.Side(frame.GetValueOrDefault("CarLeftRight")).Occupied)break;
             int p=checked(start+field.Offset);
+            if(field.Array){
+                var side=Proximity.Side(frame.GetValueOrDefault("CarLeftRight"));
+                if(!side.Occupied||side.Left*side.Right!=0)break;
+                int n=field.Names.Length;
+                if(field.Type==4&&field.Names[0]=="CarIdxLapDistPct0")positions=view.ReadArray(p,progress,0,n);
+                if(field.Type==1&&field.Names[0]=="CarIdxOnPitRoad0")flags=view.ReadArray(p,pits,0,n);
+                continue;
+            }
             foreach(string key in field.Names){
                 frame[key]=field.Type switch{0 or 1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),_=>double.NaN};
                 p+=field.Type<=1?1:4;
@@ -98,6 +108,6 @@ sealed class Telemetry : IDisposable {
         if((I(4)&1)==0){Active=Connected=false;return null;}
         Connected=true;
         Active=frame.GetValueOrDefault("IsOnTrack")==1&&frame.GetValueOrDefault("OnPitRoad",-1)==0&&frame.GetValueOrDefault("IsReplayPlaying",-1)==0;
-        return Active?Proximity.Read(frame,length):null;
+        return Active?Proximity.Read(frame,length,progress.AsSpan(0,positions),pits.AsSpan(0,flags)):null;
     }
 }

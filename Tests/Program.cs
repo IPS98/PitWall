@@ -342,4 +342,59 @@ for(int j=0;j<timings.Length;j++){
 }
 Array.Sort(timings);
 Console.WriteLine($"Parser microseconds (mixed text, 1200 runs): median {timings[600]:F1} p95 {timings[1140]:F1}");
+// Same mapped buffers and deltas for the scalar and bulk readers.
+using(var mapping=MemoryMappedFile.CreateNew(null,65536))
+using(var map=mapping.CreateViewAccessor())
+using(var fast=new Telemetry())
+using(var scalar=new Sim()){
+    typeof(Sim).GetField("view",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(scalar,map);
+    string[] fields=["FuelLevel","IsOnTrack","CarLeftRight","PlayerCarIdx","LapDistPct","IsReplayPlaying","OnPitRoad","CarIdxLapDistPct","CarIdxOnPitRoad"];
+    map.Write(4,1);map.Write(36,512);map.Write(24,fields.Length);map.Write(28,128);map.Write(32,1);map.Write(52,4096);
+    for(int j=0;j<fields.Length;j++){
+        int addr=128+j*144;
+        map.Write(addr,new[]{4,1,2,2,4,1,1,4,1}[j]);map.Write(addr+4,j==8?320:j*8);map.Write(addr+8,j>=7?64:1);
+        map.WriteArray(addr+16,System.Text.Encoding.ASCII.GetBytes(fields[j]),0,fields[j].Length);
+    }
+    var header=System.Text.Encoding.ASCII.GetBytes("TrackLength: 4 km\n");
+    map.WriteArray(8192,header,0,header.Length);map.Write(16,header.Length);map.Write(20,8192);map.Write(12,1);
+    map.Write(4104,(byte)1);map.Write(4112,3);map.Write(4116+4,0);
+    for(int j=0;j<64;j++)map.Write(4160+j*4,j==0?.5f:j/200f);
+    map.Write(48,1);scalar.Read();
+    var oldUs=new double[5000];var bulkUs=new double[5000];
+    for(int j=0;j<5100;j++){
+        map.Write(48,j+2);map.Write(4412,.5f+(j%101-50)/40000f);
+        long startTime=System.Diagnostics.Stopwatch.GetTimestamp();var old=scalar.RadarSample();
+        long mid=System.Diagnostics.Stopwatch.GetTimestamp();var current=fast.Sample(map,j*16L);
+        long endTime=System.Diagnostics.Stopwatch.GetTimestamp();
+        Check(old==current&&current?.Right==1&&Math.Abs(current.First-(j%101-50)*.1)<.001);
+        if(j>=100){
+            oldUs[j-100]=System.Diagnostics.Stopwatch.GetElapsedTime(startTime,mid).TotalMicroseconds;
+            bulkUs[j-100]=System.Diagnostics.Stopwatch.GetElapsedTime(mid,endTime).TotalMicroseconds;
+        }
+    }
+    map.Write(4408,.5003f);Check(double.IsNaN(fast.Sample(map,81600).First));
+    map.Write(4478,(byte)1);Check(double.IsFinite(fast.Sample(map,81600).First));
+    map.Write(4112,4);Check(double.IsNaN(fast.Sample(map,81600).First));
+    map.Write(4112,1);Check(!fast.Sample(map,81600).Occupied);
+    Array.Sort(oldUs);Array.Sort(bulkUs);
+    Console.WriteLine($"64-car microseconds scalar median {oldUs[2500]} p95 {oldUs[4750]} bulk median {bulkUs[2500]} p95 {bulkUs[4750]}");
+}
+int checkedPhrases=0;
+foreach(var item in CommandGuide.Entries){
+    Check(item.Examples.Length==3&&item.Replies.Length==3&&item.Replies.All(s=>s.Length>0));
+    foreach(var phrase in item.Examples.SelectMany(s=>s)){
+        checkedPhrases++;
+        bool ok=item.Key switch{
+            "@intro" or "@name"=>true,
+            "@plan"=>RaceIntent.Planned(phrase),
+            "@undo"=>PitChange.Requested(phrase),
+            _ when item.Action=>PitPlan.Parse(phrase) is Order parsed&&parsed==PitPlan.Parse(item.Key[1..])&&!RaceLexicon.IsQuestion(phrase),
+            _=>CommandGuide.Topic(Radio.Clean(phrase))==item.Key&&PitPlan.Parse(phrase)==null
+        };
+        if(!ok)throw new Exception("Guide mismatch "+phrase+" -> "+item.Key);
+        Check(ok);
+        if(item.Action)Check(PitPlan.Parse(phrase+"?")==null&&!RaceIntent.Planned(phrase+"?")&&!PitChange.Requested(phrase+"?"));
+    }
+}
+Console.WriteLine($"Phrase guide {CommandGuide.Entries.Count} intents, {checkedPhrases} examples");
 Console.WriteLine($"Total verified: {count}");

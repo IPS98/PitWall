@@ -41,7 +41,7 @@ sealed class RadarPanel : Window {
         testing=check;
         if(!testing)try{if(File.Exists(FileName))config=JsonSerializer.Deserialize<Config>(File.ReadAllText(FileName))??new();}catch{}
         config=config with{X=Math.Clamp(config.X,0,100),Y=Math.Clamp(config.Y,0,100),Lang=Math.Clamp(config.Lang,0,2)};
-        Title="PitWall Radar 1.3";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
+        Title="PitWall Radar 1.4";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
         MinWidth=420;MinHeight=350;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=ColorOf("#091321");Foreground=Brushes.White;FontFamily=new("Segoe UI");FontSize=15;
         var layout=new StackPanel{Margin=new(22,18,22,16)};
@@ -49,7 +49,7 @@ sealed class RadarPanel : Window {
         var header=new DockPanel();
         DockPanel.SetDock(languages,Dock.Right);languages.VerticalAlignment=VerticalAlignment.Center;
         languages.SelectedIndex=config.Lang;header.Children.Add(languages);
-        header.Children.Add(new TextBlock{Text="PitWall Radar 1.3",FontSize=27,FontWeight=FontWeights.Bold});
+        header.Children.Add(new TextBlock{Text="PitWall Radar 1.4",FontSize=27,FontWeight=FontWeights.Bold});
         layout.Children.Add(header);
         status.Margin=new(0,6,0,10);status.Foreground=ColorOf("#61EBD2");layout.Children.Add(status);
         var preview=new StackPanel();preview.Children.Add(sample);

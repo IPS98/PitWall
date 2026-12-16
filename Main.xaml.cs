@@ -307,7 +307,9 @@ public partial class PitWindow:Window {
     pending=null;
     var clean=Radio.Clean(text);
     bool question=RaceLexicon.IsQuestion(text.Trim());
-    string topic=question?RaceLexicon.Ask(clean):"";
+    string topic=CommandGuide.Topic(clean);
+    if(topic.Length>0)question=true;
+    else if(question)topic=RaceLexicon.Ask(clean);
     if(microphone&&!question&&RaceLexicon.UnclearUnit(text)){
         Say(L("Не розчув одиницю. Повтори кількість і слово літрів. Змін немає.","Unit unclear. Repeat the amount and say liters. No changes.","Не расслышал единицу. Повтори количество и слово литров. Без изменений."));return;
     }

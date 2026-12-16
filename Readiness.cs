@@ -18,6 +18,7 @@ public partial class PitWindow {
     if(RadioCheck(text))action=U("Перевірка зв’язку","Radio check","Проверка связи");
     else if(VoiceName(text) is string name)action=U("Ім’я","Name","Имя")+" · "+name;
     else if(IsNameQuery(text))action=T("Who am I");
+    else if(CommandGuide.Topic(Radio.Clean(text)) is {Length:>0} known)action=known;
     else if(RaceIntent.Planned(text))action=Plan();
     else if(RaceIntent.Topic(Radio.Clean(text)) is {Length:>0} topic)action=topic;
     else if((PitPlan.Parse(text)??PhraseBook.ExtendedOrder(text)) is Order order)

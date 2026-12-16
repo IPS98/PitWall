@@ -18,7 +18,7 @@ record PitPlan(int Mask=-1,int Fuel=-1,int Repair=-1,int Glass=-1,int Compound=-
  }
  public static Order Parse(string text){
     if(string.IsNullOrWhiteSpace(text)||text.Contains('?')||text.Length>300)return null;
-    var s=Radio.Clean(text);
+    var s=CommandGuide.NormalizeOrder(Radio.Clean(text));
     const string stop=@"(?:на наступному (?:піт[ -]?стопі|піті)|на следующем пит[ -]?стопе|on the next (?:pit )?stop)";
     s=Regex.Replace(s,"^"+stop+@",? | "+stop+"$","");
     s=Regex.Replace(s,@"^(?:будь ласка|пожалуйста|please),? |,? (?:будь ласка|пожалуйста|please)$","");
