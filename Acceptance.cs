@@ -155,6 +155,11 @@ public partial class PitWindow {
         RadarOn.IsChecked=true;DisplayRadar(Proximity.Side(3));Require(radar.IsVisible&&!radar.Editable,"Locked radar");
         RadarOn.IsChecked=false;Require(!radar.IsVisible,"Overlay off");
         var live=new SimSession();var original=sim;sim=live;demo=false;Reset();Refresh();
+        foreach(string unclear in new[]{"Заправ 20 ітрів.","Заправ 20 ліплі."}){
+            Run(unclear,false,true);Require(Reply.Text.Contains("Повтори")&&live.Sent.Count==0,"Unclear unit safely rejected "+unclear);
+        }
+        Run("Йок, манечу, ти!",false,true);
+        Require(Reply.Text.Contains("Чую тебе")&&live.Sent.Count==0,"Clipped check is read-only");
         foreach(string q in new[]{"Долейте 20 литров?","Чи можна замінити обидва передні","Should I add 25 liters","якщо дощ замініть усі шини","undo that?"})Run(q,false,true);
         Require(live.Sent.Count==0&&checking==null,"Read-only question barrier");
         ShowMicResult("Заправ 35 літрів",125);
@@ -301,7 +306,7 @@ public partial class PitWindow {
             using var speech=new MemoryStream();var block=new byte[4096];int read;
             while((read=pcm.Read(block,0,block.Length))>0)speech.Write(block,0,read);
             var heard=await Task.Run(()=>voice.Decode(speech.ToArray(),"uk"));
-            LogStep($"Conversation {phrase} heard: {heard} / check={RadioCheck(heard)} / name={VoiceName(heard)} / tires={PitPlan.Parse(heard)?.Plan?.Mask}");
+            LogStep($"Conversation {phrase} heard: {heard} / check={RadioCheck(heard)||RaceLexicon.ClippedCheck(heard)} / name={VoiceName(heard)} / tires={PitPlan.Parse(heard)?.Plan?.Mask}");
         }
         for(int i=0;i<3;i++){
             var path=Path.GetFullPath($"speech{i}.wav");
@@ -347,6 +352,9 @@ public partial class PitWindow {
                 var decoded=await Task.Run(()=>voice.Decode(audio.ToArray(),"uk"));
                 LogStep($"High {pack.Name} heard: {decoded}");
                 Require(decoded.Length>0,"High decode "+pack.Name);
+                var heardOrder=PitPlan.Parse(decoded);
+                Require(heardOrder==null||heardOrder==new Order(2,20),"No wrong service from "+pack.Name);
+                LogStep("Fuel result "+pack.Name+" "+(heardOrder!=null&&Radio.HasLitres(decoded)?"matched":"repeat required"));
             }
             if(pack.Code.StartsWith("ru")){
                 Rate.Value=1;

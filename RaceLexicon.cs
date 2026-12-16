@@ -32,6 +32,11 @@ static class RaceLexicon {
         Group("remaining","лиш залиш остал остав remain left more still until ещё еще");
         Group("ask","як как що что хто кто де где скіль скока сколь скіки чи скаж підкаж подска напом нагада розкаж расска який какая який котр tell give whats what how are can do where who check report status");
     }
+    // Isolated speech errors only ever produce a status reply or a request to repeat.
+    public static bool ClippedCheck(string raw)=>Regex.IsMatch(Radio.Clean(raw),
+        @"^(?:йок|як|як[ао]|якось)[, ]+(?:мане|мене)[, ]*чу[, ]*ти$");
+    public static bool UnclearUnit(string raw)=>Regex.IsMatch(Radio.Clean(raw),
+        @"^(?:заправ|дозаправ|долий|додай|залий|заправь|долей|залей|добавь|refuel|add) (?:[1-9][0-9]{0,2}|[\p{L}'-]+(?: [\p{L}'-]+){0,3}) (?:ітрів|итров|ліплі|літрі|литро|litters|leeters)$");
     public static string Ask(string raw){
         if(string.IsNullOrWhiteSpace(raw)||raw.Length>400)return "";
         var text=Regex.Replace(Radio.Clean(raw),@"^(?:пітвол|питвол|pitwall|engineer)[, ]+","");
@@ -47,6 +52,7 @@ static class RaceLexicon {
         }
         if(Any("зв’язок","зв'язок","связь","связи","hear","copy","mic","microphone","микрофон","мікрофон")&&
             Any("прийом","приймаєш","чутно","чути","перевірка","проверка","слышно","прием","приём","hear","copy","check"))return "radio check";
+        if(text.Contains("запас ходу")||text.Contains("запас хода")||text.Contains("fuel range"))return "fuel";
         if(Has("damage"))return "damage";
         if(Any("пілот","пилот","водій","водитель","driver")&&Any("наступний","следующий","next"))return "next driver";
         if(Any("ремонт","ремонту","ремонта","repair","repairs"))
@@ -114,5 +120,5 @@ static class RaceLexicon {
             _=>s
         };
     }
-    public static bool IsQuestion(string raw)=>raw.Contains('?')||Regex.IsMatch(raw,@"^(?:(?:а|ну|hey|please|инженер|інженере|engineer)[, ]+)*(?:підкажи|скажи|нагадай|подскажи|напомни|скільки|сколько|яка|яке|який|які|як|чи|как|какая|какие|какое|какой|где|де|хто|кто|що|что|на скільки|на сколько|what|what's|how|tell|where|who|do we|do i|are we|can we|can i|should|could we)\b",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+    public static bool IsQuestion(string raw)=>raw.Contains('?')||Regex.IsMatch(raw,@"^(?:(?:а|ну|hey|please|инженер|інженере|engineer)[, ]+)*(?:підкажи|скажи|нагадай|подскажи|напомни|розкажи|расскажи|доповідай|доложи|report|give me an update|скільки|сколько|яка|яке|який|які|як|чи|как|какая|какие|какое|какой|где|де|хто|кто|що|что|на скільки|на сколько|what|what's|how|tell|where|who|do we|do i|are we|can we|can i|should|could we)\b",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
 }

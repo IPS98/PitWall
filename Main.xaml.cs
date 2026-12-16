@@ -262,7 +262,7 @@ public partial class PitWindow:Window {
  }
  static bool ValidName(string n)=>n.Length is >0 and <=40&&System.Text.RegularExpressions.Regex.IsMatch(n,@"^\p{L}[\p{L}\p{M}’'-]*(?: +\p{L}[\p{L}\p{M}’'-]*){0,2}$");
  bool NameRequest(string text,bool passive,bool microphone){
-    if(RadioCheck(text)){
+    if(RadioCheck(text)||(microphone&&RaceLexicon.ClippedCheck(text))){
         Say(NamePrefix+L("Чую тебе, прийом.","I hear you. Over.","Слышу тебя, приём."));return true;
     }
     if((microphone?VoiceName(text):IntroducedName(text)) is string introduced){
@@ -308,6 +308,9 @@ public partial class PitWindow:Window {
     var clean=Radio.Clean(text);
     bool question=RaceLexicon.IsQuestion(text.Trim());
     string topic=question?RaceLexicon.Ask(clean):"";
+    if(microphone&&!question&&RaceLexicon.UnclearUnit(text)){
+        Say(L("Не розчув одиницю. Повтори кількість і слово літрів. Змін немає.","Unit unclear. Repeat the amount and say liters. No changes.","Не расслышал единицу. Повтори количество и слово литров. Без изменений."));return;
+    }
     if(!question&&PitPlan.Parse(text) is Order o){
         SubmitOrder(o,passive,microphone,text);return;
     }
