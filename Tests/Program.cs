@@ -352,12 +352,12 @@ using(var scalar=new Sim()){
     map.Write(4,1);map.Write(36,512);map.Write(24,fields.Length);map.Write(28,128);map.Write(32,1);map.Write(52,4096);
     for(int j=0;j<fields.Length;j++){
         int addr=128+j*144;
-        map.Write(addr,new[]{4,1,2,2,4,1,1,4,1}[j]);map.Write(addr+4,j==8?320:j*8);map.Write(addr+8,j>=7?64:1);
+        map.Write(addr,new[]{4,1,2,2,4,1,1,4,1}[j]);map.Write(addr+4,j==8?320:j==7?64:j*8);map.Write(addr+8,j>=7?64:1);
         map.WriteArray(addr+16,System.Text.Encoding.ASCII.GetBytes(fields[j]),0,fields[j].Length);
     }
     var header=System.Text.Encoding.ASCII.GetBytes("TrackLength: 4 km\n");
     map.WriteArray(8192,header,0,header.Length);map.Write(16,header.Length);map.Write(20,8192);map.Write(12,1);
-    map.Write(4104,(byte)1);map.Write(4112,3);map.Write(4116+4,0);
+    map.Write(4104,(byte)1);map.Write(4112,3);map.Write(4120,0);
     for(int j=0;j<64;j++)map.Write(4160+j*4,j==0?.5f:j/200f);
     map.Write(48,1);scalar.Read();
     var oldUs=new double[5000];var bulkUs=new double[5000];
