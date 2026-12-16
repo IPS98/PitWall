@@ -73,6 +73,7 @@ public partial class PitWindow {
                 };
                 rows.Children.Add(new Border{Style=(Style)FindResource("card"),Margin=new(2,2,4,5),Padding=new(12,8,12,8),Child=exp});
             }
+            if(guideResults==1&&terms.Length>0&&rows.Children[rows.Children.Count-1] is Border {Child:Expander match})match.IsExpanded=true;
             count.Text=guideResults==0?U("Збігів немає. Зміни пошук або скинь фільтри.","No matches. Change the search or reset filters.","Нет совпадений. Измени запрос или сбрось фильтры."):
                 U($"Запитів і команд — {guideResults}    ·    Прикладів — {phrases}",$"{guideResults} topics    ·    {phrases} examples",$"Запросов и команд — {guideResults}    ·    Примеров — {phrases}");
         }
