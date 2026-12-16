@@ -167,7 +167,7 @@ public partial class PitWindow:Window {
     Laps.Text="12";Render();
  }
  void Switch(object sender,RoutedEventArgs e){
-    demo=!demo;SyncHud();Mode.Content=T(demo?"Connect to iRacing":"Back to demo");UpdateGuide();
+    demo=!demo;hudEditing=false;SyncHud();if(HudNav.IsChecked==true)BuildHud();Mode.Content=T(demo?"Connect to iRacing":"Back to demo");UpdateGuide();
     Reset();sim.Dispose();if(demo)Demo();else Refresh();
  }
  void Reset(){

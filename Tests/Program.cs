@@ -3,6 +3,47 @@ using System.Reflection;
 System.Text.RegularExpressions.Regex.CacheSize=256;
 int count=0;
 void Check(bool ok,[System.Runtime.CompilerServices.CallerLineNumber] int line=0){if(!ok)throw new Exception("Failed test "+(count+1)+" on line "+line);count++;}
+using(var hudMap=MemoryMappedFile.CreateNew(null,65536))
+using(var viewHud=hudMap.CreateViewAccessor())
+using(var testFeed=new HudFeed()){
+    var keys=new (string Key,int Type,int Count)[]{("PlayerCarIdx",2,1),("SessionNum",2,1),("Lap",2,1),("LapCompleted",2,1),
+        ("PlayerCarMyIncidentCount",2,1),("SessionTimeRemain",5,1),("LapDeltaToSessionBestLap",4,1),("LapDeltaToSessionBestLap_OK",1,1),
+        ("CarIdxPosition",2,64),("CarIdxClassPosition",2,64),("CarIdxLapDistPct",4,64),("CarIdxEstTime",4,64),
+        ("CarIdxLastLapTime",4,64),("CarIdxBestLapTime",4,64),("CarIdxOnPitRoad",1,64)};
+    viewHud.Write(4,1);viewHud.Write(12,1);viewHud.Write(24,keys.Length);viewHud.Write(28,128);viewHud.Write(32,1);viewHud.Write(36,4096);
+    viewHud.Write(48,1);viewHud.Write(52,4096);
+    for(int j=0;j<keys.Length;j++){
+        int addr=128+j*144;
+        viewHud.Write(addr,keys[j].Type);viewHud.Write(addr+4,j*256);viewHud.Write(addr+8,keys[j].Count);
+        byte[] key=System.Text.Encoding.ASCII.GetBytes(keys[j].Key);
+        viewHud.WriteArray(addr+16,key,0,key.Length);
+    }
+    var header=System.Text.Encoding.ASCII.GetBytes("DriverInfo:\n Drivers:\n"+string.Concat(Enumerable.Range(0,64).Select(j=>
+        $" - CarIdx: {j}\n   UserName: Driver {j}\n   CarClassID: {j%2}\n   CarClassEstLapTime: {100+j%2*10}\n   IRating: {1250+j}\n")));
+    viewHud.Write(16,header.Length);viewHud.Write(20,8192);viewHud.WriteArray(8192,header,0,header.Length);
+    viewHud.Write(4096+4*256,3);viewHud.Write(4096+5*256,650.0);viewHud.Write(4096+6*256,-.25f);viewHud.Write(4096+7*256,(byte)1);
+    for(int j=0;j<64;j++){
+        viewHud.Write(4096+8*256+j*4,64-j);viewHud.Write(4096+9*256+j*4,32-j/2);
+        float pct=(.99f+j*.02f)%1;
+        viewHud.Write(4096+10*256+j*4,pct);viewHud.Write(4096+11*256+j*4,pct*(100+j%2*10));
+        viewHud.Write(4096+12*256+j*4,100f+j);viewHud.Write(4096+13*256+j*4,99f+j);
+    }
+    var firstHud=testFeed.Sample(viewHud,0,true,null);
+    Check(firstHud.Rows.Length==64&&firstHud.Valid&&firstHud.Delta==-.25&&firstHud.Inc==3&&firstHud.Left==650);
+    Check(firstHud.Me.Pos==64&&firstHud.Me.Last==100&&firstHud.Me.Best==99);
+    Check(Math.Abs(firstHud.Table(true,false,9).Single(r=>r.Car.Id==1).Gap-2)<.001);
+    Check(firstHud.Table(false,true,9).First().Car.Id==62);
+    for(int t=1;t<=600;t++){
+        viewHud.Write(48,t+1);
+        viewHud.Write(4096+6*256,t*.01f);
+        var nextHud=testFeed.Sample(viewHud,t*16,t%12==0,firstHud);
+        Check(nextHud.Rows.Length==64&&Math.Abs(nextHud.Delta-t*.01)<.00001&&ReferenceEquals(nextHud.Rows,firstHud.Rows)==(t%12!=0));
+        firstHud=nextHud;
+    }
+    bool expiredHud=false;
+    try{testFeed.Sample(viewHud,11000,true,null);}catch(InvalidDataException){expiredHud=true;}
+    Check(expiredHud);
+}
 {
     var drivers=HudDriver.Parse("DriverInfo:\n Drivers:\n - CarIdx: 0\n   UserName: Pace Car\n   CarIsPaceCar: 1\n - CarIdx: 7\n   UserName: Ivan Popyk\n   CarNumber: '007'\n   IRating: 2500\n   CarClassColor: 0x22ff44\n   LicString: A 3.50\n   CarClassEstLapTime: 105.4\n - CarIdx: 4\n   IsSpectator: 1\nSessionInfo:\n");
     Check(drivers.Length==1&&drivers[0].Number=="007"&&drivers[0].Color=="#22ff44"&&drivers[0].Estimate==105.4);

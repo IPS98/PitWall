@@ -71,9 +71,10 @@ sealed class HudFrame {
         if(at<size)return order.Take(size).ToArray();
         return order.Take(1).Concat(order.Skip(Math.Clamp(at-size/2,1,order.Length-size+1)).Take(size-1)).ToArray();
     }
-    public static HudFrame Demo(double t){
+    public static HudFrame Demo(double t,HudFrame previous=null){
         var f=new HudFrame{Player=6,Lap=9+(int)(t/108),Completed=8+(int)(t/108),Inc=2,Left=2400-t%2400,Air=23,Track=34,
             Last=107.482,Best=107.325,Delta=.42*Math.Sin(t*.64),Valid=true,Fuel=31-t%900*.025,Clock=53100+t,Elapsed=t};
+        if(previous!=null){f.Rows=previous.Rows;return f;}
         string[] names=["A. Costa","E. Laurent","M. Popyk","K. Tanaka","J. Müller","S. Scott","I. Popyk","L. Romano","R. King","D. Kovalenko","T. Bell","F. Martin","G. Rossi","O. Lund","J. Park"];
         f.Rows=names.Select((name,i)=>{
             bool gt=i>=4;

@@ -1,12 +1,21 @@
 # PitWall • Race Engineer
 
-**0.23 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.24 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
 A local voice engineer for iRacing. Try the simulated race in Demo, ask about your fuel and class position, then connect to Test Drive. Choose the interface, input and response language independently. Ukrainian, English and Russian are available. The interface starts in Ukrainian. Use the selector at the bottom left for English.
 
 [Українська інструкція](docs/uk.md) · [Windows builds](https://github.com/IPS98/PitWall/actions/workflows/windows.yml) · [Report an issue](https://github.com/IPS98/PitWall/issues/new)
+## Race overlays · 0.24 RC1
+
+Each launch starts with the HUD off. Open **Overlays → Enable** in Demo to preview. Choose **Edit layout**, drag each window by its body, then **Lock layout**. Edit uses sample data even when connected. Confirm that EDIT / DEMO badges have disappeared before driving. Use a borderless window and connect to iRacing. The separate Radar tab retains its own switch and controls.
+
+* Session shows PC and sim time, time remaining, estimated SoF and incident count. SoF uses positive ratings from the current roster, excluding spectators and pace cars. It can differ from official results. Weather shows air and track temperature in °C. Pace shows lap, last, best and remaining litres.
+* Delta uses the valid SDK session-best reference. Choose Live (target ~60 Hz), 10, 2 or 1 Hz, or hold the last completed lap minus the current best until the next crossing. Missing values show a dash. Timing depends on Windows scheduling and the SDK.
+* Relative sorts nearby cars by lap progress across the line. Positive means ahead. Gaps are estimates using class-normalized SDK times with a lap-pace fallback. Standings uses SDK positions, falling back to best-lap order for unclassified entries. Large fields retain the leader and a slice around the driver. Filter by class to see class position and class SoF. Toggle iR, SR, last, best and class columns. Car numbers and stripes follow class colours. Table rate is independent of the delta.
+* Race, Practice and Stream store separate positions. Appearance and visibility are shared. Reset positions recovers windows after a monitor change. Colours accept #RRGGBB. Settings live in %LOCALAPPDATA%/PitWall/HUD.
+* The same executable starts a separate WPF process only on request. It reads the public SDK mapping with read access and has no pit controls. It hides windows on disconnect or stale samples. Close PitWall or turn off the switch to stop it. Test in practice before racing. Live compatibility and frame times depend on the system.
 
 ## First run
 
@@ -92,7 +101,7 @@ Say **Undo last command** within 60 seconds to restore the last verified pit sel
 
 Try “Add 30 liters, change front tires and no fast repair”, “change rear left”, “clean windshield”, “pressure front left 175 kPa”, “fit wets” and “undo”. Wheel selections replace the previous selection. A pressure request selects that wheel. Wet or slick requests select all four and require an unambiguous compound mapping from the car. Unsupported or partial readback is not a confirmed change. Each operation is an independent simulator message. Check the black box before pit entry.
 
-The radar starts off. Overlays → Edit mode shows a draggable sample. Double-click to lock it. Position is saved automatically. Use borderless windowed mode.
+The radar starts off. Radar → Edit mode shows a draggable sample. Double-click to lock it. Position is saved automatically. Use borderless windowed mode.
 
 ## 0.14 · Pre-race check
 
@@ -160,10 +169,10 @@ Try “Fuel”, “Can we make it?”, then “Then refuel with two extra laps�
 
 Personal shortcuts map a short phrase to a question or tyre selection. Use PTT or typed input. Custom tyre shortcuts always require confirmation. The optional unmatched history keeps up to 80 typed or PTT transcripts under %LOCALAPPDATA%/PitWall. It stores no microphone audio. Clear the list from Engineer. Voice settings, aliases and the list are local to this installation.
 
-Quiet keeps the low-fuel alert. Balanced adds rival and stint updates. Race Engineer adds personal best, consumption changes, temperature changes and fuel-saving targets. Custom enables individual switches. Existing speech, low-fuel and race announcement switches still apply. A separate optional side call is under Overlays. Keep checking mirrors and use the simulator spotter.
+Quiet keeps the low-fuel alert. Balanced adds rival and stint updates. Race Engineer adds personal best, consumption changes, temperature changes and fuel-saving targets. Custom enables individual switches. Existing speech, low-fuel and race announcement switches still apply. A separate optional side call is under Radar. Keep checking mirrors and use the simulator spotter.
 
 ### Radar recording
 
-Open Overlays or scroll down in the standalone app. Enable the radar, press Record, then Stop and Save. The .pwr file stores up to 10 minutes or 50,000 samples of relative time, side signal and estimated offsets before smoothing. It contains no names or audio. Recordings remain in memory only until saved. Use Demo and Replay to inspect a file. Live data never comes from a recording. This cannot recreate GPU stalls, network delays before observation or the full session. HUD counts processed render callbacks, not game FPS. Skipped SDK ticks may result from sampling cadence. Standalone side announcements require a matching local Windows SAPI language. They start disabled.
+Open Radar or scroll down in the standalone app. Enable the radar, press Record, then Stop and Save. The .pwr file stores up to 10 minutes or 50,000 samples of relative time, side signal and estimated offsets before smoothing. It contains no names or audio. Recordings remain in memory only until saved. Use Demo and Replay to inspect a file. Live data never comes from a recording. This cannot recreate GPU stalls, network delays before observation or the full session. HUD counts processed render callbacks, not game FPS. Skipped SDK ticks may result from sampling cadence. Standalone side announcements require a matching local Windows SAPI language. They start disabled.
 
 See [the deferred roadmap](ROADMAP.md).

@@ -10,7 +10,7 @@ sealed record HudOptions {
     public int Size {get;set;}=100;
     public int Opacity {get;set;}=88;
     public int Lang {get;set;}
-    public int Theme {get;set;}
+
     public int Layout {get;set;}
     public bool Own {get;set;}
     public bool Edit {get;set;}
@@ -34,7 +34,7 @@ sealed record HudOptions {
     public HudOptions Clean(){
         var d=new HudOptions();
         return this with{Rows=Math.Clamp(Rows|1,3,21),Rate=Math.Clamp(Rate,0,4),Hz=Hz is 2 or 5 or 10?Hz:5,
-            Size=Math.Clamp(Size,65,155),Opacity=Math.Clamp(Opacity,10,100),Layout=Math.Clamp(Layout,0,2),Theme=Math.Clamp(Theme,0,2),
+            Size=Math.Clamp(Size,65,155),Opacity=Math.Clamp(Opacity,10,100),Layout=Math.Clamp(Layout,0,2),
             Accent=Hex(Accent)?Accent:d.Accent,Back=Hex(Back)?Back:d.Back,Gain=Hex(Gain)?Gain:d.Gain,Loss=Hex(Loss)?Loss:d.Loss};
     }
     public string T(string uk,string en,string ru)=>Lang switch{1=>en,2=>ru,_=>uk};

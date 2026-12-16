@@ -45,8 +45,10 @@ sealed class HudHost(int pid,string token) {
             });
         }
         feed.Dispose();frame=null;delta=new();tableDue=retry=0;
-        timer.Interval=TimeSpan.FromMilliseconds(windows[1]!=null&&options.Rate==0?16:1000/Math.Max(options.Hz,options.Rate==1?10:2));
+        timer.Interval=Interval();
     }
+    TimeSpan Interval()=>TimeSpan.FromMilliseconds(options.Widgets==0?250:
+        windows[1]!=null&&options.Rate==0?16:1000/Math.Max(options.Hz,windows[1]!=null&&options.Rate==1?10:2));
     void Tick(){
         long now=Environment.TickCount64;
         try{
@@ -63,14 +65,15 @@ sealed class HudHost(int pid,string token) {
             if(now<retry||options.Widgets==0)return;
             bool slow=now>=tableDue;
             try{
-                var next=options.Demo||options.Edit?HudFrame.Demo((now-origin)*.001):feed.Read(now,slow,frame);
+                var next=options.Demo||options.Edit?HudFrame.Demo((now-origin)*.001,slow?null:frame):feed.Read(now,slow,frame);
                 if(next==null){
                     if(now-lastGood>600)throw new InvalidDataException();
                     return;
                 }
+                if(retry>0){timer.Interval=Interval();retry=0;}
                 lastGood=now;frame=next;
             }catch{
-                feed.Dispose();frame=null;delta=new();retry=now+800;
+                feed.Dispose();frame=null;delta=new();retry=now+800;timer.Interval=TimeSpan.FromMilliseconds(200);
                 foreach(var win in windows)win?.Hide();
                 return;
             }

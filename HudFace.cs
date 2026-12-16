@@ -11,6 +11,7 @@ sealed class HudFace(int kind):FrameworkElement {
     public double Delta;
     static readonly Typeface normal=new("Segoe UI"),bold=new("Segoe UI Semibold"),digits=new("Consolas");
     readonly Dictionary<string,SolidColorBrush> colors=[];
+    readonly Dictionary<(string,double,double,string,bool,bool,double),FormattedText> labels=[];
     const string white="#F0F5FF",grey="#A5B6CF";
     Brush Ink(string hex){
         if(!colors.TryGetValue(hex,out var b)){
@@ -36,8 +37,13 @@ sealed class HudFace(int kind):FrameworkElement {
         }
         void Txt(string text,double x,double y,double width,double fs=13,string color=white,bool number=false,bool strong=false){
             if(string.IsNullOrEmpty(text))text="—";
-            var ft=new FormattedText(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,number?digits:strong?bold:normal,fs,Ink(color),dpi){
-                MaxTextWidth=width,MaxLineCount=1,Trimming=TextTrimming.CharacterEllipsis};
+            var key=(text,width,fs,color,number,strong,dpi);
+            if(!labels.TryGetValue(key,out var ft)){
+                ft=new FormattedText(text,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,number?digits:strong?bold:normal,fs,Ink(color),dpi){
+                    MaxTextWidth=width,MaxLineCount=1,Trimming=TextTrimming.CharacterEllipsis};
+                if(labels.Count>=512)labels.Clear();
+                if(kind!=1||!number||fs<20)labels[key]=ft;
+            }
             dc.DrawText(ft,new(x,y));
         }
         void Metric(double x,double width,string label,string value,string color=white){
@@ -46,7 +52,7 @@ sealed class HudFace(int kind):FrameworkElement {
         dc.PushOpacity(O.Opacity*.01);Box(0,0,w,h,O.Back,9);dc.Pop();
         Box(0,12,3,h-24,a,1.5);
         var me=F.Me;
-        int sof=HudDriver.Strength(F.Rows.Where(r=>!O.Own||me==null||r.Car.Group==me.Car.Group).Select(r=>r.Car));
+        int sof=kind!=0?0:HudDriver.Strength(F.Rows.Where(r=>!O.Own||me==null||r.Car.Group==me.Car.Group).Select(r=>r.Car));
         if(kind==0){
             Metric(15,71,T("МІСЦ.","LOCAL","МЕСТН."),DateTime.Now.ToString("HH:mm"));
             Metric(88,97,T("ТРЕК","TRACK","ТРЕК"),Clock(F.Clock));
@@ -55,7 +61,7 @@ sealed class HudFace(int kind):FrameworkElement {
             Metric(402,76,T("ІНЦ.","INC","ИНЦ."),F.Inc>=0?F.Inc+"x":"—",F.Inc>0?"#FFC479":white);
         }else if(kind==1){
             string color=Delta<0?O.Gain:Delta>0?O.Loss:white;
-            Txt(O.Rate==4?"LAST − BEST":"Δ  SESSION BEST",15,12,128,12,grey,strong:true);
+            Txt(O.Rate==4?T("ОСТ. − НАЙКРАЩЕ","LAST − BEST","ПОСЛ. − ЛУЧШИЙ"):T("Δ  ДО НАЙКРАЩОГО","Δ  SESSION BEST","Δ  К ЛУЧШЕМУ"),15,12,123,11,grey,strong:true);
             Txt(O.Rate switch{0=>"LIVE",1=>"10 Hz",2=>"2 Hz",3=>"1 Hz",_=>"LAP"},15,31,80,12,a,true);
             Txt(double.IsFinite(Delta)?Delta.ToString("+0.000;-0.000;0.000",CultureInfo.InvariantCulture):"—",139,10,136,29,color,true);
             Box(15,56,248,5,"#485970",2);
@@ -75,7 +81,8 @@ sealed class HudFace(int kind):FrameworkElement {
             Txt(O.Own?me?.Car.ClassName??"CLS":"ALL",w-57,9,52,11,grey,true);
             void Line(HudRow r,int y){
                 bool head=r==null,mine=r?.Car.Id==F.Player;
-                string cc=head?grey:HudOptions.Hex(r.Car.Color)?r.Car.Color:a;
+                string cc=head?grey:HudOptions.Hex(r.Car.Color)?r.Car.Color:r.Car.Group.Aggregate(0,(v,ch)=>(v*31+ch)%6) switch{
+                    0=>a,1=>"#FFB15D",2=>"#9CB8FF",3=>"#EF9ED7",4=>"#D2FF63",_=>"#7CE3FC"};
                 if(mine){dc.PushOpacity(.22);Box(6,y,w-12,26,a,4);dc.Pop();}
                 else if(!head&&y%2==0){dc.PushOpacity(.055);Box(6,y,w-12,26,white,4);dc.Pop();}
                 if(!head)Box(8,y+5,3,16,cc,1);
@@ -112,7 +119,7 @@ sealed class HudGlass:Window {
     public readonly HudFace Face;
     public bool Locked=>(GetWindowLongW(new WindowInteropHelper(this).Handle,-20)&0x20)!=0;
     public HudGlass(int kind,HudOptions o,HudPoint pos,Action<HudPoint> save){
-        WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;AllowsTransparency=true;
+        Title="PitWall HUD "+kind;WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;AllowsTransparency=true;
         Background=Brushes.Transparent;ShowActivated=false;ShowInTaskbar=false;Topmost=true;
         Face=new(kind){O=o};var b=Face.Bounds;
         double scale=o.Size/100d;
