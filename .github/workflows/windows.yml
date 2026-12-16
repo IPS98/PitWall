@@ -45,3 +45,11 @@ jobs:
             Widget*.png
             README.md
             Notices/
+      - uses: actions/upload-artifact@v4
+        if: failure() && hashFiles('WidgetPreview.png') != ''
+        with:
+          name: Windows-diagnostics
+          path: |
+            dist/PitWall.exe
+            Widget*.png
+            acceptance.log

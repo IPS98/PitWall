@@ -408,7 +408,14 @@ public partial class PitWindow {
         Rate.Value=1.25;
         foreach(var pack in SpeechPack.All){
             LogStep("Fetching "+pack.Name);
-            await pack.Install();
+            for(int attempt=1;;attempt++){
+                try{await pack.Install();break;}
+                catch(System.Net.Http.HttpRequestException e) when(attempt<3&&e.StatusCode is
+                    System.Net.HttpStatusCode.BadGateway or System.Net.HttpStatusCode.GatewayTimeout or System.Net.HttpStatusCode.ServiceUnavailable){
+                    LogStep($"Temporary voice host error {e.StatusCode}, retrying {pack.Name}");
+                    await Task.Delay(attempt*2000);
+                }
+            }
             var path=Path.GetFullPath(pack.Code+pack.Tier+".wav");
             await pack.Synthesize(pack.Code.StartsWith("uk")?"Заправ двадцять літрів.":pack.Code.StartsWith("ru")?"Позиция семь, в классе четыре.":"Position seven, fourth in class.",path);
             using var sound=new AudioFileReader(path);
