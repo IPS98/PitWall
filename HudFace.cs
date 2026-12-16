@@ -56,7 +56,7 @@ sealed class HudFace(int kind):FrameworkElement {
         var me=F.Me;
         if(kind==1){
             string color=Delta<0?O.Gain:Delta>0?O.Loss:white;
-            Txt(O.Rate==4?T("ОСТ. − НАЙКРАЩЕ","LAST − BEST","ПОСЛ. − ЛУЧШИЙ"):T("Δ  ДО НАЙКРАЩОГО","Δ  SESSION BEST","Δ  К ЛУЧШЕМУ"),15,12,123,11,grey,strong:true);
+            Txt(O.Rate==4?T("ОСТ. − КРАЩЕ","LAST − BEST","ПОСЛ. − ЛУЧШ."):T("Δ НАЙКРАЩЕ","Δ  SESSION BEST","Δ  К ЛУЧШЕМУ"),15,12,123,11,grey,strong:true);
             Txt(O.Rate switch{0=>T("НАЖИВО","LIVE","ОНЛАЙН"),1=>"10 "+T("Гц","Hz","Гц"),2=>"2 "+T("Гц","Hz","Гц"),3=>"1 "+T("Гц","Hz","Гц"),_=>T("КОЛО","LAP","КРУГ")},15,31,80,12,a,true);
             Txt(double.IsFinite(Delta)?Delta.ToString("+0.000;-0.000;0.000",CultureInfo.InvariantCulture):"—",139,10,136,27,color,true);
             Box(15,56,248,5,"#485970",2);
