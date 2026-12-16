@@ -99,7 +99,15 @@ class Sim : IDisposable {
     }
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd,uint msg,IntPtr w,IntPtr l);
+    internal static bool ValidService(int mode,int value)=>mode switch{
+        0 or 1 or 7 or 8 or 9 or 10 or 11=>value==0,
+        2=>value is >=1 and <=999,
+        3 or 4 or 5 or 6=>value==0||value is >=50 and <=500,
+        12=>value is >=0 and <=255,
+        _=>false
+    };
     public virtual bool Send(int mode,int liters){
+        if(!ValidService(mode,liters))return false;
         uint msg=RegisterWindowMessage("IRSDK_BROADCASTMSG");
         return msg!=0 && PostMessageW(65535,msg,9|(mode<<16),liters);
     }

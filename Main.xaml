@@ -68,7 +68,7 @@
 <ComboBox x:Name="UiLanguage"/>
 <Border Height="1" Background="#283447" Margin="0,16"/>
 <TextBlock x:Name="Identity" Foreground="#72E7D3" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.14 RC1</TextBlock>
+<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.18 RC1</TextBlock>
 </StackPanel>
 <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
 <StackPanel Orientation="Horizontal" Margin="10,0,0,16">

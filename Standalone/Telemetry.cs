@@ -6,7 +6,7 @@ using System.Globalization;
 // Independent consumer of the public SDK telemetry buffers. No broadcast channel.
 sealed class Telemetry : IDisposable {
     static readonly string[] Keys=["IsOnTrack","IsReplayPlaying","OnPitRoad","CarLeftRight","PlayerCarIdx","LapDistPct","CarIdxLapDistPct","CarIdxOnPitRoad"];
-    record Field(int Offset,int Type,string[] Names);
+    record Field(int Offset,int Type,string[] Names,bool Array);
     readonly List<Field> fields=[];
     readonly Dictionary<string,double> frame=new(140);
     MemoryMappedFile file;
@@ -35,8 +35,9 @@ sealed class Telemetry : IDisposable {
             int type=I(p),offset=I(p+4);
             int n=key.StartsWith("CarIdx")?Math.Min(64,I(p+8)):1;
             if(type is <0 or >4||offset<0||n<1||offset+(long)n*(type<=1?1:4)>I(36))throw new InvalidDataException();
-            fields.Add(new(offset,type,Enumerable.Range(0,n).Select(j=>key.StartsWith("CarIdx")?key+j:key).ToArray()));
+            fields.Add(new(offset,type,Enumerable.Range(0,n).Select(j=>key.StartsWith("CarIdx")?key+j:key).ToArray(),key.StartsWith("CarIdx")));
         }
+        fields.Sort((a,b)=>a.Array.CompareTo(b.Array));
         variables=count;table=start;
     }
     void TrackLength(){
@@ -86,6 +87,7 @@ sealed class Telemetry : IDisposable {
         LoadFields();TrackLength();
         frame.Clear();
         foreach(var field in fields){
+            if(field.Array&&!Proximity.Side(frame.GetValueOrDefault("CarLeftRight")).Occupied)break;
             int p=checked(start+field.Offset);
             foreach(string key in field.Names){
                 frame[key]=field.Type switch{0 or 1=>view.ReadByte(p),2 or 3=>I(p),4=>view.ReadSingle(p),_=>double.NaN};

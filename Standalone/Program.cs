@@ -13,14 +13,11 @@ sealed class RadarPanel : Window {
     readonly string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PitWallRadar");
     string FileName=>Path.Combine(folder,"layout.json");
     Config config=new();
-    RadarFeed source;
-    readonly Stopwatch demoClock=new();
+    readonly RadarEngine engine=new();
     readonly Stopwatch clock=Stopwatch.StartNew();
     long lastUpdate=-100;
-    readonly BarMotion motion=new();
-    TimeSpan lastFrame=TimeSpan.MinValue;
     (double width,double opacity,double x,double y,Rect desktop)? placement;
-    void StopFeed(){source?.Dispose();source=null;}
+
     readonly DispatcherTimer timer=new(DispatcherPriority.Render){Interval=TimeSpan.FromMilliseconds(32)};
     RadarWindow hud;
     readonly RadarFace sample=new(){Extended=true,Height=168};
@@ -44,7 +41,7 @@ sealed class RadarPanel : Window {
         testing=check;
         if(!testing)try{if(File.Exists(FileName))config=JsonSerializer.Deserialize<Config>(File.ReadAllText(FileName))??new();}catch{}
         config=config with{X=Math.Clamp(config.X,0,100),Y=Math.Clamp(config.Y,0,100),Lang=Math.Clamp(config.Lang,0,2)};
-        Title="PitWall Radar 1.2";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
+        Title="PitWall Radar 1.3";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
         MinWidth=420;MinHeight=350;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=ColorOf("#091321");Foreground=Brushes.White;FontFamily=new("Segoe UI");FontSize=15;
         var layout=new StackPanel{Margin=new(22,18,22,16)};
@@ -52,7 +49,7 @@ sealed class RadarPanel : Window {
         var header=new DockPanel();
         DockPanel.SetDock(languages,Dock.Right);languages.VerticalAlignment=VerticalAlignment.Center;
         languages.SelectedIndex=config.Lang;header.Children.Add(languages);
-        header.Children.Add(new TextBlock{Text="PitWall Radar 1.2",FontSize=27,FontWeight=FontWeights.Bold});
+        header.Children.Add(new TextBlock{Text="PitWall Radar 1.3",FontSize=27,FontWeight=FontWeights.Bold});
         layout.Children.Add(header);
         status.Margin=new(0,6,0,10);status.Foreground=ColorOf("#61EBD2");layout.Children.Add(status);
         var preview=new StackPanel();preview.Children.Add(sample);
@@ -77,22 +74,16 @@ sealed class RadarPanel : Window {
         languages.SelectionChanged+=(_,_)=>{config=config with{Lang=languages.SelectedIndex};Labels();Tick();};
         visible.Unchecked+=(_,_)=>{editing=false;Labels();Tick();};
         visible.Checked+=(_,_)=>Tick();
-        demo.Checked+=(_,_)=>{StopFeed();demoClock.Restart();Tick();};
-        demo.Unchecked+=(_,_)=>{demoClock.Reset();Tick();};
+        demo.Checked+=(_,_)=>Tick();;
+        demo.Unchecked+=(_,_)=>Tick();;
         Labels();
         // Rendering follows the compositor. A timer wakes hidden windows when no frames are being produced.
         timer.Tick+=(_,_)=>{if(clock.ElapsedMilliseconds-lastUpdate>=30)Tick();};
         Loaded+=(_,_)=>{if(!testing)StartLoop();};
-        Closed+=(_,_)=>{CompositionTarget.Rendering-=RenderFrame;timer.Stop();hud?.Close();StopFeed();Save();};
+        Closed+=(_,_)=>{engine.Dispose();timer.Stop();hud?.Close();Save();};
     }
     void StartLoop(){
-        Tick();timer.Start();CompositionTarget.Rendering+=RenderFrame;
-    }
-    void RenderFrame(object sender,EventArgs args){
-        var frame=((RenderingEventArgs)args).RenderingTime;
-        if(frame==lastFrame)return;
-        lastFrame=frame;
-        Tick();
+        engine.Frame+=Tick;Tick();timer.Start();
     }
     void Labels(){
         visible.Content=L("Показувати радар","Show radar","Показывать радар");
@@ -136,11 +127,8 @@ sealed class RadarPanel : Window {
         wasDown=down;
         bool simulation=demo.IsChecked==true;
         bool enabled=visible.IsChecked==true;
-        if(!enabled||simulation||testing)StopFeed();
-        else source??=new RadarFeed();
-        var live=source?.Current();
-        var reading=motion.Update(live?.Reading,clock.Elapsed.TotalMilliseconds);
-        if(simulation)reading=Proximity.Demo(demoClock.ElapsedMilliseconds);
+        var reading=engine.Read(enabled||simulation,simulation,!testing);
+        var live=engine.Live;
         // A placement guide is only needed without an active pass. Never mask the demo.
         if(editing&&!simulation&&reading?.Occupied!=true)reading=Proximity.Side(4) with{First=0};
         string label=editing?L("ПЕРЕТЯГНИ","DRAG","ПЕРЕТАЩИ"):simulation?"DEMO":"";
@@ -195,7 +183,7 @@ sealed class RadarPanel : Window {
         bool before=false,after=false,unlocked=false;
         int editFrames=0;
         probe.Tick+=(_,_)=>{
-            long t=demoClock.ElapsedMilliseconds;
+            long t=engine.DemoTime;
             if(t>=3650){loop.Continue=false;return;}
             var p=hud?.Face.Reading;
             if(p?.Right!=1||p!=sample.Reading||!double.IsFinite(p.First))throw new Exception("Lost demo marker");

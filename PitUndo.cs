@@ -49,5 +49,7 @@ record PitChange(PitMenu Before,PitMenu After,long Until){
  public static bool Requested(string text)=>!text.TrimEnd().EndsWith('?')&&Radio.Clean(text) is
     "скасуй" or "скасувати" or "скасуй останню зміну" or "скасуй останню команду" or "відміни останню команду" or "відхили останню зміну" or "поверни як було" or
     "отмена" or "отмени" or "отмени последнее изменение" or "отмени последнюю команду" or "верни как было" or
-    "undo" or "undo last change" or "undo last command" or "cancel" or "cancel last command";
+    "відкоти останню зміну" or "скасуй попередню команду" or "поверни попередні налаштування" or "відміни останню зміну" or
+    "откати последнее изменение" or "отмени предыдущую команду" or "верни предыдущие настройки" or "отмени последнее действие" or
+    "undo that" or "undo my last command" or "revert last change" or "roll that back" or "undo" or "undo last change" or "undo last command" or "cancel" or "cancel last command";
 }

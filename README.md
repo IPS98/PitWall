@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.17 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.18 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -126,3 +126,20 @@ Solid bars move up as an overlapping rival advances and down as they fall back. 
 Build with `dotnet publish Standalone/PitWallRadar.csproj -c Release` or use the Standalone radar workflow. Run PitWallRadar.exe on Windows x64 without the main assistant. This target reads only the SDK shared telemetry mapping. It does not include the assistant, voice models, pit command sender or network client. No third-party NuGet packages are required. Position, size, opacity and language are stored separately in %LOCALAPPDATA%/PitWallRadar/layout.json.
 
 Use borderless windowed mode, F12 or Move radar to drag, then double-click to lock. F12 polling is optional. Exit demo and editing for live data. A solid marker represents estimated track progress, with a nominal 4.2 m scale for both vehicles. Dashed bars show side only. The SDK spotter controls visibility. This is an estimate, not proof of clearance or anti-cheat certification.
+
+## 0.18 RC1 and Radar 1.3
+
+Both programs compile the same radar reader, filter, frame scheduler and display. The standalone executable only reads the simulator mapping. The assistant can also send pit requests. Disable **Pit service commands** for observation only. No Ollama or generative command interpreter is needed. Optional microphone recognition and speech synthesis still use voice models.
+
+Use the demo with the microphone off to try the same parser with typed commands. Questions use multilingual word families. Service changes require a complete recognized instruction. Keep the unit in spoken fuel amounts.
+
+| Українська | English | Русский |
+|---|---|---|
+| Чи дотягнемо на цьому пальному до фінішу? | Can we make it to the flag on fuel? | Доедем до финиша на этом топливе? |
+| Що замовлено в боксах? | What's selected in the pit menu? | Что выбрано на пите? |
+| Скільки часу стояв у боксах? | Last pit stop duration? | Время последнего пита? |
+| Залиш гуму як є | Keep current tyres | Резину не трогай |
+| Замініть обидва передні колеса | Swap both front tyres | Замените оба передних |
+| Відкоти останню зміну | Undo that | Отмени последнее действие |
+
+The radar does not request continuous animation frames on a clear track. The reader slows down when disconnected or off track. Recheck mirror positions and pit selections in Test Drive before racing. No third-party approval or anti-cheat guarantee is implied.

@@ -5,9 +5,9 @@ static class RaceIntent {
     if(raw.Length>240||raw.Contains('?'))return false;
     var s=Natural.Prepare(Radio.Clean(raw));
     s=Regex.Replace(s,@"\s*,\s*"," ");
-    const string verb=@"(?:дозаправь|дозправь|заправь|залей|долей|добавь|заправ|дозаправ|додай|долий|залий|refuel|add fuel|fuel me)";
-    const string plan=@"(?:по плану|за планом|согласно плану|до финиша|до фінішу|to finish|to the finish|according to plan|as planned)";
-    const string extra=@"(?:(?:плюс|\+|и ещё|и еще|і ще|plus) (?:(?:один|одне|1|one|a) )?(?:круг|коло|lap)|(?:с запасом|із запасом|з запасом) на (?:(?:один|одне|1) )?(?:круг|коло)|with one (?:extra|spare) lap)";
+    const string verb=@"(?:долейте|долийте|залейте|залийте|заправте|заправьте|top up|fill up|дозаправь|дозправь|заправь|залей|долей|добавь|заправ|дозаправ|додай|долий|залий|refuel|add fuel|fuel me)";
+    const string plan=@"(?:за розрахунком|по расчету|по расчёту|за стратегією|по стратегии|за планом|по плану|согласно плану|до финиша|до фінішу|to finish|to the finish|according to plan|as planned|per plan|to the flag|to the end)";
+    const string extra=@"(?:(?:плюс|\+|и ещё|и еще|і ще|plus) (?:(?:один|одне|1|one|a) )?(?:круг|коло|lap)|(?:с запасом|із запасом|з запасом) на (?:(?:один|одне|1) )?(?:круг|коло)|with (?:one|a) (?:extra|spare) lap|with a lap to spare)";
     return Regex.IsMatch(s,"^(?:"+verb+@" (?:мне |мені )?(?:(?:топливо|пальне|палива|бензин) )?"+plan+"|"+plan+" "+verb+")(?: "+extra+")?$");
  }
  public static string Topic(string text){

@@ -60,6 +60,11 @@ public partial class PitWindow {
         BeginBind(0,false);Assign(118,"");Require(K(0)=="F7","Keyboard remap");
         Defaults(null,null);
         Require(Direct.IsChecked==true,"Direct default");
+        BarMotion.Check();
+        foreach(var (phrase,value) in new[]{("Підкажи, скільки в баку?","18.5"),("Сколько жрёт на круг?","2.50"),("How hot are my tyres?","84"),("Что выбрано на пите?","12"),("Скільки ще кіл до кінця?","12"),("Where are we running?","7")}){
+            Run(phrase,false,true);
+            Require(Reply.Text.Replace(',','.').Contains(value)&&D("PitSvFlags")==31&&D("PitSvFuel")==12,"Conversational read "+phrase+" "+Reply.Text);
+        }
         const string complexRequest="Коли заїду в бокси, заміни тільки передні шини";
         OutputLang.SelectedIndex=2;
         foreach(string phrase in new[]{"Замена передней и правой шины.","Замена передней правой шины."}){
@@ -150,6 +155,8 @@ public partial class PitWindow {
         RadarOn.IsChecked=true;DisplayRadar(Proximity.Side(3));Require(radar.IsVisible&&!radar.Editable,"Locked radar");
         RadarOn.IsChecked=false;Require(!radar.IsVisible,"Overlay off");
         var live=new SimSession();var original=sim;sim=live;demo=false;Reset();Refresh();
+        foreach(string q in new[]{"Долейте 20 литров?","Чи можна замінити обидва передні","Should I add 25 liters","якщо дощ замініть усі шини","undo that?"})Run(q,false,true);
+        Require(live.Sent.Count==0&&checking==null,"Read-only question barrier");
         ShowMicResult("Заправ 35 літрів",125);
         Require(live.Sent.Count==0&&MicReport.Text.Contains("35")&&MicReport.Text.Contains("125"),"Microphone preview isolated from simulator");
         Run("Заміни передні й відключи невідоме");Require(live.Sent.Count==0&&Reply.Text.Contains("Нічого"),"Unclear mixed instruction");

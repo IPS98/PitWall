@@ -1,5 +1,6 @@
 using System.IO.MemoryMappedFiles;
 using System.Reflection;
+System.Text.RegularExpressions.Regex.CacheSize=256;
 int count=0;
 void Check(bool ok,[System.Runtime.CompilerServices.CallerLineNumber] int line=0){if(!ok)throw new Exception("Failed test "+(count+1)+" on line "+line);count++;}
 foreach(string s in new[]{"Дозаправка 20 літрів.","Заправ двадцять літрів!","Add 20 liters","Заправь двадцать литров"})Check(Radio.Parse(s)==new Order(2,20));
@@ -288,4 +289,43 @@ foreach(string unsafeText in new[]{"додай 20 або 30 літрів","when 
 foreach(var phrase in new[]{"Дозправь по плану плюс круг","дозаправь по плану плюс один круг","Заправ за планом плюс коло","залий до фінішу із запасом на одне коло","refuel to finish plus one lap","по плану заправь","на следующем пит-стопе долей по плану плюс 1 круг"})Check(RaceIntent.Planned(phrase));
 foreach(var phrase in new[]{"не дозаправь по плану","заправь по плану?","долей по плану плюс два круга","заправь по плану 20 литров","заправ до фінішу або 20 літрів","сколько надо дозаправить","как думаешь заправить по плану","плюс круг","если дождь заправь по плану"})Check(!RaceIntent.Planned(phrase));
 foreach(var (phrase,topic) in new[]{("сколько надо дозаправить","needed"),("сколько мне не хватает топлива до финиша","needed"),("скільки потрібно долити","needed"),("какие мы выедем после пита","rejoin"),("на якому місці опинимось після піту","rejoin"),("какое время пита","duration"),("how long was my last stop","duration"),("які пошкодження","damage"),("что у нас по повреждениям","damage"),("сколько потеряем на пите","loss")})Check(RaceIntent.Topic(phrase)==topic);
+foreach(var (key,uk,ru,en) in new[]{
+ ("fuel","що там у баку","что там в баке","how much juice is left in the tank"),
+ ("fuel consumption","скільки спалюю за коло","сколько жрёт машина на круг","what is my average fuel burn"),
+ ("enough fuel to finish","чи дотягнемо на цьому пальному до фінішу","доедем до финиша на этом топливе","can we make it to the flag on fuel"),
+ ("needed","скільки бензину треба долити","сколько горючего нужно долить","how much do we need to add"),
+ ("fuel saving","яка економія до фінішу","сколько экономить на круге","how much fuel should we save"),
+ ("position","якими їдемо в класі","какими едем в классе","where are we running"),
+ ("behind","який відрив від машини позаду","кто меня догоняет","gap to the car behind"),
+ ("ahead","скільки до машини попереду","кто впереди","how close is the car in front"),
+ ("best lap","мій рекорд кола","лучший круг","personal best lap"),
+ ("last lap","час крайнього кола","за сколько проехал прошлый круг","what was my previous lap"),
+ ("laps to go","скільки кіл до кінця","сколько кругов осталось","how many laps remain"),
+ ("laps completed","скільки кіл подолали","сколько кругов завершено","laps completed"),
+ ("tire temperature","чи прогрілися покришки","как нагрелась резина","how hot are my tyres"),
+ ("tire wear","чи жива гума","остался ли протектор","how is the rubber holding up"),
+ ("weather","температура асфальту","как там с дождём","is the track wet"),
+ ("pit menu","що замовлено в боксах","что выбрано на пите","what is selected in the pit menu"),
+ ("pit lane open","чи відкритий піт","пит открыт","is pit lane open"),
+ ("last pitstop","скільки часу стояв у боксах","время последнего пита","last pit stop duration"),
+ ("loss","скільки втрачу на піті","сколько потеряю в боксах","what does a pit stop cost"),
+ ("rejoin","де опинимось після піту","какими выедем после пита","where will we rejoin after pitting"),
+ ("damage","що пошкоджено","что у нас сломано","is the car damaged")
+}){
+    foreach(string line in new[]{uk,ru,en})
+        foreach(string prefix in new[]{"","PitWall, ","Engineer, "}){
+            var got=RaceLexicon.Ask(prefix+line+"?");
+            if(got!=key)throw new Exception($"Intent '{line}' got '{got}' expected '{key}'");
+            Check(got==key);
+        }
+}
+foreach(string request in new[]{"хлопці, поміняйте передню пару","ребята, замените оба передних","crew, swap both front tyres","на ближайшем пите поставьте пару передних","командо, замініть обидва передні колеса"}){
+    Check(PitPlan.Parse(request)?.Plan==new PitPlan(3));
+    Check(PitPlan.Parse(request+"?")==null);
+}
+foreach(string request in new[]{"залиш гуму як є","ребята, резину не трогай","keep current tyres","stay on these tires"})Check(PitPlan.Parse(request)==new Order(7));
+foreach(string request in new[]{"заправте двадцять літрів","ребята, долейте двадцать литров","crew, top me up with twenty litres"})Check(PitPlan.Parse(request)==new Order(2,20));
+foreach(string request in new[]{"не залейте 20 литров","crew, do not swap both front tyres","якщо сухо замініть обидва передні","скільки залити 20 літрів","залейте 20 или 30 литров","add 20 liters unless it rains","top up with 20 or 30 liters","скажи чи варто заправити 30 літрів"})Check(PitPlan.Parse(request)==null&&PhraseBook.ExtendedOrder(request)==null&&!RaceIntent.Planned(request));
+foreach(string request in new[]{"відкоти останню зміну","отмени последнее действие","undo that"})Check(PitChange.Requested(request)&&!PitChange.Requested(request+"?"));
+Check(Sim.ValidService(2,20)&&Sim.ValidService(6,175)&&!Sim.ValidService(2,0)&&!Sim.ValidService(13,0)&&!Sim.ValidService(2,-5)&&!Sim.ValidService(7,100));
 Console.WriteLine($"Total verified: {count}");

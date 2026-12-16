@@ -10,12 +10,14 @@ using System.Text.Json;
 
 public partial class PitWindow {
  RadarWindow radar;
- RadarFace preview=new();
+ RadarFace preview=new(){Extended=true};
+ readonly RadarEngine radarEngine=new();
  double radarX=50,radarY=72;
  bool Editing=>EditRadar.IsChecked==true;
  record OverlayPrefs(double X,double Y,double Size,double Alpha);
  string overlayFile=>Path.Combine(Voice.Folder,"radar.json");
  void InitModules(){
+    radarEngine.Frame+=FastRadar;
     PreviewHost.Child=preview;
     try{
         if(File.Exists(overlayFile)&&JsonSerializer.Deserialize<OverlayPrefs>(File.ReadAllText(overlayFile)) is {} p){
@@ -47,34 +49,30 @@ public partial class PitWindow {
  }
  static readonly Proximity example=Proximity.Side(4) with{First=0};
  void DisplayRadar(Proximity state){
-    if(radar?.Moving==true)return;
+    if(radar?.Moving==true){radar.Face.Set(state??example,radar.Face.Label);return;}
     if(radar!=null&&radar.Editable!=Editing){radar.Close();radar=null;}
     if(!Editing&&(RadarOn.IsChecked!=true||state?.Occupied!=true)){
         if(radar?.IsVisible==true)radar.Hide();
         return;
     }
-    radar??=new RadarWindow(Editing,DropRadar,()=>EditRadar.IsChecked=false);
+    if(radar==null){radar=new RadarWindow(Editing,DropRadar,()=>EditRadar.IsChecked=false);radar.Face.Extended=true;}
     double size=RadarSize.Value;
-    radar.Width=size;radar.Height=size*.48;radar.Opacity=Editing?Math.Max(.75,RadarAlpha.Value/100):RadarAlpha.Value/100;
+    radar.Width=size;radar.Height=size*190/300;radar.Opacity=Editing?Math.Max(.75,RadarAlpha.Value/100):RadarAlpha.Value/100;
     radar.Left=SystemParameters.VirtualScreenLeft+(SystemParameters.VirtualScreenWidth-size)*radarX/100;
     radar.Top=SystemParameters.VirtualScreenTop+(SystemParameters.VirtualScreenHeight-radar.Height)*radarY/100;
-    radar.Face.Set(Editing?example:state,Editing?U("ПЕРЕТЯГНИ","DRAG TO MOVE","ПЕРЕТАЩИ"):demo?"DEMO":"");
+    radar.Face.Set(Editing&&!demo&&state?.Occupied!=true?example:state,Editing?U("ПЕРЕТЯГНИ","DRAG TO MOVE","ПЕРЕТАЩИ"):demo?"DEMO":"");
     if(!radar.IsVisible)radar.Show();
  }
  void FastRadar(){
-    if(Editing)return;
-    Proximity sample;
-    try{sample=demo?Proximity.Demo(Now):sim.RadarSample();}catch{sample=null;}
+    bool showing=RadarOn.IsChecked==true||OverlayPage.IsVisible||Editing;
+    var sample=radarEngine.Read(showing,demo,connected);
     DisplayRadar(sample);
-    if(OverlayPage.IsVisible)preview.Set(sample,demo?"DEMO":"");
+    if(OverlayPage.IsVisible)preview.Set(Editing&&!demo&&sample?.Occupied!=true?example:sample,demo?"DEMO":"");
  }
  void UpdateModules(){
     if(PreviewHost.Child==null)return;
-    var state=demo?Proximity.Demo(Now):
-        connected&&D("IsOnTrack")==1&&D("IsReplayPlaying")==0&&D("OnPitRoad")==0?Proximity.Read(d,sim.Info.Metres):null;
-    preview.Set(Editing?example:state,Editing?U("ПРИКЛАД","PREVIEW","ПРИМЕР"):demo?"DEMO":"");
+    FastRadar();
     RadarValues.Text=$"{RadarSize.Value:0} px   ·   {RadarAlpha.Value:0}%";
-    DisplayRadar(state);
     var pit=PitMenu.Read(d);
     if(pit==null){PitReadback.Text="—";return;}
     var list=Enumerable.Range(0,4).Where(i=>(pit.Flags&(1<<i))!=0).Select(i=>PitPlan.Keys[i].Substring(5,2));
