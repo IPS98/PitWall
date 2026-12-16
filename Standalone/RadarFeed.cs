@@ -80,7 +80,12 @@ sealed class RadarEngine : IDisposable {
     void Animate(bool on){
         if(on==rendering)return;
         rendering=on;
-        if(on)System.Windows.Media.CompositionTarget.Rendering+=Render;
+        if(on){
+            // A new overlap starts immediately even after an idle gap or profile change.
+            due=clock.Elapsed.TotalMilliseconds;lastFrame=TimeSpan.MinValue;
+            frames=fps=0;since=Now;
+            System.Windows.Media.CompositionTarget.Rendering+=Render;
+        }
         else System.Windows.Media.CompositionTarget.Rendering-=Render;
     }
     public Proximity Read(bool enabled,bool simulation,bool allowLive){

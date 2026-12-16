@@ -90,7 +90,7 @@ public partial class PitWindow:Window {
     Status.Text=U("Демо • iRacing можна не запускати","Demo • iRacing can stay closed","Демо • iRacing можно не запускать");
     var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(45)};
     timer.Tick+=(_,_)=>Tick();timer.Start();
-    Closed+=(_,_)=>{StopHud();radarEngine.Dispose();radar?.Close();timer.Stop();voice.Stop();sim.Dispose();};
+    Closed+=(_,_)=>{activeDecode?.Cancel();StopHud();radarEngine.Dispose();radar?.Close();timer.Stop();voice.Stop();sim.Dispose();};
  }
  string lastTiming="";
  async void WarmVoice(){
@@ -463,6 +463,7 @@ public partial class PitWindow:Window {
     try{await Playback.Cue(open,Outputs.SelectedIndex-1);}
     catch(Exception ex){Status.Text="PTT • "+ex.GetBaseException().Message;}
  }
+ CancellationTokenSource activeDecode;
  async void Listen(bool passive=false){
     if(!master)return;
     if(!passive){pttEnd=0;Playback.Interrupt();}
@@ -477,11 +478,16 @@ public partial class PitWindow:Window {
         var bytes=await captureTask.WaitAsync(TimeSpan.FromSeconds(13));
         recording=false;voiceIdle=Now;
         if(!passive&&pttEnd<start)pttEnd=Now;
-        if(rev!=revision||passive&&(Now<mutedUntil||pending!=null||checking!=null))return;
+        if(!master||rev!=revision||passive&&(Now<mutedUntil||pending!=null||checking!=null))return;
         MicState.Text=T("Recognizing…");
         voice.ShortCommands=ShortCommands.IsChecked==true;
         var watch=System.Diagnostics.Stopwatch.StartNew();
-        var s=await Task.Run(()=>voice.Decode(bytes,lang));
+        using var cancel=new CancellationTokenSource();
+        activeDecode=cancel;
+        string s;
+        try{s=await Task.Run(()=>voice.Decode(bytes,lang,cancel.Token));}
+        catch(OperationCanceledException) when(cancel.IsCancellationRequested){return;}
+        finally{activeDecode=null;}
         if(s.Length>0)lastTiming=$"Whisper {voice.Backend} · {watch.ElapsedMilliseconds} ms";
         if(generation!=epoch||rev!=revision||!master||awaiting!=pending||checking!=null||initialQuestion!=questionId)return;
         if(string.IsNullOrWhiteSpace(s)){if(!passive)Heard.Text=T("No speech detected");return;}

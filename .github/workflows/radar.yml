@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['Standalone/**', 'Proximity.cs', 'RadarDisplay.cs', '.github/workflows/radar.yml']
 permissions:
   contents: read
 jobs:

@@ -57,7 +57,7 @@ static class Lada {
     await gate.WaitAsync();
     try{await Task.Run(()=>{
         if(session==null){
-            using var config=new SessionOptions{IntraOpNumThreads=2,InterOpNumThreads=1};
+            using var config=new SessionOptions{IntraOpNumThreads=1,InterOpNumThreads=1};
             session=new InferenceSession(FilePath,config);
         }
         var ids=Input(text);

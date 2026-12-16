@@ -14,8 +14,8 @@ using(var testFeed=new HudFeed()){
     var keys=new (string Key,int Type,int Count)[]{("PlayerCarIdx",2,1),("SessionNum",2,1),("Lap",2,1),("LapCompleted",2,1),
         ("PlayerCarMyIncidentCount",2,1),("SessionTimeRemain",5,1),("LapDeltaToSessionBestLap",4,1),("LapDeltaToSessionBestLap_OK",1,1),
         ("CarIdxPosition",2,64),("CarIdxClassPosition",2,64),("CarIdxLapDistPct",4,64),("CarIdxEstTime",4,64),
-        ("CarIdxLastLapTime",4,64),("CarIdxBestLapTime",4,64),("CarIdxOnPitRoad",1,64)};
-    viewHud.Write(4,1);viewHud.Write(12,1);viewHud.Write(24,keys.Length);viewHud.Write(28,128);viewHud.Write(32,1);viewHud.Write(36,4096);
+        ("CarIdxLastLapTime",4,64),("CarIdxBestLapTime",4,64),("CarIdxOnPitRoad",1,64),("CarIdxLapCompleted",2,64),("SessionState",2,1),("SessionFlags",3,1)};
+    viewHud.Write(4,1);viewHud.Write(12,1);viewHud.Write(24,keys.Length);viewHud.Write(28,128);viewHud.Write(32,1);viewHud.Write(36,4608);
     viewHud.Write(48,1);viewHud.Write(52,4096);
     for(int j=0;j<keys.Length;j++){
         int addr=128+j*144;
@@ -23,9 +23,9 @@ using(var testFeed=new HudFeed()){
         byte[] key=System.Text.Encoding.ASCII.GetBytes(keys[j].Key);
         viewHud.WriteArray(addr+16,key,0,key.Length);
     }
-    var header=System.Text.Encoding.ASCII.GetBytes("DriverInfo:\n Drivers:\n"+string.Concat(Enumerable.Range(0,64).Select(j=>
+    var header=System.Text.Encoding.ASCII.GetBytes("SessionInfo:\n Sessions:\n - SessionNum: 0\n   SessionType: Race\nDriverInfo:\n Drivers:\n"+string.Concat(Enumerable.Range(0,64).Select(j=>
         $" - CarIdx: {j}\n   UserName: Driver {j}\n   CarClassID: {j%2}\n   CarClassEstLapTime: {100+j%2*10}\n   IRating: {1250+j}\n")));
-    viewHud.Write(16,header.Length);viewHud.Write(20,8192);viewHud.WriteArray(8192,header,0,header.Length);
+    viewHud.Write(16,header.Length);viewHud.Write(20,12288);viewHud.WriteArray(12288,header,0,header.Length);
     viewHud.Write(4096+4*256,3);viewHud.Write(4096+5*256,650.0);viewHud.Write(4096+6*256,-.25f);viewHud.Write(4096+7*256,(byte)1);
     for(int j=0;j<64;j++){
         viewHud.Write(4096+8*256+j*4,64-j);viewHud.Write(4096+9*256+j*4,32-j/2);
@@ -45,6 +45,26 @@ using(var testFeed=new HudFeed()){
         Check(nextHud.Rows.Length==64&&Math.Abs(nextHud.Delta-t*.01)<.00001&&ReferenceEquals(nextHud.Rows,firstHud.Rows)==(t%12!=0));
         firstHud=nextHud;
     }
+    viewHud.Write(4096+16*256,4);
+    for(int j=0;j<64;j++){
+        viewHud.Write(4096+15*256+4*j,4);
+        viewHud.Write(4096+10*256+4*j,j*.01f);
+    }
+    for(int j=0;j<120;j++){
+        viewHud.Write(48,602+j);
+        viewHud.Write(4096+10*256,j%2==0?.81f:.005f);
+        var pass=testFeed.Sample(viewHud,9610+j*2,true,null);
+        Check(pass.Live&&pass.Me.Pos==(j%2==0?1:64)&&pass.Me.ClassPos==(j%2==0?1:32));
+    }
+    viewHud.Write(4096+15*256,5);
+    Check(testFeed.Sample(viewHud,9900,true,null).Me.Pos==1);
+    viewHud.Write(4096+10*256,-1f);
+    Check(testFeed.Sample(viewHud,9910,true,null).Me.Pos==64);
+    viewHud.Write(4096+10*256,.91f);
+    viewHud.Write(4096+17*256,0x4000);
+    Check(testFeed.Sample(viewHud,9920,true,null).Me.Pos==64);
+    viewHud.Write(4096+17*256,0);viewHud.Write(4096+16*256,5);
+    Check(testFeed.Sample(viewHud,9930,true,null).Me.Pos==64);
     bool expiredHud=false;
     try{testFeed.Sample(viewHud,11000,true,null);}catch(InvalidDataException){expiredHud=true;}
     Check(expiredHud);

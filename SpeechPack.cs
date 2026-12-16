@@ -74,7 +74,7 @@ record SpeechPack(string Name,string Code,string Hash,string Tier="medium-int8")
             if(current!=Package||engine==null){
                 engine?.Dispose();engine=null;
                 OfflineTtsConfig options=new();
-                options.Model.NumThreads=2;
+                options.Model.NumThreads=1;
                 options.Model.Vits.Model=Model;
                 options.Model.Vits.Tokens=Path.Combine(Home,"tokens.txt");
                 options.Model.Vits.DataDir=DataDir;

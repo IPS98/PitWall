@@ -52,8 +52,42 @@ sealed record HudDriver(int Id,string Number,string Name,string Group,string Cla
     }
 }
 
-sealed record HudRow(HudDriver Car,int Pos,int ClassPos,double Progress,double Last,double Best,bool Pit,double Gap=double.NaN,double At=double.NaN);
+sealed record HudRow(HudDriver Car,int Pos,int ClassPos,double Progress,double Last,double Best,bool Pit,double Gap=double.NaN,double At=double.NaN,int Done=-1);
 sealed class HudFrame {
+    public bool Live,Green;
+    public static HashSet<int> Races(string yaml){
+        var result=new HashSet<int>();
+        int session=-1;
+        using var reader=new StringReader(yaml);
+        while(reader.ReadLine() is string line){
+            var s=line.Trim().TrimStart('-').TrimStart();
+            if(s.StartsWith("SessionNum:",StringComparison.Ordinal)){
+                if(!int.TryParse(s[11..],out session))session=-1;
+            }else if(session>=0&&s.StartsWith("SessionType:",StringComparison.Ordinal)){
+                if(s[12..].Trim().Trim('"','\'').Equals("Race",StringComparison.OrdinalIgnoreCase))result.Add(session);
+                session=-1;
+            }
+        }
+        return result;
+    }
+    // Keep unobserved cars in their scoring slots. Only reorder comparable entries.
+    public static HudRow[] Rank(HudRow[] official){
+        var moving=official.Where(r=>r.Pos>0&&r.Done>=0&&r.Progress is >=0 and <=1)
+            .OrderByDescending(r=>r.Done+r.Progress).ThenBy(r=>r.Pos).ToArray();
+        if(moving.Length<2)return official;
+        var overall=moving.Select(r=>r.Pos).Order().ToArray();
+        if(overall.Distinct().Count()!=overall.Length)return official;
+        var classes=moving.Where(r=>r.ClassPos>0&&r.Car.Group!="").GroupBy(r=>r.Car.Group)
+            .ToDictionary(g=>g.Key,g=>new Queue<int>(g.Select(r=>r.ClassPos).Order()));
+        var byId=new Dictionary<int,HudRow>();
+        for(int i=0;i<moving.Length;i++){
+            var row=moving[i];
+            int p=row.ClassPos;
+            if(p>0&&classes.TryGetValue(row.Car.Group,out var c))p=c.Dequeue();
+            byId[row.Car.Id]=row with{Pos=overall[i],ClassPos=p};
+        }
+        return official.Select(r=>byId.GetValueOrDefault(r.Car.Id,r)).ToArray();
+    }
     public HudRow[] Rows=[];
     public int Player=-1,Lap,Session,Inc=-1,Completed;
     public double Left,Air,Track,Last,Best,Delta,Fuel,Clock,Elapsed;
@@ -87,7 +121,7 @@ sealed class HudFrame {
         return order.Take(1).Concat(order.Skip(Math.Clamp(at-size/2,1,order.Length-size+1)).Take(size-1)).ToArray();
     }
     public static HudFrame Demo(double t,HudFrame previous=null){
-        var f=new HudFrame{Player=6,Lap=9+(int)(t/108),Completed=8+(int)(t/108),Inc=2,Left=2400-t%2400,Air=23,Track=34,
+        var f=new HudFrame{Live=true,Player=6,Lap=9+(int)(t/108),Completed=8+(int)(t/108),Inc=2,Left=2400-t%2400,Air=23,Track=34,
             Last=107.482,Best=107.325,Delta=.42*Math.Sin(t*.64),Valid=true,Fuel=31-t%900*.025,Clock=53100+t,Elapsed=t};
         if(previous!=null){f.Rows=previous.Rows;return f;}
         string[] names=["A. Costa","E. Laurent","M. Popyk","K. Tanaka","J. Müller","S. Scott","I. Popyk","L. Romano","R. King","D. Kovalenko","T. Bell","F. Martin","G. Rossi","O. Lund","J. Park"];
@@ -125,6 +159,7 @@ sealed class HudFeed:IDisposable {
     readonly Dictionary<string,(int Type,int Offset,int Count)> vars=[];
     int revision=-1,table,count,tick=-1;
     long changed;
+    HashSet<int> races=[];
     HudDriver[] drivers=[];
     int I(int p)=>map.ReadInt32(p);
     public void Dispose(){map?.Dispose();file?.Dispose();map=null;file=null;revision=tick=-1;vars.Clear();count=0;drivers=[];}
@@ -156,7 +191,8 @@ sealed class HudFeed:IDisposable {
             if(size is <1 or >4000000||offset<0||offset+(long)size>map.Capacity)throw new InvalidDataException();
             byte[] data=new byte[size];map.ReadArray(offset,data,0,size);
             if(rev!=I(12))return null;
-            drivers=HudDriver.Parse(Encoding.Latin1.GetString(data).TrimEnd('\0'));revision=rev;slow=true;
+            var yaml=Encoding.Latin1.GetString(data).TrimEnd('\0');
+            races=HudFrame.Races(yaml);drivers=HudDriver.Parse(yaml);revision=rev;slow=true;
         }
         int h=48;
         for(int i=1;i<n;i++)if(I(48+16*i)>I(h))h=48+16*i;
@@ -176,9 +212,20 @@ sealed class HudFeed:IDisposable {
             Delta=V("LapDeltaToSessionBestLap"),Valid=V("LapDeltaToSessionBestLap_OK")==1};
         if(f.Inc<0)f.Inc=N("PlayerCarTeamIncidentCount");
         if(!double.IsFinite(f.Track))f.Track=V("TrackTemp");
-        if(!slow&&previous!=null&&previous.Session==f.Session&&previous.Player==f.Player)f.Rows=previous.Rows;
+        bool race=races.Contains(f.Session)&&N("SessionState")==4&&V("IsReplayPlaying")!=1;
+        bool green=race&&(!double.IsFinite(V("SessionFlags"))||((int)V("SessionFlags")&0xC001)==0);
+        f.Green=green;
+        if(!slow&&previous!=null&&previous.Session==f.Session&&previous.Player==f.Player&&green==previous.Green)f.Rows=previous.Rows;
         else f.Rows=drivers.Select(c=>new HudRow(c,N("CarIdxPosition",c.Id),N("CarIdxClassPosition",c.Id),V("CarIdxLapDistPct",c.Id),
-            V("CarIdxLastLapTime",c.Id),V("CarIdxBestLapTime",c.Id),V("CarIdxOnPitRoad",c.Id)==1,At:V("CarIdxEstTime",c.Id))).ToArray();
+            V("CarIdxLastLapTime",c.Id),V("CarIdxBestLapTime",c.Id),V("CarIdxOnPitRoad",c.Id)==1,At:V("CarIdxEstTime",c.Id),Done:N("CarIdxLapCompleted",c.Id))).ToArray();
+        if(green){
+            if(previous!=null&&ReferenceEquals(f.Rows,previous.Rows))f.Live=previous.Live;
+            else{
+                var ranked=HudFrame.Rank(f.Rows);
+                f.Live=!ReferenceEquals(ranked,f.Rows);
+                f.Rows=ranked;
+            }
+        }
         return current==I(h)&&start==I(h+4)&&rev==I(12)&&(I(4)&1)!=0?f:null;
     }
 }

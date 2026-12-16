@@ -84,6 +84,8 @@ public partial class PitWindow {
     if(sender==EnabledVoice&&master)WarmVoice();
     if(!master){
         revision++;mouseTalk=manualQueued=false;
+        activeDecode?.Cancel();
+        pttOpened=false;pttEnd=0;
         if(recording){recording=false;voice.Stop();}
         Playback.Interrupt();
     }
@@ -167,7 +169,7 @@ public partial class PitWindow {
             case 0: if(calibrating)break;manualQueued=true;if(ambient&&recording){revision++;voice.Stop();recording=false;}break;
             case 1:Confirm(null,null);break;
             case 2:
-                if(busy){revision++;if(recording){recording=false;voice.Stop();}MicState.Text=T("Cancel");}
+                if(busy){revision++;activeDecode?.Cancel();if(recording){recording=false;voice.Stop();}MicState.Text=T("Cancel");}
                 Cancel(null,null);break;
             case 4:Speak.IsChecked=Speak.IsChecked!=true;if(Speak.IsChecked!=true)Playback.Interrupt();break;
             default:if(pending==null&&(!busy||ambient))Run(Actions[i]);break;
@@ -176,7 +178,7 @@ public partial class PitWindow {
     if(!master)return;
     if(!pressed[0])manualQueued=false;
     if(pressed[0]&&manualQueued&&!busy&&!calibrating&&Voice.Ready&&checking==null){manualQueued=false;Listen();}
-    if(!calibrating&&!busy&&Voice.Ready&&Listening.SelectedIndex>0&&Now>mutedUntil&&pending==null&&checking==null&&!pressed[0])Listen(true);
+    if((!tune.Adaptive||!pressure||Now-voiceIdle>=1500)&&!calibrating&&!busy&&Voice.Ready&&Listening.SelectedIndex>0&&Now>mutedUntil&&pending==null&&checking==null&&!pressed[0])Listen(true);
     if(recording&&((!ambient&&!pressed[0])||Now-start>9000)){recording=false;if(!ambient)pttEnd=Now;voice.Stop();if(!ambient&&pttOpened){pttOpened=false;KeySound(false);}MicState.Text=T("Recognizing…");}
  }
 }

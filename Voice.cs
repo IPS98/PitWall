@@ -93,13 +93,16 @@ class Voice {
  }
  public void Stop()=>mic?.StopRecording();
  public void Release(){mic?.Dispose();mic=null;}
- public async Task<string> Decode(byte[] bytes,string language){
+ public async Task<string> Decode(byte[] bytes,string language,CancellationToken token=default){
+    token.ThrowIfCancellationRequested();
     var audio=AudioPrep.Prepare(bytes);
     if(audio.Length==0)return "";
     string model=Model;
-    await modelGate.WaitAsync();
+    await modelGate.WaitAsync(token);
     try{
+    token.ThrowIfCancellationRequested();
     EnsureModel(model);
+    token.ThrowIfCancellationRequested();
     string prompt=language switch{
         "uk"=>"Автоперегони. Піт-стоп, дозаправка, заправ, літрів, пальне, гума, шини, позиція, коло, погода. Перевірка зв’язку, як мене чути, моє ім’я, шини на заміну, тільки передні, задні, ліва, права.",
         "ru"=>"Автогонка. Пит-стоп, заправь, дозаправка, литров, топливо, резина, шины, позиция, круг, погода. Проверка связи, меня зовут, замени шину, переднюю, заднюю, левую, правую.",
@@ -112,7 +115,7 @@ class Voice {
     }
     using var processor=builder.Build();
     string s="";
-    await foreach(var segment in processor.ProcessAsync(audio))s+=segment.Text;
+    await foreach(var segment in processor.ProcessAsync(audio,token))s+=segment.Text;
     return s.Trim();
     }finally{modelGate.Release();}
  }

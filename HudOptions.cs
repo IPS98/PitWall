@@ -6,7 +6,7 @@ sealed record HudOptions {
     public int Columns {get;set;}=15;
     public int Rows {get;set;}=9;
     public int Rate {get;set;}=0;
-    public int Hz {get;set;}=5;
+    public int Hz {get;set;}=10;
     public int Size {get;set;}=100;
     public int Opacity {get;set;}=88;
     public int WidgetLanguage {get;set;}=-1;
