@@ -1,19 +1,19 @@
 # PitWall • Race Engineer
 
-**0.24 RC2 · Windows x64 · C# / WPF · .NET 10**
+**0.24 RC3 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
 A local voice engineer for iRacing. Try the simulated race in Demo, ask about your fuel and class position, then connect to Test Drive. Choose the interface, input and response language independently. Ukrainian, English and Russian are available. The interface starts in Ukrainian. Use the selector at the bottom left for English.
 
 [Українська інструкція](docs/uk.md) · [Windows builds](https://github.com/IPS98/PitWall/actions/workflows/windows.yml) · [Report an issue](https://github.com/IPS98/PitWall/issues/new)
-## Race overlays · 0.24 RC2
+## Race overlays · 0.24 RC3
 
 Each launch starts with the HUD off. Open **Overlays → Enable** in Demo to preview. Choose **Edit layout**, drag each window by its body, then **Lock layout**. Edit uses sample data even when connected. Confirm that EDIT / DEMO badges have disappeared before driving. Use a borderless window and connect to iRacing. The separate Radar tab retains its own switch and controls.
 
-* Session shows PC and sim time, time remaining, estimated SoF and incident count. SoF uses positive ratings from the current roster, excluding spectators and pace cars. It can differ from official results. Weather shows air and track temperature in °C. Pace shows lap, last, best and remaining litres.
+* The Standings header shows PC and sim time, time remaining, estimated SoF and incident count. SoF uses positive ratings from the current roster, excluding spectators and pace cars. It can differ from official results. The header includes air and track temperature in °C. Select Widget language to override the UI language for all four widgets. Pace shows lap, last, best and remaining litres.
 * Delta uses the valid SDK session-best reference. Choose Live (target ~60 Hz), 10, 2 or 1 Hz, or hold the last completed lap minus the current best until the next crossing. Missing values show a dash. Timing depends on Windows scheduling and the SDK.
-* Relative sorts nearby cars by lap progress across the line. Positive means ahead. Gaps are estimates using class-normalized SDK times with a lap-pace fallback. Standings uses SDK positions, falling back to best-lap order for unclassified entries. Large fields retain the leader and a slice around the driver. Filter by class to see class position and class SoF. Toggle iR, SR, last, best and class columns. Car numbers and stripes follow class colours. Table rate is independent of the delta.
+* Relative sorts nearby cars by lap progress across the line. Positive means ahead. Gaps are estimates using class-normalized SDK times with a lap-pace fallback. Standings uses SDK positions, falling back to best-lap order for unclassified entries. Large fields retain the leader and a slice around the driver. Filter by class to see class position and class SoF. Toggle iR, SR, last and best columns. Car numbers and stripes follow class colours. Table rate is independent of the delta.
 * Race, Practice and Stream store separate positions. Appearance and visibility are shared. Reset positions recovers windows after a monitor change. Colours accept #RRGGBB. Settings live in %LOCALAPPDATA%/PitWall/HUD.
 * The same executable starts a separate WPF process only on request. It reads the public SDK mapping with read access and has no pit controls. It hides windows on disconnect or stale samples. Close PitWall or turn off the switch to stop it. Test in practice before racing. Live compatibility and frame times depend on the system.
 

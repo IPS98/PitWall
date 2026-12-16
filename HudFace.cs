@@ -9,8 +9,8 @@ sealed class HudFace(int kind):FrameworkElement {
     public HudOptions O;
     public HudFrame F;
     public double Delta;
-    static readonly Typeface normal=new("Arial"),bold=new(new FontFamily("Arial"),FontStyles.Normal,FontWeights.Bold,FontStretches.Normal),
-        digits=new(new FontFamily("Bahnschrift, Arial"),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal);
+    static readonly Typeface normal=new(new FontFamily("Arial"),FontStyles.Normal,FontWeights.Bold,FontStretches.Normal),bold=new(new FontFamily("Arial Black, Arial"),FontStyles.Normal,FontWeights.Bold,FontStretches.Normal),
+        digits=new(new FontFamily("Arial"),FontStyles.Normal,FontWeights.Bold,FontStretches.Normal);
     readonly Dictionary<string,SolidColorBrush> colors=[];
     readonly Dictionary<(string,double,double,string,bool,bool,double),FormattedText> labels=[];
     const string white="#FAFAFA",grey="#A6A9B2";
@@ -21,8 +21,9 @@ sealed class HudFace(int kind):FrameworkElement {
         return b;
     }
     bool Col(int bit)=>(O.Columns&(1<<bit))!=0;
-    int TableWidth=>218+(O.Logos?34:0)+(kind==2?66:0)+(Col(0)?53:0)+(Col(1)?71:0)+(Col(2)?85:0)+(Col(3)?85:0)+(Col(4)?53:0);
-    public Size Bounds=>kind switch{0=>new(484,72),1=>new(278,76),2 or 3=>new(TableWidth,74+O.Rows*31),4=>new(350,72),_=>new(216,72)};
+    int OtherWidth=>81+(O.Logos?34:0)+(kind==2?72:0)+(Col(0)?58:0)+(Col(1)?71:0)+(Col(2)?87:0)+(Col(3)?87:0);
+    int TableWidth=>Math.Max(kind==3?450:0,OtherWidth+145);
+    public Size Bounds=>kind switch{1=>new(278,76),2 or 3=>new(TableWidth,(kind==3?125:74)+O.Rows*31),4=>new(350,72),_=>throw new ArgumentOutOfRangeException()};
     public static string Time(double v)=>v is >0 and <86400?TimeSpan.FromSeconds(v).ToString(v>=3600?@"h\:mm\:ss\.fff":@"m\:ss\.fff"):"—";
     static string Clock(double v)=>v is >=0 and <604800?TimeSpan.FromSeconds(v).ToString(v>=86400?@"d\.hh\:mm\:ss":@"hh\:mm\:ss"):"—";
     static string Value(double v,string unit)=>double.IsFinite(v)?v.ToString("0.#")+unit:"—";
@@ -53,17 +54,10 @@ sealed class HudFace(int kind):FrameworkElement {
         dc.PushOpacity(O.Opacity*.01);Box(0,0,w,h,O.Back,4);dc.Pop();
         if(kind is not (2 or 3))Box(0,0,4,h,a);
         var me=F.Me;
-        int sof=kind!=0?0:HudDriver.Strength(F.Rows.Where(r=>!O.Own||me==null||r.Car.Group==me.Car.Group).Select(r=>r.Car));
-        if(kind==0){
-            Metric(15,71,T("МІСЦ.","LOCAL","МЕСТН."),DateTime.Now.ToString("HH:mm"));
-            Metric(88,97,T("ТРЕК","TRACK","ТРЕК"),Clock(F.Clock));
-            Metric(189,126,T("ЗАЛИШИЛОСЬ","REMAINING","ОСТАЛОСЬ"),Clock(F.Left),a);
-            Metric(318,81,O.Own?"SoF · CLS":"SoF",sof>0?"≈"+sof:"—");
-            Metric(402,76,T("ІНЦ.","INC","ИНЦ."),F.Inc>=0?F.Inc+"x":"—",F.Inc>0?"#FFC479":white);
-        }else if(kind==1){
+        if(kind==1){
             string color=Delta<0?O.Gain:Delta>0?O.Loss:white;
             Txt(O.Rate==4?T("ОСТ. − НАЙКРАЩЕ","LAST − BEST","ПОСЛ. − ЛУЧШИЙ"):T("Δ  ДО НАЙКРАЩОГО","Δ  SESSION BEST","Δ  К ЛУЧШЕМУ"),15,12,123,11,grey,strong:true);
-            Txt(O.Rate switch{0=>"LIVE",1=>"10 Hz",2=>"2 Hz",3=>"1 Hz",_=>"LAP"},15,31,80,12,a,true);
+            Txt(O.Rate switch{0=>T("НАЖИВО","LIVE","ОНЛАЙН"),1=>"10 "+T("Гц","Hz","Гц"),2=>"2 "+T("Гц","Hz","Гц"),3=>"1 "+T("Гц","Hz","Гц"),_=>T("КОЛО","LAP","КРУГ")},15,31,80,12,a,true);
             Txt(double.IsFinite(Delta)?Delta.ToString("+0.000;-0.000;0.000",CultureInfo.InvariantCulture):"—",139,10,136,27,color,true);
             Box(15,56,248,5,"#485970",2);
             double len=double.IsFinite(Delta)?Math.Min(124,Math.Abs(Delta)*124):0;
@@ -72,29 +66,44 @@ sealed class HudFace(int kind):FrameworkElement {
             Metric(15,49,T("КОЛО","LAP","КРУГ"),F.Lap>0?F.Lap.ToString():"—",a);
             Metric(65,102,T("ОСТАННЄ","LAST","ПОСЛ."),Time(F.Last));
             Metric(169,103,T("НАЙКРАЩЕ","BEST","ЛУЧШИЙ"),Time(F.Best),O.Gain);
-            Metric(273,75,T("ПАЛЬНЕ","FUEL","ТОПЛИВО"),F.Fuel>=0?Value(F.Fuel,"L"):"—");
-        }else if(kind==5){
-            Metric(15,95,T("ПОВІТРЯ","AIR","ВОЗДУХ"),Value(F.Air,"°C"));
-            Metric(115,98,T("АСФАЛЬТ","TRACK","АСФАЛЬТ"),Value(F.Track,"°C"),a);
+            Metric(273,75,T("ПАЛЬНЕ","FUEL","ТОПЛИВО"),F.Fuel>=0?Value(F.Fuel,T(" л"," L"," л")):"—");
         }else{
             var rows=F.Table(kind==2,O.Own,O.Rows);
             var records=F.Rows.Where(r=>r.Best is >0 and <86400).GroupBy(r=>r.Car.Group).ToDictionary(g=>g.Key,g=>g.Min(r=>r.Best));
             dc.PushOpacity(.72);Box(0,0,w,35,"#060608");dc.Pop();
             Box(0,0,5,35,a);
             Txt(O.Title(kind).ToUpperInvariant(),14,6,154,16,white,strong:true);
-            string field=O.Own?me?.Car.ClassName??"CLS":T("УСІ","ALL","ВСЕ");
-            Txt(field,w-65,9,62,12,a,strong:true);
-            if(w>320)Txt(kind==2?"± SEC":"P  /  "+F.Rows.Length,w-145,9,80,12,grey,strong:true);
+            int offset=kind==3?51:0;
+            string field=O.Own?T("МІЙ КЛАС","MY CLASS","МОЙ КЛАСС"):T("УСІ","ALL","ВСЕ");
+            Txt(field,w-96,10,93,11,a,strong:true);
+            if(kind==3){
+                int sof=HudDriver.Strength(F.Rows.Where(r=>!O.Own||me==null||r.Car.Group==me.Car.Group).Select(r=>r.Car));
+                Txt(T("ПК","PC","ПК")+"  "+DateTime.Now.ToString("HH:mm"),w-274,10,79,12,grey,true);
+                Txt(T("Трек","Sim","Трек")+"  "+Clock(F.Clock),w-196,10,98,12,grey,true);
+                dc.PushOpacity(.09);Box(0,35,w,50,white);dc.Pop();
+                double unit=(w-22)/5.4;
+                void Stat(int i,string label,string value,string color=white){
+                    double x=11+(i==0?0:i+.4)*unit,span=unit*(i==0?1.4:1);
+                    if(i>0){dc.PushOpacity(.24);Box(x-7,45,1,30,grey);dc.Pop();}
+                    Txt(label,x,40,span-9,10.5,grey,strong:true);
+                    Txt(value,x,55,span-9,17,color,true);
+                }
+                Stat(0,T("ЗАЛИШОК","TIME LEFT","ОСТАЛОСЬ"),Clock(F.Left),a);
+                Stat(1,"SoF",sof>0?"≈"+sof:"—");
+                Stat(2,T("ІНЦ.","INC","ИНЦ."),F.Inc>=0?F.Inc+"x":"—",F.Inc>0?"#FFAC54":white);
+                Stat(3,T("ПОВІТРЯ","AIR","ВОЗДУХ"),Value(F.Air,"°C"));
+                Stat(4,T("ТРАСА","TRACK","ТРАССА"),Value(F.Track,"°C"));
+            }
             void Line(HudRow r,int y){
                 bool head=r==null,mine=r?.Car.Id==F.Player;
                 string cc=head?grey:HudOptions.Hex(r.Car.Color)?r.Car.Color:r.Car.Group.Aggregate(0,(v,ch)=>(v*31+ch)%6) switch{
                     0=>a,1=>"#FFB15D",2=>"#9CB8FF",3=>"#EF9ED7",4=>"#D2FF63",_=>"#7CE3FC"};
                 if(mine){dc.PushOpacity(.2);Box(0,y,w,30,a);dc.Pop();Box(w-4,y,4,30,a);}
                 else if(!head&&y%2==0){dc.PushOpacity(.065);Box(0,y,w,30,white);dc.Pop();}
-                if(!head)Box(0,y,4,30,cc);
+                if(!head)Box(0,y+2,6,26,cc,1);
                 int x=11;
                 void Cell(string label,string s,int width,string clr=white,bool num=true){
-                    Txt(head?label:s,x,y+(head?3:5),width-3,head?11:14.5,head?grey:clr,!head&&num,mine||head||!num);x+=width;
+                    Txt(head?label:s,x,y+(head?3:5),width-3,head?11:15,head?grey:clr,!head&&num,mine||head);x+=width;
                 }
                 int pos=head?0:O.Own?r.ClassPos:r.Pos;
                 Cell("P",pos>0?pos.ToString():"–",28,mine?a:white);
@@ -107,10 +116,9 @@ sealed class HudFace(int kind):FrameworkElement {
                     }
                     x+=34;
                 }
-                Cell(T("ПІЛОТ","DRIVER","ПИЛОТ"),(r?.Pit==true?"PIT · ":"")+r?.Car.Name,137,mine?a:r?.Pit==true?"#FFC479":white,false);
-                if(Col(4))Cell("CLS",r?.Car.ClassName,53,cc);
-                if(kind==2)Cell("GAP",mine?"—":!head&&double.IsFinite(r.Gap)?r.Gap.ToString("+0.00;-0.00;0.00",CultureInfo.InvariantCulture):"—",66,mine?a:white);
-                if(Col(0))Cell("iR",r?.Car.Rating>0?r.Car.Rating.ToString():"—",53);
+                Cell(T("ПІЛОТ","DRIVER","ПИЛОТ"),(r?.Pit==true?T("ПІТ · ","PIT · ","ПИТ · "):"")+r?.Car.Name,TableWidth-OtherWidth,mine?a:r?.Pit==true?"#FFC479":white,false);
+                if(Col(0))Cell("iR",r?.Car.Rating>0?r.Car.Rating.ToString():"—",58);
+                if(kind==2)Cell(T("ІНТ.","GAP","ИНТ."),mine?"—":!head&&double.IsFinite(r.Gap)?r.Gap.ToString("+0.00;-0.00;0.00",CultureInfo.InvariantCulture):"—",72,mine?a:white);
                 if(Col(1)){
                     if(head)Cell("SR","",71);
                     else{
@@ -124,17 +132,17 @@ sealed class HudFace(int kind):FrameworkElement {
                 bool fastest=!head&&HudDriver.Match(r.Best,records.GetValueOrDefault(r.Car.Group));
                 bool pb=!head&&HudDriver.Match(r.Last,r.Best);
                 const string purple="#E486FF";
-                if(Col(2))Cell(T("ОСТАННЄ","LAST","ПОСЛ."),head?"":Time(r.Last),85,pb?(fastest?purple:O.Gain):white);
-                if(Col(3))Cell(T("КРАЩЕ","BEST","ЛУЧШ."),head?"":Time(r.Best),85,fastest?purple:"#BCC1CA");
+                if(Col(2))Cell(T("ОСТАННЄ","LAST","ПОСЛ."),head?"":Time(r.Last),87,pb?(fastest?purple:O.Gain):white);
+                if(Col(3))Cell(T("КРАЩЕ","BEST","ЛУЧШ."),head?"":Time(r.Best),87,fastest?purple:"#BCC1CA");
             }
-            Line(null,36);
-            for(int i=0;i<rows.Length;i++)Line(rows[i],59+31*i);
-            if(rows.Length==0)Txt(T("Немає даних","No data","Нет данных"),16,65,w-32,13,grey);
+            Line(null,36+offset);
+            for(int i=0;i<rows.Length;i++)Line(rows[i],59+offset+31*i);
+            if(rows.Length==0)Txt(T("Немає даних","No data","Нет данных"),16,65+offset,w-32,13,grey);
         }
         if(O.Edit)dc.DrawRoundedRectangle(null,new Pen(Ink(a),2),new(1,1,w-2,h-2),8,8);
         if(O.Demo||O.Edit){
-            Box(w/2-25,h-14,50,14,"#FFBE60",3);
-            Txt(O.Edit?"✥ EDIT":"DEMO",w/2-18,h-14,43,10,"#101525",strong:true);
+            Box(w/2-35,h-14,70,14,"#FFBE60",3);
+            Txt(O.Edit?T("РУХАТИ","MOVE","ДВИГАТЬ"):T("ДЕМО","DEMO","ДЕМО"),w/2-20,h-14,54,10,"#101525",strong:true);
         }
     }
 }
@@ -153,8 +161,8 @@ sealed class HudGlass:Window {
         Face.Width=b.Width;Face.Height=b.Height;Face.LayoutTransform=new ScaleTransform(scale,scale);
         Content=Face;
         var area=SystemParameters.WorkArea;
-        Left=pos?.X??kind switch{2=>area.Right-Width-16,3 or 4=>area.Left+16,5=>area.Right-Width-16,_=>area.Left+(area.Width-Width)/2};
-        Top=pos?.Y??kind switch{0=>area.Top+12,1=>area.Top+94,2=>area.Bottom-Height-18,3=>area.Top+106,4=>area.Bottom-Height-18,_=>area.Top+12};
+        Left=pos?.X??kind switch{2=>area.Right-Width-16,3 or 4=>area.Left+16,_=>area.Left+(area.Width-Width)/2};
+        Top=pos?.Y??kind switch{1=>area.Top+12,2=>area.Bottom-Height-18,3=>area.Top+22,4=>area.Bottom-Height-18,_=>area.Top+12};
         Left=Math.Clamp(Left,SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenLeft+Math.Max(0,SystemParameters.VirtualScreenWidth-Width));
         Top=Math.Clamp(Top,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenTop+Math.Max(0,SystemParameters.VirtualScreenHeight-Height));
         SourceInitialized+=(_,_)=>{

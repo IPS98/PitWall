@@ -23,7 +23,7 @@ public partial class PitWindow {
     void SyncHud(){
         if(hudToken==null)return;
         try{
-            HudOptions.Save(hudToken,hud with{Demo=demo,Lang=UiLanguage.SelectedIndex,Edit=hudEditing});
+            HudOptions.Save(hudToken,hud with{Demo=demo,Lang=hud.ResolveLanguage(UiLanguage.SelectedIndex),Edit=hudEditing});
             if(hudInfo!=null)hudInfo.Text=hudEditing?U("Редагування · зразок","Editing · sample data","Редактор · пример"):
                 demo?"DEMO":U("iRacing · очікування або показ даних SDK","iRacing · waiting for or showing SDK data","iRacing · ожидание или показ данных SDK");
         }catch(Exception ex){StopHud();if(hudInfo!=null)hudInfo.Text=ex.Message;}
@@ -93,8 +93,11 @@ public partial class PitWindow {
         Note(home,U("У режимі редагування перетягуй віджети за будь-яке місце. Зафіксуй перед стартом. Для гри обери віконний режим без рамок і підключись до iRacing.",
             "Drag anywhere on a widget in edit mode. Lock before driving. Run borderless and connect to iRacing for live data.",
             "В редакторе перетаскивай виджеты за любое место. Зафиксируй перед стартом. Выбери окно без рамок и подключись к iRacing."));
+        ListBoxOf(home,U("Мова віджетів","Widget language","Язык виджетов"),
+            [U("Як в інтерфейсі","Follow interface","Как в интерфейсе"),"Українська","English","Русский"],
+            hud.WidgetLanguage+1,x=>hud.WidgetLanguage=x-1);
         var widgets=Row(home);
-        for(int i=0;i<6;i++){
+        for(int i=1;i<=4;i++){
             int bit=1<<i;
             Toggle(widgets,hud.Title(i),(hud.Widgets&bit)!=0,on=>{hud.Widgets=on?hud.Widgets|bit:hud.Widgets&~bit;HudSave();});
         }
@@ -106,8 +109,8 @@ public partial class PitWindow {
         ListBoxOf(timing,U("Класи","Classes","Классы"),[U("Усі","All","Все"),U("Мій клас","My class","Мой класс")],hud.Own?1:0,x=>hud.Own=x==1);
         var columns=Row(data);
         Toggle(columns,U("Емблеми","Car logos","Эмблемы"),hud.Logos,on=>{hud.Logos=on;HudSave();});
-        string[] labels=["iRating","SR",U("Останнє","Last","Последний"),U("Найкраще","Best","Лучший"),U("Клас","Class","Класс")];
-        for(int i=0;i<5;i++){
+        string[] labels=["iRating","SR",U("Останнє","Last","Последний"),U("Найкраще","Best","Лучший")];
+        for(int i=0;i<labels.Length;i++){
             int bit=1<<i;
             Toggle(columns,labels[i],(hud.Columns&bit)!=0,on=>{hud.Columns=on?hud.Columns|bit:hud.Columns&~bit;HudSave();});
         }

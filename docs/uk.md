@@ -1,7 +1,9 @@
-# PitWall 0.24 RC2 • Windows x64
+# PitWall 0.24 RC3 • Windows x64
 Experimental personal test build. Start PitWall.exe at normal user privileges. No account or separate .NET installation. A single self-extracting executable caches runtime files under %TEMP%/.net. If native speech loading fails check the Microsoft Visual C++ 2015–2022 x64 runtime and CPU support for AVX2.
 
 ## Оверлеї гонки
+
+У шапці «Позицій» видно час, залишок сесії, SoF, інциденти й температури повітря та траси. Кольорові смуги відрізняють класи. «Мова віджетів» дозволяє обрати українську, англійську або російську незалежно від мови інтерфейсу.
 
 1. У деморежимі відкрий **Оверлеї → Увімкнути**. Після запуску програми оверлеї завжди вимкнені. Радар має окрему вкладку та свій перемикач.
 2. Натисни **Редагувати**, перетягни кожен віджет за будь-яке місце і натисни **Зафіксувати**. Позиції для гонки, практики та трансляції зберігаються окремо. Для повернення на головний монітор скинь позиції.

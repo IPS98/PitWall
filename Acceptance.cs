@@ -33,29 +33,33 @@ public partial class PitWindow {
         Require(hudProcess==null,"HUD page does not start telemetry");
         hud=new HudOptions{Demo=true,Lang=0};
         foreach(var mark in HudDriver.Makes)Require(HudArt.Badge(mark)?.Width>0,"HUD badge "+mark);
+        foreach(int langHud in new[]{0,1,2}){
+        hud.Lang=langHud;
         var sheet=new System.Windows.Media.DrawingVisual();
         using(var draw=sheet.RenderOpen()){
-        draw.DrawRectangle(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(31,45,64)),null,new Rect(0,0,1390,585));
-        foreach(int id in new[]{0,1,2,3,4,5}){
+        draw.DrawRectangle(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(31,45,64)),null,new Rect(0,0,1250,535));
+        foreach(int id in new[]{1,2,3,4}){
             var win=new HudGlass(id,hud,null,_=>{});
             win.Face.F=HudFrame.Demo(1);win.Face.Delta=-.218;
             win.Show();win.UpdateLayout();
             Require(win.Locked&&win.ActualWidth>150,"HUD click through "+id);
             var image=new System.Windows.Media.Imaging.RenderTargetBitmap((int)win.ActualWidth,(int)win.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
             image.Render(win);
-            (int x,int y)=id switch{0=>(25,22),1=>(531,20),2=>(25,115),3=>(746,115),4=>(25,491),_=>(830,22)};
+            (int x,int y)=id switch{1=>(605,391),2=>(605,23),3=>(21,23),_=>(21,445)};
             draw.DrawImage(image,new Rect(x,y,image.Width,image.Height));
             var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();
             enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
-            using(var dest=File.Create("Widget"+id+".png"))enc.Save(dest);
+            using(var dest=File.Create("Widget"+langHud+"-"+id+".png"))enc.Save(dest);
             win.Close();
         }
         }
-        var board=new System.Windows.Media.Imaging.RenderTargetBitmap(1390,585,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+        var board=new System.Windows.Media.Imaging.RenderTargetBitmap(1250,535,96,96,System.Windows.Media.PixelFormats.Pbgra32);
         board.Render(sheet);
         var boardEncoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
         boardEncoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(board));
-        using(var outputHud=File.Create("WidgetPreview.png"))boardEncoder.Save(outputHud);
+        using(var outputHud=File.Create(langHud==0?"WidgetPreview.png":"WidgetPreview"+langHud+".png"))boardEncoder.Save(outputHud);
+        }
+        hud.Lang=0;
         var editWin=new HudGlass(1,hud with{Edit=true},null,_=>{});
         editWin.Face.F=HudFrame.Demo(3);editWin.Show();Require(!editWin.Locked,"HUD unlocked in edit mode");editWin.Close();
         StartHud();
