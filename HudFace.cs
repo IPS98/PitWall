@@ -14,7 +14,7 @@ sealed class HudFace(int kind):FrameworkElement {
     readonly Dictionary<string,SolidColorBrush> colors=[];
     readonly Dictionary<(string,double,double,string,bool,bool,double),FormattedText> labels=[];
     const string white="#FAFAFA",grey="#A6A9B2";
-    Brush Ink(string hex){
+    SolidColorBrush Ink(string hex){
         if(!colors.TryGetValue(hex,out var b)){
             b=new((Color)ColorConverter.ConvertFromString(hex));b.Freeze();colors[hex]=b;
         }
