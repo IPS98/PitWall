@@ -3,6 +3,9 @@ using System.Reflection;
 System.Text.RegularExpressions.Regex.CacheSize=256;
 int count=0;
 void Check(bool ok,[System.Runtime.CompilerServices.CallerLineNumber] int line=0){if(!ok)throw new Exception("Failed test "+(count+1)+" on line "+line);count++;}
+Check(HudDriver.Brand("mercedesamggt3")=="mercedes"&&HudDriver.Brand("Porsche 911")=="porsche"&&HudDriver.Brand("unknown")=="");
+Check(HudDriver.Match(92.33301,92.33302)&&!HudDriver.Match(-1,-1)&&!HudDriver.Match(92.333,92.334));
+Check("ABCDR".Select(x=>HudDriver.LicenseHue(x+" 3.0")).Distinct().Count()==5);
 using(var hudMap=MemoryMappedFile.CreateNew(null,65536))
 using(var viewHud=hudMap.CreateViewAccessor())
 using(var testFeed=new HudFeed()){

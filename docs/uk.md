@@ -1,4 +1,4 @@
-# PitWall 0.24 RC1 • Windows x64
+# PitWall 0.24 RC2 • Windows x64
 Experimental personal test build. Start PitWall.exe at normal user privileges. No account or separate .NET installation. A single self-extracting executable caches runtime files under %TEMP%/.net. If native speech loading fails check the Microsoft Visual C++ 2015–2022 x64 runtime and CPU support for AVX2.
 
 ## Оверлеї гонки

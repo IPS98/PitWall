@@ -105,6 +105,7 @@ public partial class PitWindow {
         ListBoxOf(timing,U("Рядки","Rows","Строки"),Enumerable.Range(1,10).Select(x=>(x*2+1).ToString()).ToArray(),(hud.Rows-3)/2,x=>hud.Rows=x*2+3);
         ListBoxOf(timing,U("Класи","Classes","Классы"),[U("Усі","All","Все"),U("Мій клас","My class","Мой класс")],hud.Own?1:0,x=>hud.Own=x==1);
         var columns=Row(data);
+        Toggle(columns,U("Емблеми","Car logos","Эмблемы"),hud.Logos,on=>{hud.Logos=on;HudSave();});
         string[] labels=["iRating","SR",U("Останнє","Last","Последний"),U("Найкраще","Best","Лучший"),U("Клас","Class","Класс")];
         for(int i=0;i<5;i++){
             int bit=1<<i;
@@ -113,6 +114,9 @@ public partial class PitWindow {
         Note(data,U("Δ до найкращого кола сесії. Раз на коло — останнє мінус найкраще. Інтервали та SoF приблизні.",
             "Delta to session best. Once per lap shows last minus best. Relative gaps and SoF are estimates.",
             "Δ к лучшему кругу сессии. Раз за круг — последний минус лучший. Интервалы и SoF приблизительные."));
+        Note(data,U("Фіолетовий — рекорд класу в сесії. Зелений — особисте найкраще коло. Колір SR позначає ліцензію.",
+            "Purple marks the fastest lap in class this session. Green marks a personal best. SR colour identifies the licence.",
+            "Фиолетовый — лучшее время класса в сессии. Зелёный — личное лучшее время. Цвет SR обозначает лицензию."));
         var style=Card(U("Вигляд і розміщення","Appearance & layout","Вид и расположение"));
         var choices=Row(style);
         ListBoxOf(choices,U("Позиції","Positions","Позиции"),[U("Гонка","Race","Гонка"),U("Практика","Practice","Практика"),U("Трансляція","Stream","Трансляция")],hud.Layout,x=>hud.Layout=x);
@@ -149,6 +153,7 @@ public partial class PitWindow {
         void Theme(string label,string accent,string bg,string plus,string minus)=>Btn(palette,label,()=>{
             hud.Accent=accent;hud.Back=bg;hud.Gain=plus;hud.Loss=minus;HudSave();BuildHud();
         });
+        Theme("Grid","#FFD239","#101115","#50ED93","#FF515B");
         Theme("PitWall","#55E6C5","#0A1220","#64EBAD","#FF7481");
         Theme("Ice","#79CBFF","#07101B","#64DEFF","#FFB450");
         Theme("Team Popyk","#D2FF31","#141819","#BCFA6A","#FF9060");

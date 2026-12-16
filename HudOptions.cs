@@ -12,14 +12,15 @@ sealed record HudOptions {
     public int Lang {get;set;}
 
     public int Layout {get;set;}
+    public bool Logos {get;set;}=true;
     public bool Own {get;set;}
     public bool Edit {get;set;}
     public bool Demo {get;set;}
     public int Reset {get;set;}
-    public string Accent {get;set;}="#55E6C5";
-    public string Back {get;set;}="#0A1220";
-    public string Gain {get;set;}="#64EBAD";
-    public string Loss {get;set;}="#FF7481";
+    public string Accent {get;set;}="#FFD239";
+    public string Back {get;set;}="#101115";
+    public string Gain {get;set;}="#50ED93";
+    public string Loss {get;set;}="#FF515B";
     public static bool Hex(string s)=>s is {Length:7}&&s[0]=='#'&&s.Skip(1).All(Uri.IsHexDigit);
     public static string Folder=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PitWall","HUD");
     public static string PathFor(string name)=>Path.Combine(Folder,name+".json");

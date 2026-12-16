@@ -9,10 +9,11 @@ sealed class HudFace(int kind):FrameworkElement {
     public HudOptions O;
     public HudFrame F;
     public double Delta;
-    static readonly Typeface normal=new("Segoe UI"),bold=new("Segoe UI Semibold"),digits=new("Consolas");
+    static readonly Typeface normal=new("Arial"),bold=new(new FontFamily("Arial"),FontStyles.Normal,FontWeights.Bold,FontStretches.Normal),
+        digits=new(new FontFamily("Bahnschrift, Arial"),FontStyles.Normal,FontWeights.SemiBold,FontStretches.Normal);
     readonly Dictionary<string,SolidColorBrush> colors=[];
     readonly Dictionary<(string,double,double,string,bool,bool,double),FormattedText> labels=[];
-    const string white="#F0F5FF",grey="#A5B6CF";
+    const string white="#FAFAFA",grey="#A6A9B2";
     Brush Ink(string hex){
         if(!colors.TryGetValue(hex,out var b)){
             b=new((Color)ColorConverter.ConvertFromString(hex));b.Freeze();colors[hex]=b;
@@ -20,8 +21,8 @@ sealed class HudFace(int kind):FrameworkElement {
         return b;
     }
     bool Col(int bit)=>(O.Columns&(1<<bit))!=0;
-    int TableWidth=>206+(kind==2?67:0)+(Col(0)?52:0)+(Col(1)?65:0)+(Col(2)?83:0)+(Col(3)?83:0)+(Col(4)?57:0);
-    public Size Bounds=>kind switch{0=>new(484,72),1=>new(278,76),2 or 3=>new(TableWidth,65+O.Rows*27),4=>new(350,72),_=>new(216,72)};
+    int TableWidth=>218+(O.Logos?34:0)+(kind==2?66:0)+(Col(0)?53:0)+(Col(1)?71:0)+(Col(2)?85:0)+(Col(3)?85:0)+(Col(4)?53:0);
+    public Size Bounds=>kind switch{0=>new(484,72),1=>new(278,76),2 or 3=>new(TableWidth,74+O.Rows*31),4=>new(350,72),_=>new(216,72)};
     public static string Time(double v)=>v is >0 and <86400?TimeSpan.FromSeconds(v).ToString(v>=3600?@"h\:mm\:ss\.fff":@"m\:ss\.fff"):"—";
     static string Clock(double v)=>v is >=0 and <604800?TimeSpan.FromSeconds(v).ToString(v>=86400?@"d\.hh\:mm\:ss":@"hh\:mm\:ss"):"—";
     static string Value(double v,string unit)=>double.IsFinite(v)?v.ToString("0.#")+unit:"—";
@@ -47,10 +48,10 @@ sealed class HudFace(int kind):FrameworkElement {
             dc.DrawText(ft,new(x,y));
         }
         void Metric(double x,double width,string label,string value,string color=white){
-            Txt(label,x,10,width,11,grey,strong:true);Txt(value,x,30,width,19,color,true);
+            Txt(label,x,10,width,11,grey,strong:true);Txt(value,x,30,width,18,color,true);
         }
-        dc.PushOpacity(O.Opacity*.01);Box(0,0,w,h,O.Back,9);dc.Pop();
-        Box(0,12,3,h-24,a,1.5);
+        dc.PushOpacity(O.Opacity*.01);Box(0,0,w,h,O.Back,4);dc.Pop();
+        if(kind is not (2 or 3))Box(0,0,4,h,a);
         var me=F.Me;
         int sof=kind!=0?0:HudDriver.Strength(F.Rows.Where(r=>!O.Own||me==null||r.Car.Group==me.Car.Group).Select(r=>r.Car));
         if(kind==0){
@@ -63,7 +64,7 @@ sealed class HudFace(int kind):FrameworkElement {
             string color=Delta<0?O.Gain:Delta>0?O.Loss:white;
             Txt(O.Rate==4?T("ОСТ. − НАЙКРАЩЕ","LAST − BEST","ПОСЛ. − ЛУЧШИЙ"):T("Δ  ДО НАЙКРАЩОГО","Δ  SESSION BEST","Δ  К ЛУЧШЕМУ"),15,12,123,11,grey,strong:true);
             Txt(O.Rate switch{0=>"LIVE",1=>"10 Hz",2=>"2 Hz",3=>"1 Hz",_=>"LAP"},15,31,80,12,a,true);
-            Txt(double.IsFinite(Delta)?Delta.ToString("+0.000;-0.000;0.000",CultureInfo.InvariantCulture):"—",139,10,136,29,color,true);
+            Txt(double.IsFinite(Delta)?Delta.ToString("+0.000;-0.000;0.000",CultureInfo.InvariantCulture):"—",139,10,136,27,color,true);
             Box(15,56,248,5,"#485970",2);
             double len=double.IsFinite(Delta)?Math.Min(124,Math.Abs(Delta)*124):0;
             Box(Delta<0?139-len:139,56,len,5,color,2);Box(138,52,2,13,white);
@@ -77,32 +78,57 @@ sealed class HudFace(int kind):FrameworkElement {
             Metric(115,98,T("АСФАЛЬТ","TRACK","АСФАЛЬТ"),Value(F.Track,"°C"),a);
         }else{
             var rows=F.Table(kind==2,O.Own,O.Rows);
-            Txt(O.Title(kind).ToUpperInvariant(),14,7,145,13,a,strong:true);
-            Txt(O.Own?me?.Car.ClassName??"CLS":"ALL",w-57,9,52,11,grey,true);
+            var records=F.Rows.Where(r=>r.Best is >0 and <86400).GroupBy(r=>r.Car.Group).ToDictionary(g=>g.Key,g=>g.Min(r=>r.Best));
+            dc.PushOpacity(.72);Box(0,0,w,35,"#060608");dc.Pop();
+            Box(0,0,5,35,a);
+            Txt(O.Title(kind).ToUpperInvariant(),14,6,154,16,white,strong:true);
+            string field=O.Own?me?.Car.ClassName??"CLS":T("УСІ","ALL","ВСЕ");
+            Txt(field,w-65,9,62,12,a,strong:true);
+            if(w>320)Txt(kind==2?"± SEC":"P  /  "+F.Rows.Length,w-145,9,80,12,grey,strong:true);
             void Line(HudRow r,int y){
                 bool head=r==null,mine=r?.Car.Id==F.Player;
                 string cc=head?grey:HudOptions.Hex(r.Car.Color)?r.Car.Color:r.Car.Group.Aggregate(0,(v,ch)=>(v*31+ch)%6) switch{
                     0=>a,1=>"#FFB15D",2=>"#9CB8FF",3=>"#EF9ED7",4=>"#D2FF63",_=>"#7CE3FC"};
-                if(mine){dc.PushOpacity(.22);Box(6,y,w-12,26,a,4);dc.Pop();}
-                else if(!head&&y%2==0){dc.PushOpacity(.055);Box(6,y,w-12,26,white,4);dc.Pop();}
-                if(!head)Box(8,y+5,3,16,cc,1);
-                int x=16;
+                if(mine){dc.PushOpacity(.2);Box(0,y,w,30,a);dc.Pop();Box(w-4,y,4,30,a);}
+                else if(!head&&y%2==0){dc.PushOpacity(.065);Box(0,y,w,30,white);dc.Pop();}
+                if(!head)Box(0,y,4,30,cc);
+                int x=11;
                 void Cell(string label,string s,int width,string clr=white,bool num=true){
-                    Txt(head?label:s,x,y+4,width-3,head?10:13,head?grey:clr,!head&&num,mine||head);x+=width;
+                    Txt(head?label:s,x,y+(head?3:5),width-3,head?11:14.5,head?grey:clr,!head&&num,mine||head||!num);x+=width;
                 }
                 int pos=head?0:O.Own?r.ClassPos:r.Pos;
-                Cell("P",pos>0?pos.ToString():"–",29,mine?a:white);
-                Cell("#",r?.Car.Number,36,cc);
-                Cell(T("ПІЛОТ","DRIVER","ПИЛОТ"),(r?.Pit==true?"PIT · ":"")+r?.Car.Name,119,mine?a:r?.Pit==true?"#FFC479":white,false);
-                if(Col(4))Cell("CLS",r?.Car.ClassName,57,cc);
-                if(kind==2)Cell("≈ SEC",mine?"—":!head&&double.IsFinite(r.Gap)?r.Gap.ToString("+0.00;-0.00;0.00",CultureInfo.InvariantCulture):"—",67,mine?a:white);
-                if(Col(0))Cell("iR",r?.Car.Rating>0?r.Car.Rating.ToString():"—",52);
-                if(Col(1))Cell("SR",r?.Car.License,65,grey);
-                if(Col(2))Cell(T("ОСТ.","LAST","ПОСЛ."),head?"":Time(r.Last),83);
-                if(Col(3))Cell(T("КРАЩЕ","BEST","ЛУЧШ."),head?"":Time(r.Best),83,O.Gain);
+                Cell("P",pos>0?pos.ToString():"–",28,mine?a:white);
+                Cell("#",r?.Car.Number,34,cc);
+                if(O.Logos){
+                    if(!head&&HudArt.Badge(r.Car.Make) is DrawingImage logo){
+                        double ratio=Math.Min(25/logo.Width,22/logo.Height);
+                        double lw=ratio*logo.Width,lh=ratio*logo.Height;
+                        dc.DrawImage(logo,new Rect(x+(25-lw)/2,y+(30-lh)/2,lw,lh));
+                    }
+                    x+=34;
+                }
+                Cell(T("ПІЛОТ","DRIVER","ПИЛОТ"),(r?.Pit==true?"PIT · ":"")+r?.Car.Name,137,mine?a:r?.Pit==true?"#FFC479":white,false);
+                if(Col(4))Cell("CLS",r?.Car.ClassName,53,cc);
+                if(kind==2)Cell("GAP",mine?"—":!head&&double.IsFinite(r.Gap)?r.Gap.ToString("+0.00;-0.00;0.00",CultureInfo.InvariantCulture):"—",66,mine?a:white);
+                if(Col(0))Cell("iR",r?.Car.Rating>0?r.Car.Rating.ToString():"—",53);
+                if(Col(1)){
+                    if(head)Cell("SR","",71);
+                    else{
+                        string sr=r.Car.License??"";
+                        string fill=HudDriver.LicenseHue(sr);
+                        Box(x-3,y+4,61,22,fill,3);
+                        Txt(sr,x+3,y+5,53,13.5,fill is "#18B766" or "#FFDC40" or "#FF922B"?"#080B0E":white,true);
+                        x+=71;
+                    }
+                }
+                bool fastest=!head&&HudDriver.Match(r.Best,records.GetValueOrDefault(r.Car.Group));
+                bool pb=!head&&HudDriver.Match(r.Last,r.Best);
+                const string purple="#E486FF";
+                if(Col(2))Cell(T("ОСТАННЄ","LAST","ПОСЛ."),head?"":Time(r.Last),85,pb?(fastest?purple:O.Gain):white);
+                if(Col(3))Cell(T("КРАЩЕ","BEST","ЛУЧШ."),head?"":Time(r.Best),85,fastest?purple:"#BCC1CA");
             }
-            Line(null,29);
-            for(int i=0;i<rows.Length;i++)Line(rows[i],55+27*i);
+            Line(null,36);
+            for(int i=0;i<rows.Length;i++)Line(rows[i],59+31*i);
             if(rows.Length==0)Txt(T("Немає даних","No data","Нет данных"),16,65,w-32,13,grey);
         }
         if(O.Edit)dc.DrawRoundedRectangle(null,new Pen(Ink(a),2),new(1,1,w-2,h-2),8,8);

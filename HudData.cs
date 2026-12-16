@@ -3,7 +3,19 @@ using System.IO;
 using System.IO.MemoryMappedFiles;
 using System.Text;
 
-sealed record HudDriver(int Id,string Number,string Name,string Group,string ClassName,string Color,int Rating,string License,double Estimate=0) {
+sealed record HudDriver(int Id,string Number,string Name,string Group,string ClassName,string Color,int Rating,string License,double Estimate=0,string Make="") {
+    public static readonly string[] Makes="acura alfaromeo astonmartin audi bentley bmw cadillac chevrolet citroen ferrari ford honda hyundai jaguar kia lamborghini mazda mclaren mercedes mini mitsubishi nissan opel peugeot porsche renault subaru suzuki toyota volkswagen".Split();
+    public static string Brand(string raw){
+        string name=new(raw.ToLowerInvariant().Where(char.IsAsciiLetterOrDigit).ToArray());
+        foreach(var k in Makes)if(name.StartsWith(k,StringComparison.Ordinal))return k;
+        if(name.StartsWith("chevy")||name.StartsWith("corvette")||name.StartsWith("dallarair18chevy"))return "chevrolet";
+        if(name.StartsWith("vw"))return "volkswagen";
+        if(name.StartsWith("amg"))return "mercedes";
+        return "";
+    }
+    public static string LicenseHue(string license)=>license?.Trim().ToUpperInvariant().FirstOrDefault() switch{
+        'A'=>"#2267DE",'B'=>"#18B766",'C'=>"#FFDC40",'D'=>"#FF922B",'R'=>"#E23D41",'P' or 'W'=>"#050505",_=>"#414752"};
+    public static bool Match(double a,double b)=>a is >0 and <86400&&b is >0 and <86400&&Math.Round(a*1000)==Math.Round(b*1000);
     public static HudDriver[] Parse(string text){
         var cars=new Dictionary<int,HudDriver>();
         var row=new Dictionary<string,string>();
@@ -13,8 +25,11 @@ sealed record HudDriver(int Id,string Number,string Name,string Group,string Cla
             int id=Num("CarIdx");
             if(id is <0 or >63||Num("CarIsPaceCar")==1||Num("IsSpectator")==1||Get("UserName")=="Pace Car")return;
             string color=Get("CarClassColor").Replace("0x","",StringComparison.OrdinalIgnoreCase).TrimStart('#');
+            string make=Brand(Get("CarPath"));
+            if(make=="")make=Brand(Get("CarScreenName"));
+            if(make=="")make=Brand(Get("CarScreenNameShort"));
             cars[id]=new(id,Get("CarNumber"),Get("UserName"),Get("CarClassID"),Get("CarClassShortName"),
-                color.Length==6&&color.All(Uri.IsHexDigit)&&color!="000000"?"#"+color:"",Num("IRating"),Get("LicString"),double.TryParse(Get("CarClassEstLapTime"),NumberStyles.Float,CultureInfo.InvariantCulture,out var est)?est:0);
+                color.Length==6&&color.All(Uri.IsHexDigit)&&color!="000000"?"#"+color:"",Num("IRating"),Get("LicString"),double.TryParse(Get("CarClassEstLapTime"),NumberStyles.Float,CultureInfo.InvariantCulture,out var est)?est:0,make);
         }
         bool reading=false;
         using var lines=new StringReader(text);
@@ -78,8 +93,10 @@ sealed class HudFrame {
         string[] names=["A. Costa","E. Laurent","M. Popyk","K. Tanaka","J. Müller","S. Scott","I. Popyk","L. Romano","R. King","D. Kovalenko","T. Bell","F. Martin","G. Rossi","O. Lund","J. Park"];
         f.Rows=names.Select((name,i)=>{
             bool gt=i>=4;
-            var c=new HudDriver(i,(i*3+7).ToString(),name,gt?"2":"1",gt?"GT3":"GTP",gt?"#50DAB0":"#FFAE51",3210-91*i,i%3==0?"A 3.82":"B 2.76");
-            return new HudRow(c,i+1,gt?i-3:i+1,(2+t/108+(6-i)*.017+Math.Sin(t*.52+i)*.004)%1,i==6?f.Last:(gt?107:95)+i*.12,i==6?f.Best:(gt?106:94)+i*.14,i==8);
+            string[] makes=["cadillac","bmw","porsche","acura","ferrari","audi","mercedes","lamborghini","mclaren","ford","astonmartin","chevrolet","bmw","porsche","mercedes"];
+            string[] licenses=["A 4.65","B 3.27","A 3.81","C 2.90","A 3.94","B 2.76","A 3.82","D 3.25","C 3.62","R 2.51","B 3.96"];
+            var c=new HudDriver(i,(i*3+7).ToString(),name,gt?"2":"1",gt?"GT3":"GTP",gt?"#50DAB0":"#FFAE51",3210-91*i,licenses[i%licenses.Length],Make:makes[i]);
+            return new HudRow(c,i+1,gt?i-3:i+1,(2+t/108+(6-i)*.017+Math.Sin(t*.52+i)*.004)%1,i==6?f.Last:i is 2 or 4 or 7?(gt?106:94)+i*.147:(gt?107:95)+i*.123,i==6?f.Best:(gt?106:94)+i*.147,i==8);
         }).ToArray();return f;
     }
 }

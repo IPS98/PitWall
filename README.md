@@ -1,13 +1,13 @@
 # PitWall • Race Engineer
 
-**0.24 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.24 RC2 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
 A local voice engineer for iRacing. Try the simulated race in Demo, ask about your fuel and class position, then connect to Test Drive. Choose the interface, input and response language independently. Ukrainian, English and Russian are available. The interface starts in Ukrainian. Use the selector at the bottom left for English.
 
 [Українська інструкція](docs/uk.md) · [Windows builds](https://github.com/IPS98/PitWall/actions/workflows/windows.yml) · [Report an issue](https://github.com/IPS98/PitWall/issues/new)
-## Race overlays · 0.24 RC1
+## Race overlays · 0.24 RC2
 
 Each launch starts with the HUD off. Open **Overlays → Enable** in Demo to preview. Choose **Edit layout**, drag each window by its body, then **Lock layout**. Edit uses sample data even when connected. Confirm that EDIT / DEMO badges have disappeared before driving. Use a borderless window and connect to iRacing. The separate Radar tab retains its own switch and controls.
 
@@ -176,3 +176,8 @@ Quiet keeps the low-fuel alert. Balanced adds rival and stint updates. Race Engi
 Open Radar or scroll down in the standalone app. Enable the radar, press Record, then Stop and Save. The .pwr file stores up to 10 minutes or 50,000 samples of relative time, side signal and estimated offsets before smoothing. It contains no names or audio. Recordings remain in memory only until saved. Use Demo and Replay to inspect a file. Live data never comes from a recording. This cannot recreate GPU stalls, network delays before observation or the full session. HUD counts processed render callbacks, not game FPS. Skipped SDK ticks may result from sampling cadence. Standalone side announcements require a matching local Windows SAPI language. They start disabled.
 
 See [the deferred roadmap](ROADMAP.md).
+
+### Grid theme and car badges
+Use **Overlays → Grid** to switch an existing colour profile to the charcoal and yellow palette. The SR badge shows licence class, while the left stripe and number indicate car class. Purple identifies the fastest reported best in the class across the entire roster. Green (custom gain colour) identifies a personal best in Last. Equal times at millisecond precision share the highlight. Missing times and unknown makes receive no highlight or guessed logo.
+
+The optional car column uses 30 monochrome manufacturer symbols from [Simple Icons 14.15.0](https://github.com/simple-icons/simple-icons/tree/14.15.0/icons), converted to WPF path syntax. [CC0 licence](https://github.com/simple-icons/simple-icons/blob/14.15.0/LICENSE). Trademarks belong to their respective owners. No affiliation or endorsement is implied.
