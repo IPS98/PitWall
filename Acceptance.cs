@@ -28,6 +28,33 @@ public partial class PitWindow {
     try{
         Width=1180;Height=900;Speak.IsChecked=false;
         Require(Icon!=null&&Icon.Width>0,"Window icon loaded");
+        Require(hudToken==null&&hudProcess==null,"HUD dormant on launch");
+        HudNav.IsChecked=true;Page(HudNav,null);
+        Require(hudProcess==null,"HUD page does not start telemetry");
+        hud=new HudOptions{Demo=true,Lang=0};
+        foreach(int id in new[]{0,1,2,3,4,5}){
+            var win=new HudGlass(id,hud,null,_=>{});
+            win.Face.F=HudFrame.Demo(1);win.Face.Delta=-.218;
+            win.Show();win.UpdateLayout();
+            Require(win.Locked&&win.ActualWidth>150,"HUD click through "+id);
+            var image=new System.Windows.Media.Imaging.RenderTargetBitmap((int)win.ActualWidth,(int)win.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+            image.Render(win);
+            var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+            using(var dest=File.Create("Widget"+id+".png"))enc.Save(dest);
+            win.Close();
+        }
+        var editWin=new HudGlass(1,hud with{Edit=true},null,_=>{});
+        editWin.Face.F=HudFrame.Demo(3);editWin.Show();Require(!editWin.Locked,"HUD unlocked in edit mode");editWin.Close();
+        StartHud();
+        var child=hudProcess;
+        await Task.Delay(2500);
+        Require(child!=null&&!child.HasExited&&child.MainWindowTitle!="PitWall  /  Race Engineer","Independent HUD process");
+        var childId=child.Id;
+        StopHud();
+        await Task.Delay(2200);
+        Require(!System.Diagnostics.Process.GetProcesses().Any(x=>x.Id==childId),"HUD shut down independently");
+        RadioNav.IsChecked=true;Page(RadioNav,null);
         Run("Скільки палива?");
         Require(Reply.Text.Contains("18,5")||Reply.Text.Contains("18.5"),"Fuel demo in Ukrainian");
         Run("Яка моя позиція?");

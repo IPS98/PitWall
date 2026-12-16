@@ -68,7 +68,7 @@
 <ComboBox x:Name="UiLanguage"/>
 <Border Height="1" Background="#283447" Margin="0,16"/>
 <TextBlock x:Name="Identity" Foreground="#72E7D3" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.23 RC1</TextBlock>
+<TextBlock FontSize="12" Foreground="#8292A9" Margin="0,6,0,0">PitWall   /   0.24 RC1</TextBlock>
 </StackPanel>
 <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel>
 <StackPanel Orientation="Horizontal" Margin="10,0,0,16">
@@ -81,7 +81,8 @@
 <RadioButton x:Name="PitNav" Click="Page" Tag="&#xE90F;">Pit service</RadioButton><RadioButton x:Name="TeamNav" Click="Page" Tag="&#xE716;">Endurance</RadioButton>
 <RadioButton x:Name="HistoryNav" Click="Page" Tag="&#xE81C;">Race history</RadioButton>
 <TextBlock Style="{StaticResource label}" Margin="12,15,0,6">ON SCREEN</TextBlock>
-<RadioButton x:Name="OverlayNav" Click="Page" Tag="&#xE7F4;">Overlays</RadioButton><TextBlock Style="{StaticResource label}" Margin="12,15,0,6">SETTINGS</TextBlock>
+<RadioButton x:Name="OverlayNav" Click="Page" Tag="&#xE7F4;">Radar</RadioButton>
+<RadioButton x:Name="HudNav" Click="Page" Tag="&#xE7F8;">Overlays</RadioButton><TextBlock Style="{StaticResource label}" Margin="12,15,0,6">SETTINGS</TextBlock>
 <RadioButton x:Name="EngineerNav" Click="Page" Tag="&#xE9D9;">Engineer</RadioButton>
 <RadioButton x:Name="VoiceNav" Click="Page" Tag="&#xE767;">Voice</RadioButton>
 <RadioButton x:Name="KeysNav" Click="Page" Tag="&#xE7FC;">Controls</RadioButton>
@@ -139,6 +140,7 @@
 </StackPanel></Expander></Border>
 </StackPanel>
 <StackPanel Name="EngineerPage" Visibility="Collapsed"/>
+<StackPanel Name="HudPage" Visibility="Collapsed"/>
 <StackPanel Name="GuidePage" Visibility="Collapsed"/>
 <StackPanel Name="PitPage" Visibility="Collapsed"><Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><TextBlock Foreground="#68E5CD" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12">Selected services</TextBlock><TextBlock x:Name="PitReadback" FontSize="17" TextWrapping="Wrap"/><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Buttons apply the same commands as your voice. Check the simulator after each change.</TextBlock></StackPanel></Border>
 <Border Style="{StaticResource card}" Margin="3,4,3,8"><StackPanel><TextBlock Foreground="#68E5CD" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12">Replace tires</TextBlock><UniformGrid Columns="2"><Button Padding="9,12" Click="PitPreset" CommandParameter="change front left">LF · Front left</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change front right">RF · Front right</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change rear left">LR · Rear left</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change rear right">RR · Rear right</Button></UniformGrid><UniformGrid Columns="4"><Button Padding="9,12" Click="PitPreset" CommandParameter="change front">Front pair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change rear">Rear pair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change left">Left pair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change right">Right pair</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="change all">All four</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="no tires">No tires</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="fit slicks">Slicks</Button><Button Padding="9,12" Click="PitPreset" CommandParameter="fit wets">Wets</Button></UniformGrid><TextBlock TextWrapping="Wrap" Foreground="#B7C8DF" Margin="0,8">Each selection replaces the previous tire selection. Pressure example: front left 175 kPa.</TextBlock></StackPanel></Border>

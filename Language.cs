@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 public partial class PitWindow {
- RadioButton[] Navs()=>[RadioNav,TeamNav,VoiceNav,HistoryNav,KeysNav,PitNav,OverlayNav,GuideNav,EngineerNav];
+ RadioButton[] Navs()=>[RadioNav,TeamNav,VoiceNav,HistoryNav,KeysNav,PitNav,OverlayNav,GuideNav,EngineerNav,HudNav];
  static readonly Dictionary<string,string[]> Phrases="""
 Engineer|Інженер|Инженер
 Phrasebook|Довідник фраз|Справочник фраз
@@ -22,6 +22,7 @@ RACE SESSION|ЗАЇЗД|ЗАЕЗД
 Pit service|Піт-стоп|Пит-стоп
 ON SCREEN|НА ЕКРАНІ|НА ЭКРАНЕ
 Overlays|Оверлеї|Оверлеи
+Radar|Радар|Радар
 SETTINGS|НАЛАШТУВАННЯ|НАСТРОЙКИ
 Selected services|Обрані роботи|Выбранные работы
 Buttons apply the same commands as your voice. Check the simulator after each change.|Кнопки діють так само, як голосові команди. Звір результат із піт-меню гри.|Кнопки работают как голосовые команды. Сверь результат с меню игры.
@@ -184,7 +185,7 @@ Voice model|Модель розпізнавання|Модель распозн�
  string U(string ua,string en,string ru)=>UiLanguage.SelectedIndex switch{0=>ua,2=>ru,_=>en};
  readonly Dictionary<FrameworkElement,string> originals=new();
  void Translate(DependencyObject node){
-    if(node==GuidePage||node==EngineerPage||node is RadarTools)return;
+    if(node==HudPage||node==GuidePage||node==EngineerPage||node is RadarTools)return;
     if(node is FrameworkElement el){
         string s=el switch{TextBlock t=>t.Text,Expander exp=>exp.Header as string,ContentControl c=>c.Content as string,_=>null};
         if(originals.TryGetValue(el,out var old))s=old;
@@ -205,6 +206,8 @@ Voice model|Модель розпізнавання|Модель распозн�
     Translate(this);
     radarTools?.Localize(UiLanguage.SelectedIndex);
     if(EngineerNav.IsChecked==true)BuildEngineer();
+    if(HudNav.IsChecked==true)BuildHud();
+    SyncHud();
     if(GuideNav.IsChecked==true)BuildGuide();
     Heading.Text=Navs().First(x=>x.IsChecked==true).Content.ToString();
     Mode.Content=T(demo?"Connect to iRacing":"Back to demo");

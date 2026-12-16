@@ -3,6 +3,29 @@ using System.Reflection;
 System.Text.RegularExpressions.Regex.CacheSize=256;
 int count=0;
 void Check(bool ok,[System.Runtime.CompilerServices.CallerLineNumber] int line=0){if(!ok)throw new Exception("Failed test "+(count+1)+" on line "+line);count++;}
+{
+    var drivers=HudDriver.Parse("DriverInfo:\n Drivers:\n - CarIdx: 0\n   UserName: Pace Car\n   CarIsPaceCar: 1\n - CarIdx: 7\n   UserName: Ivan Popyk\n   CarNumber: '007'\n   IRating: 2500\n   CarClassColor: 0x22ff44\n   LicString: A 3.50\n   CarClassEstLapTime: 105.4\n - CarIdx: 4\n   IsSpectator: 1\nSessionInfo:\n");
+    Check(drivers.Length==1&&drivers[0].Number=="007"&&drivers[0].Color=="#22ff44"&&drivers[0].Estimate==105.4);
+    Check(HudDriver.Strength(drivers)==2500&&HudDriver.Strength([])==0);
+    var sample=HudFrame.Demo(0);
+    Check(sample.Table(false,true,9).All(r=>r.Car.ClassName=="GT3"));
+    Check(sample.Table(false,false,3).Any(r=>r.Car.Id==6));
+    Check(Math.Abs(HudFrame.Wrap(.99)-(-.01))<.000001);
+    Check(sample.Table(true,false,7)[3].Car.Id==6);
+    var hd=new HudDelta();
+    sample.Delta=-.5;Check(hd.Update(sample,3,0)==-.5);
+    sample.Delta=.45;Check(hd.Update(sample,3,999)==-.5&&hd.Update(sample,3,1000)==.45);
+    sample.Valid=false;Check(double.IsNaN(hd.Update(sample,3,1010)));
+    sample.Last=100;sample.Best=99;
+    Check(hd.Update(sample,4,1030)==1);
+    sample.Last=101;Check(hd.Update(sample,4,1040)==1);
+    sample.Completed++;Check(hd.Update(sample,4,1050)==2);
+    for(int j=0;j<1000;j++){
+        var fr=HudFrame.Demo(j*.25);
+        var around=fr.Table(true,false,9);
+        Check(around.Length==9&&around[4].Car.Id==6&&around.SequenceEqual(around.OrderByDescending(r=>r.Gap)));
+    }
+}
 foreach(string s in new[]{"Дозаправка 20 літрів.","Заправ двадцять літрів!","Add 20 liters","Заправь двадцать литров"})Check(Radio.Parse(s)==new Order(2,20));
 foreach(string s in new[]{"не заправ 20","заправ 2.5","add 20 or 30","add 0","fuel 1000","не міняй гуму і заправ 10","do not add 20","заправ мінус 2"})Check(Radio.Parse(s)==null);
 Check(Radio.Parse("Не міняй гуму.")==new Order(7));

@@ -70,10 +70,11 @@ public partial class PitWindow {
  void Page(object sender,RoutedEventArgs e){
     EndBind("");
     var index=Array.IndexOf(Navs(),sender);
-    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage,KeysPage,PitPage,OverlayPage,GuidePage,EngineerPage};
+    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage,KeysPage,PitPage,OverlayPage,GuidePage,EngineerPage,HudPage};
     for(int i=0;i<pages.Length;i++)pages[i].Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
     Heading.Text=Navs()[index].Content.ToString();Scroll.ScrollToTop();
     if(sender==EngineerNav)BuildEngineer();
+    if(sender==HudNav)BuildHud();
     if(sender==GuideNav)BuildGuide();
     if(index==3)ReadArchive(null,null);if(index==1)Reload(null,null);
  }

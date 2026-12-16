@@ -42,5 +42,6 @@ jobs:
           path: |
             dist/PitWall.exe
             Preview.png
+            Widget*.png
             README.md
             Notices/

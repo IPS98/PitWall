@@ -90,7 +90,7 @@ public partial class PitWindow:Window {
     Status.Text=U("Демо • iRacing можна не запускати","Demo • iRacing can stay closed","Демо • iRacing можно не запускать");
     var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(45)};
     timer.Tick+=(_,_)=>Tick();timer.Start();
-    Closed+=(_,_)=>{radarEngine.Dispose();radar?.Close();timer.Stop();voice.Stop();sim.Dispose();};
+    Closed+=(_,_)=>{StopHud();radarEngine.Dispose();radar?.Close();timer.Stop();voice.Stop();sim.Dispose();};
  }
  string lastTiming="";
  async void WarmVoice(){
@@ -167,7 +167,7 @@ public partial class PitWindow:Window {
     Laps.Text="12";Render();
  }
  void Switch(object sender,RoutedEventArgs e){
-    demo=!demo;Mode.Content=T(demo?"Connect to iRacing":"Back to demo");UpdateGuide();
+    demo=!demo;SyncHud();Mode.Content=T(demo?"Connect to iRacing":"Back to demo");UpdateGuide();
     Reset();sim.Dispose();if(demo)Demo();else Refresh();
  }
  void Reset(){
