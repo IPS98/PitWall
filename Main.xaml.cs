@@ -60,6 +60,13 @@ public partial class PitWindow:Window {
  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
  public PitWindow(){
     InitializeComponent();
+    MinWidth=Math.Min(MinWidth,SystemParameters.WorkArea.Width);
+    MinHeight=Math.Min(MinHeight,SystemParameters.WorkArea.Height);
+    SizeChanged+=(_,args)=>{
+        double scale=Math.Min(1,Math.Max(.5,(args.NewSize.Width-18)/980));
+        if(Math.Abs(MainLayout.LayoutTransform.Value.M11-scale)>.001)
+            MainLayout.LayoutTransform=new System.Windows.Media.ScaleTransform(scale,scale);
+    };
     Height=Math.Min(Height,SystemParameters.WorkArea.Height);Width=Math.Min(Width,SystemParameters.WorkArea.Width);
     if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true"&&Environment.GetCommandLineArgs().Contains("--ci-test"))Loaded+=async (_,_)=>await Acceptance();
     InputLang.ItemsSource=new[]{"Українська","English","Русский","Auto"};
@@ -304,6 +311,7 @@ public partial class PitWindow:Window {
     if(!question&&PitPlan.Parse(text) is Order o){
         SubmitOrder(o,passive,microphone,text);return;
     }
+    if(topic=="radio check"){Say(NamePrefix+L("Чую тебе, прийом.","I hear you. Over.","Слышу тебя, приём."));return;}
     if(topic=="needed"){Say(Plan());return;}
     if(topic=="damage"&&StrategyRequest("які пошкодження?",passive))return;
     if(topic=="loss"&&StrategyRequest("скільки втратимо на піті?",passive))return;

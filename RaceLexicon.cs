@@ -5,18 +5,18 @@ static class RaceLexicon {
     static readonly Dictionary<string,string[]> groups=new();
     static void Group(string name,string words)=>groups.Add(name,words.Split(' '));
     static RaceLexicon(){
-        Group("gas","бак tank топлив пальн палив горюч бензин соляр газол fuel petrol gas juice літр литр liter litre горючк");
-        Group("burn","расход витрат розхід спожив випал спал трачу трат їсть жере жрет жрёт уходит йде burn consum usage using economy-per-lap");
+        Group("gas","бак tank топлив оплив пальн ального алива палив горюч бензин соляр газол fuel petrol gas juice літр литр liter litre горючк");
+        Group("burn","расход витрат витрач розхід спожив випал спал зжига сжигаю спалюю трачу трат їсть жере жрет жрёт сжига згора burn consum usage using расходую");
         Group("lap","lap круг коло кола колі кіл колах оберт");
         Group("finish","фініш финиш finish картат клетчат checkered chequered кінця конца end flag дистанц");
         Group("need","потріб треба надо нужн браку неста необхід short need requir missing");
-        Group("enough","вистач достат хват дотяг дотян протян протяг дої доед доїж enough make last stretch sufficient reach");
+        Group("enough","вистач стачить достат хват дотяг дотян протян протяг дої доед доїж enough make last stretch sufficient reach");
         Group("add","долив доліт долит долить добавить доливать залити залить додати дозаправ заправ refuel refill add top");
-        Group("save","економ эконом коном єконом беречь берегти зекон сэкон заощад зберегти save saving lift");
+        Group("save","економ эконом еканом эканом коном єконом беречь берегти зекон сэкон заощад зберегти save saving lift");
         Group("pit","піт пит бокс pit stop box service зупин останов");
         Group("exit","вийд виї виед выед выез окаж опин поверн верн выйд rejoin emerge exit return merge");
-        Group("loss","втра потер втрача програ проигра кошту стоить стои loss lose cost losing");
-        Group("place","місц мест позиц позиці їдем їду едем еду иду йду running standing place rank position order sitting");
+        Group("loss","втра потер втрача програ проигра кошту loss lose cost losing");
+        Group("place","місц мест позиц позиці позіці озиці озици їдем їду едем еду иду йду running standing place rank position order sitting");
         Group("ahead","попереду впереди спереди лідер лидер ahead leader front");
         Group("behind","позаду ззаду сзади догон наздоган переслід преслед хвост хвіст behind chasing following trailing");
         Group("gap","інтервал интервал відрив отрыв розрив разрыв дистанц відстав отстав ближ найближ ближай далеко різниц разниц секунд gap delta interval distance close catch gaining");
@@ -25,8 +25,8 @@ static class RaceLexicon {
         Group("time","врем час тайм длит трив стоял стояв занял зайня time duration long take took spent");
         Group("tire","шина шин шину гум резин покриш покрыш колес коліс балон баллон протектор каучук tyre tire rubber tread wheel");
         Group("heat","градус температур нагр гаряч горяч холод тепл прогр перегр temp heat hot cold warm");
-        Group("wear","знос износ залиш остал жив стер стёр стерл стан состоя стира знош ресурс держ трим протектор вбит убит wear worn shape condition life remaining holding rubber tread");
-        Group("weather","погод дощ дожд хмар облач опад осадк сухо мокр асфальт трек трас повіт воздух air track asphalt ambient weather rain wet forecast sunny cloud precipitation");
+        Group("wear","знос износ зношен залиш остал жив стер стёр стерл стан состоя стира знош ресурс держ трим протектор вбит убит wear worn shape condition life remaining holding rubber tread");
+        Group("weather","погод огода дощ дожд хмар облач опад осадк сухо мокр асфальт трек трас повіт воздух air track asphalt ambient weather rain wet forecast sunny cloud precipitation");
         Group("damage","повреж пошкод ушкод побит разбит розбит злам слом помял пом'яв damage broken wreck bent hurt");
         Group("done","проїх проех заверш закончи подол covered completed done finished made logged");
         Group("remaining","лиш залиш остал остав remain left more still until ещё еще");
@@ -45,7 +45,12 @@ static class RaceLexicon {
             foreach(var w in words)foreach(var x in options)if(w==x)return true;
             return false;
         }
+        if(Any("зв’язок","зв'язок","связь","связи","hear","copy","mic","microphone","микрофон","мікрофон")&&
+            Any("прийом","приймаєш","чутно","чути","перевірка","проверка","слышно","прием","приём","hear","copy","check"))return "radio check";
         if(Has("damage"))return "damage";
+        if(Any("пілот","пилот","водій","водитель","driver")&&Any("наступний","следующий","next"))return "next driver";
+        if(Any("ремонт","ремонту","ремонта","repair","repairs"))
+            return Any("додатковий","необов’язковий","необов'язковий","дополнительный","optional")?"optional repair":"repair";
         bool gas=Has("gas"),pit=Has("pit"),laps=Has("lap"),finish=Has("finish");
         if(pit&&!Has("save")){
             if(Has("exit")||Any("після","после","after")&&(Has("place")||Any("где","де","where")))return "rejoin";
@@ -65,9 +70,10 @@ static class RaceLexicon {
             if(Has("wear")||Has("ask"))return "tire wear";
         }
         if(gas&&!Any("стратегія","стратегия","strategy","план","plan"))return "fuel";
-        if(Has("best")&&Has("gap"))return "delta to best";
+        if(Any("розрив","дельта","разница","отставание","delta","gap","різниця")&&Has("best"))return "delta to best";
         if(Has("behind"))return "behind";
         if(Has("ahead")||text.Contains("in front"))return "ahead";
+        if(Any("розбивка","спліт","спліти","сплит","сплиты","сектор","сектори","сектора","splits","sector","sectors"))return "sector";
         if(Has("weather")&&(Has("heat")||!laps&&!Has("place")))return "weather";
         if(laps){
             if(Has("best"))return "best lap";
@@ -78,7 +84,6 @@ static class RaceLexicon {
             if(Has("ask")||Any("номер","number","which"))return "what lap";
         }
         if(Has("place")||Any("пелотоні","пелотоне","пелетоні","класе","класі","классе","standings","pack"))return "position";
-        if(Any("сектор","сектори","сектора","секции","спліти","сплиты","splits","sectors","sector"))return "sector";
         if(Any("стратегія","стратегию","стратегия","стратегію","стратегии","strategy","план","plan"))return "strategy";
         return "";
     }

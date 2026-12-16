@@ -291,6 +291,9 @@ foreach(var phrase in new[]{"не дозаправь по плану","запр�
 foreach(var (phrase,topic) in new[]{("сколько надо дозаправить","needed"),("сколько мне не хватает топлива до финиша","needed"),("скільки потрібно долити","needed"),("какие мы выедем после пита","rejoin"),("на якому місці опинимось після піту","rejoin"),("какое время пита","duration"),("how long was my last stop","duration"),("які пошкодження","damage"),("что у нас по повреждениям","damage"),("сколько потеряем на пите","loss")})Check(RaceIntent.Topic(phrase)==topic);
 foreach(var (key,uk,ru,en) in new[]{
  ("fuel","що там у баку","что там в баке","how much juice is left in the tank"),
+ ("fuel consumption","скільки я в середньому витрачаю пального на коло","сколько топлива расходую за круг","how much gas do I burn per lap"),
+ ("next driver","хто наступний пілот","кто следующий пилот","who is the next driver"),
+ ("optional repair","додатковий ремонт","дополнительный ремонт","optional repair"),
  ("fuel consumption","скільки спалюю за коло","сколько жрёт машина на круг","what is my average fuel burn"),
  ("enough fuel to finish","чи дотягнемо на цьому пальному до фінішу","доедем до финиша на этом топливе","can we make it to the flag on fuel"),
  ("needed","скільки бензину треба долити","сколько горючего нужно долить","how much do we need to add"),
@@ -328,4 +331,15 @@ foreach(string request in new[]{"заправте двадцять літрів"
 foreach(string request in new[]{"не залейте 20 литров","crew, do not swap both front tyres","якщо сухо замініть обидва передні","скільки залити 20 літрів","залейте 20 или 30 литров","add 20 liters unless it rains","top up with 20 or 30 liters","скажи чи варто заправити 30 літрів"})Check(PitPlan.Parse(request)==null&&PhraseBook.ExtendedOrder(request)==null&&!RaceIntent.Planned(request));
 foreach(string request in new[]{"відкоти останню зміну","отмени последнее действие","undo that"})Check(PitChange.Requested(request)&&!PitChange.Requested(request+"?"));
 Check(Sim.ValidService(2,20)&&Sim.ValidService(6,175)&&!Sim.ValidService(2,0)&&!Sim.ValidService(13,0)&&!Sim.ValidService(2,-5)&&!Sim.ValidService(7,100));
+string[] inputs={"Яка в мене витрата пального на коло?","Сколько топлива осталось?","Where are we running?","Долейте двадцать литров","Заміни праве переднє колесо","Keep current tyres"};
+var timings=new double[1200];
+for(int j=0;j<timings.Length;j++){
+    string input=inputs[j%inputs.Length];
+    long started=System.Diagnostics.Stopwatch.GetTimestamp();
+    if(RaceLexicon.IsQuestion(input))Check(RaceLexicon.Ask(input).Length>0);
+    else Check(PitPlan.Parse(input)!=null);
+    timings[j]=System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMicroseconds;
+}
+Array.Sort(timings);
+Console.WriteLine($"Parser microseconds (mixed text, 1200 runs): median {timings[600]:F1} p95 {timings[1140]:F1}");
 Console.WriteLine($"Total verified: {count}");

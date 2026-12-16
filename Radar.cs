@@ -12,6 +12,7 @@ public partial class PitWindow {
  RadarWindow radar;
  RadarFace preview=new(){Extended=true};
  readonly RadarEngine radarEngine=new();
+ (double size,double opacity,double x,double y,Rect desktop)? placement;
  double radarX=50,radarY=72;
  bool Editing=>EditRadar.IsChecked==true;
  record OverlayPrefs(double X,double Y,double Size,double Alpha);
@@ -55,11 +56,16 @@ public partial class PitWindow {
         if(radar?.IsVisible==true)radar.Hide();
         return;
     }
-    if(radar==null){radar=new RadarWindow(Editing,DropRadar,()=>EditRadar.IsChecked=false);radar.Face.Extended=true;}
+    if(radar==null){radar=new RadarWindow(Editing,DropRadar,()=>EditRadar.IsChecked=false);radar.Face.Extended=true;placement=null;}
     double size=RadarSize.Value;
-    radar.Width=size;radar.Height=size*190/300;radar.Opacity=Editing?Math.Max(.75,RadarAlpha.Value/100):RadarAlpha.Value/100;
-    radar.Left=SystemParameters.VirtualScreenLeft+(SystemParameters.VirtualScreenWidth-size)*radarX/100;
-    radar.Top=SystemParameters.VirtualScreenTop+(SystemParameters.VirtualScreenHeight-radar.Height)*radarY/100;
+    double opacity=Editing?Math.Max(.75,RadarAlpha.Value/100):RadarAlpha.Value/100;
+    var desktop=new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight);
+    if(placement!=(size,opacity,radarX,radarY,desktop)){
+        placement=(size,opacity,radarX,radarY,desktop);
+        radar.Width=size;radar.Height=size*190/300;radar.Opacity=opacity;
+        radar.Left=desktop.Left+(desktop.Width-size)*radarX/100;
+        radar.Top=desktop.Top+(desktop.Height-radar.Height)*radarY/100;
+    }
     radar.Face.Set(Editing&&!demo&&state?.Occupied!=true?example:state,Editing?U("ПЕРЕТЯГНИ","DRAG TO MOVE","ПЕРЕТАЩИ"):demo?"DEMO":"");
     if(!radar.IsVisible)radar.Show();
  }

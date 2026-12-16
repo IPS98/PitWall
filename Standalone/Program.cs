@@ -129,6 +129,8 @@ sealed class RadarPanel : Window {
         bool enabled=visible.IsChecked==true;
         var reading=engine.Read(enabled||simulation,simulation,!testing);
         var live=engine.Live;
+        int interval=simulation||editing||live?.Active==true?32:key.IsChecked==true?60:200;
+        if(timer.Interval.TotalMilliseconds!=interval)timer.Interval=TimeSpan.FromMilliseconds(interval);
         // A placement guide is only needed without an active pass. Never mask the demo.
         if(editing&&!simulation&&reading?.Occupied!=true)reading=Proximity.Side(4) with{First=0};
         string label=editing?L("ПЕРЕТЯГНИ","DRAG","ПЕРЕТАЩИ"):simulation?"DEMO":"";
