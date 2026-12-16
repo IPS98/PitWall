@@ -1,17 +1,20 @@
 // Only smooth small longitudinal changes with an unambiguous matching side.
 // Never predict a position past the latest observation.
 sealed class BarMotion {
+    public int Response=1;
+    public double Interval=16;
     Proximity shown,target;
     double previous,changed;
     public Proximity Update(Proximity next,double now){
         double dt=now-previous;
         previous=now;
         if(target!=next){target=next;changed=now;}
-        if(next?.Occupied!=true || shown==null || next.Left!=shown.Left || next.Right!=shown.Right ||
+        if(Response==0||next?.Occupied!=true || shown==null || next.Left!=shown.Left || next.Right!=shown.Right ||
            dt<0 || dt>=85 || now-changed>=85 || !Near(shown.First,next.First) ||
            (next.Left+next.Right>1 && !Near(shown.Second,next.Second)))return shown=next;
         if(next==shown)return next;
-        double blend=1-Math.Exp(-dt/22);
+        double tau=Response==2?34:Math.Clamp(Interval*.85,12,25);
+        double blend=1-Math.Exp(-dt/tau);
         double Move(double a,double b)=>Math.Abs(b-a)<.001?b:a+(b-a)*blend;
         return shown=next with{First=Move(shown.First,next.First),Second=Move(shown.Second,next.Second)};
     }

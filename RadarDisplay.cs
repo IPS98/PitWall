@@ -10,6 +10,14 @@ using System.Text.Json;
 
 class RadarFace:FrameworkElement {
  public bool Extended;
+ int palette,scaleIndex=1;
+ bool fade;
+ static readonly string[] colours=["#FF812B","#FFDA28","#FFFFFF","#FF599F"];
+ double carScale=>scaleIndex==0?.85:scaleIndex==2?1.1:1;
+ public void Theme(int colour,int size,bool entrance){
+    if(colour==palette&&scaleIndex==size&&fade==entrance)return;
+    palette=colour;scaleIndex=size;fade=entrance;InvalidateVisual();
+ }
  readonly TranslateTransform[] offsets=[new(),new()];
  internal int DrawCount {get;private set;}
  static double Y(double gap)=>-Math.Clamp(gap*10,-70,70);
@@ -24,6 +32,8 @@ class RadarFace:FrameworkElement {
     bool reuse=Extended && p!=null && Reading!=null && Label==label &&
         Reading.Left==p.Left && Reading.Right==p.Right &&
         SameKind(Reading.First,p.First) && SameKind(Reading.Second,p.Second);
+    if(fade&&p?.Occupied==true&&(Reading?.Occupied!=true||Reading.Left!=p.Left||Reading.Right!=p.Right))
+        BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(.65,1,TimeSpan.FromMilliseconds(65)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
     Reading=p;Label=label;
     if(Extended && p!=null){
         if(double.IsFinite(p.First))offsets[0].Y=Y(p.First);
@@ -45,10 +55,12 @@ class RadarFace:FrameworkElement {
         g.DrawText(text,new Point(-text.Width/2,-68));
     }
     // A contrasting keyline keeps the compact silhouette visible over kerbs.
+    g.PushTransform(new ScaleTransform(carScale,carScale));
     Box(0,0,23,46,"#F0091321",7);
     Box(0,0,19,42,"#54F2CE",6);
     Box(0,-6,15,7,"#092332",3);
     Box(0,10,14,5,"#092332",2);
+    g.Pop();
     for(int sign=-1;sign<=1;sign+=2){
         int cars=(sign<0?Reading?.Left:Reading?.Right)??0;
         for(int i=0;i<cars;i++){
@@ -58,14 +70,14 @@ class RadarFace:FrameworkElement {
                 // Above the driver means ahead. Keep the marker within the HUD.
                 if(Extended)g.PushTransform(offsets[i]);
                 double y=Extended?0:-Math.Clamp(gap*10,-48,48);
-                Box(x,y,15,46,"#F0091321",7);
-                Box(x,y,11,42,"#FF812B",5);
+                Box(x,y,15,46*carScale,"#F0091321",7);
+                Box(x,y,11,42*carScale,colours[palette],5);
                 if(Extended)g.Pop();
             }else{
                 // A broken line is a side warning without a position estimate.
                 for(int j=-1;j<=1;j++){
                     Box(x,j*28,13,25,"#F0091321",5);
-                    Box(x,j*28,9,21,"#FFAD47",4);
+                    Box(x,j*28,9,21,colours[palette],4);
                 }
             }
         }

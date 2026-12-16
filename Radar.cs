@@ -12,12 +12,17 @@ public partial class PitWindow {
  RadarWindow radar;
  RadarFace preview=new(){Extended=true};
  readonly RadarEngine radarEngine=new();
+ RadarTools radarTools;
  (double size,double opacity,double x,double y,Rect desktop)? placement;
  double radarX=50,radarY=72;
  bool Editing=>EditRadar.IsChecked==true;
  record OverlayPrefs(double X,double Y,double Size,double Alpha);
  string overlayFile=>Path.Combine(Voice.Folder,"radar.json");
  void InitModules(){
+    radarTools=new RadarTools(radarEngine,Voice.Folder,()=>demo,false);
+    radarTools.Localize(UiLanguage.SelectedIndex);
+    OverlayPage.Children.Add(radarTools);radarEngine.SideChanged+=Spot;
+    radarTools.ProfileChanged+=SetPerformance;
     radarEngine.Frame+=FastRadar;
     PreviewHost.Child=preview;
     try{
@@ -57,6 +62,7 @@ public partial class PitWindow {
         return;
     }
     if(radar==null){radar=new RadarWindow(Editing,DropRadar,()=>EditRadar.IsChecked=false);radar.Face.Extended=true;placement=null;}
+    radarTools.ApplyFace(radar.Face);
     double size=RadarSize.Value;
     double opacity=Editing?Math.Max(.75,RadarAlpha.Value/100):RadarAlpha.Value/100;
     var desktop=new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight);
@@ -66,14 +72,15 @@ public partial class PitWindow {
         radar.Left=desktop.Left+(desktop.Width-size)*radarX/100;
         radar.Top=desktop.Top+(desktop.Height-radar.Height)*radarY/100;
     }
-    radar.Face.Set(Editing&&!demo&&state?.Occupied!=true?example:state,Editing?U("ПЕРЕТЯГНИ","DRAG TO MOVE","ПЕРЕТАЩИ"):demo?"DEMO":"");
+    radar.Face.Set(Editing&&!demo&&state?.Occupied!=true?example:state,Editing?U("ПЕРЕТЯГНИ","DRAG TO MOVE","ПЕРЕТАЩИ"):demo?(radarEngine.Tape.Playing?"REPLAY":"DEMO"):"");
     if(!radar.IsVisible)radar.Show();
  }
  void FastRadar(){
     bool showing=RadarOn.IsChecked==true||OverlayPage.IsVisible||Editing;
     var sample=radarEngine.Read(showing,demo,connected);
     DisplayRadar(sample);
-    if(OverlayPage.IsVisible)preview.Set(Editing&&!demo&&sample?.Occupied!=true?example:sample,demo?"DEMO":"");
+    if(OverlayPage.IsVisible)radarTools.ApplyFace(preview);
+    if(OverlayPage.IsVisible)preview.Set(Editing&&!demo&&sample?.Occupied!=true?example:sample,demo?(radarEngine.Tape.Playing?"REPLAY":"DEMO"):"");
  }
  void UpdateModules(){
     if(PreviewHost.Child==null)return;

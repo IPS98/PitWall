@@ -70,9 +70,10 @@ public partial class PitWindow {
  void Page(object sender,RoutedEventArgs e){
     EndBind("");
     var index=Array.IndexOf(Navs(),sender);
-    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage,KeysPage,PitPage,OverlayPage,GuidePage};
+    var pages=new[]{RadioPage,TeamPage,OptionsPage,HistoryPage,KeysPage,PitPage,OverlayPage,GuidePage,EngineerPage};
     for(int i=0;i<pages.Length;i++)pages[i].Visibility=i==index?Visibility.Visible:Visibility.Collapsed;
     Heading.Text=Navs()[index].Content.ToString();Scroll.ScrollToTop();
+    if(sender==EngineerNav)BuildEngineer();
     if(sender==GuideNav)BuildGuide();
     if(index==3)ReadArchive(null,null);if(index==1)Reload(null,null);
  }
@@ -134,8 +135,6 @@ public partial class PitWindow {
     if(D("IsOnTrack")!=1||D("IsReplayPlaying")!=0){race=new();return;}
     if(!race.Update(d))return;
     SaveLap();
-    if(!master||Updates.IsChecked!=true||(busy&&!ambient)||pending!=null||checking!=null)return;
-    if(Names().Length>1&&race.DriverLaps==Cap()-1)Say(NamePrefix+L("наступний пілот ","next driver ","следующий пилот ")+NextName());
-    else if(race.Behind?.Catch<=3&&Now>announceAfter){announceAfter=Now+90000;Say(NamePrefix+RivalInfo(race.Behind,false));}
+
  }
 }

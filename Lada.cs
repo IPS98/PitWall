@@ -75,10 +75,9 @@ static class Lada {
         output.WriteSamples(samples,0,samples.Length);
     });}finally{gate.Release();}
  }
- public static async Task Speak(string text,int speaker){
-    int id=Playback.Interrupt();
-    string file=Path.Combine(Voice.Folder,Guid.NewGuid()+".wav");
-    try{await Synthesize(text,file,speaker);await Playback.Play(file,id);}
-    finally{File.Delete(file);}
+ public static void UnloadIdle(){
+    if(!gate.Wait(0))return;
+    try{session?.Dispose();session=null;}finally{gate.Release();}
  }
+ public static Task Speak(string text,int speaker)=>Playback.Cached("lada"+speaker,text,path=>Synthesize(text,path,speaker));
 }

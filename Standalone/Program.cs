@@ -14,6 +14,7 @@ sealed class RadarPanel : Window {
     string FileName=>Path.Combine(folder,"layout.json");
     Config config=new();
     readonly RadarEngine engine=new();
+    readonly RadarTools options;
     readonly Stopwatch clock=Stopwatch.StartNew();
     long lastUpdate=-100;
     (double width,double opacity,double x,double y,Rect desktop)? placement;
@@ -41,7 +42,7 @@ sealed class RadarPanel : Window {
         testing=check;
         if(!testing)try{if(File.Exists(FileName))config=JsonSerializer.Deserialize<Config>(File.ReadAllText(FileName))??new();}catch{}
         config=config with{X=Math.Clamp(config.X,0,100),Y=Math.Clamp(config.Y,0,100),Lang=Math.Clamp(config.Lang,0,2)};
-        Title="PitWall Radar 1.4";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
+        Title="PitWall Radar 2.0";Width=492;Height=Math.Min(790,SystemParameters.WorkArea.Height);
         MinWidth=420;MinHeight=350;WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Background=ColorOf("#091321");Foreground=Brushes.White;FontFamily=new("Segoe UI");FontSize=15;
         var layout=new StackPanel{Margin=new(22,18,22,16)};
@@ -49,7 +50,7 @@ sealed class RadarPanel : Window {
         var header=new DockPanel();
         DockPanel.SetDock(languages,Dock.Right);languages.VerticalAlignment=VerticalAlignment.Center;
         languages.SelectedIndex=config.Lang;header.Children.Add(languages);
-        header.Children.Add(new TextBlock{Text="PitWall Radar 1.4",FontSize=27,FontWeight=FontWeights.Bold});
+        header.Children.Add(new TextBlock{Text="PitWall Radar 2.0",FontSize=27,FontWeight=FontWeights.Bold});
         layout.Children.Add(header);
         status.Margin=new(0,6,0,10);status.Foreground=ColorOf("#61EBD2");layout.Children.Add(status);
         var preview=new StackPanel();preview.Children.Add(sample);
@@ -68,10 +69,13 @@ sealed class RadarPanel : Window {
         var tools=new WrapPanel{Margin=new(0,9,0,4)};
         Style(edit,true);Style(center,false);tools.Children.Add(edit);tools.Children.Add(center);settings.Children.Add(tools);
         layout.Children.Add(Card(settings));
+        options=new RadarTools(engine,folder,()=>demo.IsChecked==true,true);
+        options.Localize(config.Lang);engine.SideChanged+=options.Announce;
+        layout.Children.Add(Card(options));
         note.FontSize=13;note.Margin=new(2,8,2,0);layout.Children.Add(note);
         edit.Click+=(_,_)=>Toggle();
         center.Click+=(_,_)=>{config=config with{X=50,Y=50};Save();Tick();};
-        languages.SelectionChanged+=(_,_)=>{config=config with{Lang=languages.SelectedIndex};Labels();Tick();};
+        languages.SelectionChanged+=(_,_)=>{config=config with{Lang=languages.SelectedIndex};options.Localize(config.Lang);Labels();Tick();};
         visible.Unchecked+=(_,_)=>{editing=false;Labels();Tick();};
         visible.Checked+=(_,_)=>Tick();
         demo.Checked+=(_,_)=>Tick();;
@@ -127,13 +131,14 @@ sealed class RadarPanel : Window {
         wasDown=down;
         bool simulation=demo.IsChecked==true;
         bool enabled=visible.IsChecked==true;
+        options.ApplyFace(sample);
         var reading=engine.Read(enabled||simulation,simulation,!testing);
         var live=engine.Live;
         int interval=simulation||editing||live?.Active==true?32:key.IsChecked==true?60:200;
         if(timer.Interval.TotalMilliseconds!=interval)timer.Interval=TimeSpan.FromMilliseconds(interval);
         // A placement guide is only needed without an active pass. Never mask the demo.
         if(editing&&!simulation&&reading?.Occupied!=true)reading=Proximity.Side(4) with{First=0};
-        string label=editing?L("ПЕРЕТЯГНИ","DRAG","ПЕРЕТАЩИ"):simulation?"DEMO":"";
+        string label=editing?L("ПЕРЕТЯГНИ","DRAG","ПЕРЕТАЩИ"):simulation?(engine.Tape.Playing?"REPLAY":"DEMO"):"";
         string message=editing?label:!enabled?L("Вимкнено","Off","Выключено"):simulation?"DEMO":live?.Active==true?"iRacing  ·  LIVE":live?.Connected==true?L("Очікую виїзду на трасу","Waiting for track","Ожидание выезда"):L("Очікую на iRacing","Waiting for iRacing","Ожидание iRacing");
         if(status.Text!=message)status.Text=message;
         if(WindowState!=WindowState.Minimized)sample.Set(reading,label);
@@ -149,11 +154,20 @@ sealed class RadarPanel : Window {
             hud.Left=desktop.Left+(desktop.Width-hud.Width)*config.X/100;
             hud.Top=desktop.Top+(desktop.Height-hud.Height)*config.Y/100;
         }
-        hud.Face.Set(reading,label);
+        options.ApplyFace(hud.Face);hud.Face.Set(reading,label);
         if(!hud.IsVisible)hud.Show();
     }
     void Check(){
         BarMotion.Check();
+        var testTape=new RadarTape();
+        testTape.Start(100);
+        testTape.Add(100,Proximity.Side(3) with{First=-1.5});
+        testTape.Add(140,Proximity.Side(4));testTape.Add(185,Proximity.Side(1));
+        testTape.Load(testTape.Export(),500);
+        if(testTape.At(510)?.First!=-1.5||testTape.At(540)?.Left!=1||testTape.At(600)?.Occupied!=false||testTape.At(990)!=null||testTape.Playing)throw new Exception("Replay mismatch");
+        try{testTape.Load("[{},{}]"u8.ToArray(),10);throw new Exception("Invalid recording accepted");}catch(InvalidDataException){}
+        foreach(var mode in new[]{0,2,1}){engine.Limit=new[]{30,60,144}[mode];engine.Response=mode;}
+        options.Localize(1);options.Localize(2);options.Localize(0);
         Toggle();
         if(hud?.IsVisible!=true||!hud.Editable)throw new Exception("Edit mode");
         hud.Left=SystemParameters.VirtualScreenLeft+40;Drop();Toggle();

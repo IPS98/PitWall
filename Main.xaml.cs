@@ -24,7 +24,7 @@ public partial class PitWindow:Window {
  PitChange lastChange;
  PitMenu sentMenu,restoreTarget;
  long questionId;
- void ClearChanges(){lastChange=null;sentMenu=restoreTarget=null;questionId++;}
+ void ClearChanges(){conversation.Reset();coach=new();lastChange=null;sentMenu=restoreTarget=null;questionId++;}
  void Remember(PitMenu before,PitMenu after,Order order){
     if(before!=null&&before.Apply(order).Matches(after)&&!before.Matches(after))
         lastChange=new(before,after,Now+60000);
@@ -85,7 +85,7 @@ public partial class PitWindow:Window {
     };
     // Keep hot multilingual patterns resident across commands.
     System.Text.RegularExpressions.Regex.CacheSize=Math.Max(256,System.Text.RegularExpressions.Regex.CacheSize);
-    ModelState();Demo();InitOptions();InitModules();
+    ModelState();Demo();InitOptions();InitModules();StartEngineer();
     Voice.Configure(CpuOnly.IsChecked==true);Loaded+=(_,_)=>WarmVoice();
     Status.Text=U("Демо • iRacing можна не запускати","Demo • iRacing can stay closed","Демо • iRacing можно не запускать");
     var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(45)};
@@ -95,7 +95,7 @@ public partial class PitWindow:Window {
  string lastTiming="";
  async void WarmVoice(){
     lastTiming="";
-    if(!master||!Voice.Ready||!IsLoaded)return;
+    if(!master||!Voice.Ready||!IsLoaded||performance==0)return;
     try{await voice.Preload();}
     catch(Exception ex){Status.Text="Whisper • "+ex.GetBaseException().Message;}
  }
@@ -129,6 +129,7 @@ public partial class PitWindow:Window {
     else if(!s.StartsWith("› "))Status.Text=s;
     if(!master||!talk||Speak.IsChecked!=true||(recording&&!ambient))return;
     try{
+        voiceIdle=Now;
         s=Spoken.Clean(spoken??s,OutputLang.SelectedIndex);if(s.Length==0)return;
         if(ambient&&recording){revision++;voice.Stop();}
         if((SelectedPack is {Ready:false}||OutputLang.SelectedIndex==0&&!Lada.Ready&&Voices.SelectedIndex<=2)&&!downloadingVoice)
@@ -181,7 +182,9 @@ public partial class PitWindow:Window {
     if(D("IsOnTrack")==1 && D("IsReplayPlaying")==0)
         stint.Track((int)D("LapCompleted"),D("FuelLevel"),D("OnPitRoad")==1);
     else stint=new();
-    Render();
+    if(!busy&&checking==null)ReportLap();
+    if(WindowState!=WindowState.Minimized&&(Now>=uiDue||checking!=null)){Render();uiDue=Now+UiPeriod;}
+    else if(RadarOn.IsChecked==true)FastRadar();
     var menu=PitMenu.Read(d);
     if(D("OnPitRoad")!=0||D("IsReplayPlaying")!=0||D("IsOnTrack")!=1){
         lastChange=null;
@@ -200,7 +203,7 @@ public partial class PitWindow:Window {
         }
     }
     if(Range>3)warning=false;
-    if(master&&Range<=2.5&&!warning&&Alerts.IsChecked==true&&pending==null&&checking==null&&(!busy||ambient)){
+    if(Allowed(0)&&D("IsOnTrack")==1&&D("IsReplayPlaying")==0&&D("OnPitRoad")==0&&master&&Range<=2.5&&!warning&&Alerts.IsChecked==true&&pending==null&&checking==null&&(!busy||ambient)){
         warning=true;Say(NamePrefix+L("Мало пального. ","Low fuel. ","Мало топлива. ")+Fuel());
     }
  }
@@ -298,7 +301,7 @@ public partial class PitWindow:Window {
     if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
     questionId++;Heard.Text=text;Say("› "+text,false);
     if(string.IsNullOrWhiteSpace(text)||text.Length>400){Say(L("Повтори коротше.","Please repeat briefly.","Повтори короче."));return;}
-    if(NameRequest(text,passive,microphone))return;
+    if(NameRequest(text,passive,microphone)){conversation.Reset();return;}
     if(!connected){Say(T("Waiting")+" • iRacing",false);return;}
     if(PitChange.Requested(text)){
         if(AllowPit.IsChecked==true&&(!passive||Listening.SelectedIndex==1||AmbientPit.IsChecked==true))UndoPit();
@@ -306,8 +309,21 @@ public partial class PitWindow:Window {
     }
     pending=null;
     var clean=Radio.Clean(text);
+    var follow=conversation.Follow(clean,Now);
+    int extra=RadioContext.Reserve(text,conversation.Fuel(Now));
+    if(extra>0&&(!RaceIntent.Planned(text)||extra>1)){
+        conversation.Reset();CalculatedFuel(extra,passive);return;
+    }
+    conversation.Reset();
+    if(!passive&&tune.Aliases.TryGetValue(clean,out var alias)){
+        if(alias.StartsWith("!")){
+            if(!text.Contains('?')&&AllowPit.IsChecked==true&&(alias.StartsWith("!change ")||alias=="!no tires")&&PitPlan.Parse(alias[1..]) is Order proposal){
+                pending=proposal;deadline=Now+12000;Say(Describe(proposal)+L(". Підтвердь",". Confirm",". Подтверди"));return;
+            }
+        }else follow=alias;
+    }
     bool question=RaceLexicon.IsQuestion(text.Trim());
-    string topic=CommandGuide.Topic(clean);
+    string topic=follow.Length>0?follow:CommandGuide.Topic(clean);
     if(topic.Length>0)question=true;
     else if(question)topic=RaceLexicon.Ask(clean);
     if(microphone&&!question&&RaceLexicon.UnclearUnit(text)){
@@ -316,12 +332,18 @@ public partial class PitWindow:Window {
     if(!question&&PitPlan.Parse(text) is Order o){
         SubmitOrder(o,passive,microphone,text);return;
     }
+    if(topic.Length==0&&!RegexPitIntent(clean)&&!RaceIntent.Planned(text)&&PhraseBook.ExtendedOrder(text)==null)
+        topic=RadioContext.Approximate(clean);
+    if(topic.Length>0)conversation.Set(topic,Now);
     if(topic=="radio check"){Say(NamePrefix+L("Чую тебе, прийом.","I hear you. Over.","Слышу тебя, приём."));return;}
     if(topic=="needed"){Say(Plan());return;}
     if(topic=="damage"&&StrategyRequest("які пошкодження?",passive))return;
     if(topic=="loss"&&StrategyRequest("скільки втратимо на піті?",passive))return;
     if(topic=="rejoin"){Say(Rejoin());return;}
-    if(topic==""&&StrategyRequest(question?clean+"?":text,passive))return;
+    if(topic==""&&StrategyRequest(question?clean+"?":text,passive)){
+        if(RaceIntent.Topic(clean)=="needed")conversation.Set("needed",Now);
+        return;
+    }
     if(!question&&PhraseBook.ExtendedOrder(text) is Order extended){
         if(passive){Say(L("Затисни кнопку розмови.","Hold push to talk.","Зажми кнопку разговора."));return;}
         SubmitOrder(extended,false,microphone,text);return;
@@ -346,7 +368,7 @@ public partial class PitWindow:Window {
             $"To finish without refuelling save {saving} liters per lap. Target {goal} liters with no reserve.",
             $"До финиша без дозаправки экономь {saving} л на круге. Цель до {goal} л без запаса."));return;
     }
-    if(topic.Length==0)s=Natural.Query(s);
+    if(topic.Length==0){s=Natural.Query(s);conversation.Set(s,Now);}
     if(s=="fuel consumption"){
         double average=stint.Avg(5);
         Say(double.IsFinite(average)&&average>0?F(average,"0.00")+L(" літра на коло."," liters per lap."," литра на круг."):UnknownRadio());return;
@@ -379,7 +401,7 @@ public partial class PitWindow:Window {
     else if(Has("strategy","стратег","фініш","финиш","finish"))Say(Plan());
     else if(Has("скільки полива залишилось","скільки лишилось","сколько горючего","на сколько кругов","пальн","палив","палива","топлива","скільки бензину","бензин","топлив","скільки кіл","сколько круг","fuel left","how much fuel","how much gas","how many laps")||s=="fuel")Say(Fuel());
     else if(Has("додай","заправ","долий","літр","литр","гума","гуму","резину","add ","liter","litre","tyres","tires"))Say(L("Змін немає. Уточни одну команду.","No changes. Repeat one command.","Без изменений. Уточни одну команду."));
-    else Say(L("Не зрозумів. Змін немає.","Unrecognized. No changes.","Не понял. Без изменений."));
+    else Miss(text,passive);
  }
  void Cancel(object sender,RoutedEventArgs e){if(pending!=null){pending=null;Say(L("Скасовано","Cancelled","Отменено"));}}
  void Confirm(object sender,RoutedEventArgs e){
@@ -412,8 +434,9 @@ public partial class PitWindow:Window {
     Reply.Text=L("Перевіряю піт-меню…","Checking pit menu…","Проверяю пит-меню…");
  }
  void Tick(){
+    Diagnostics();
     if(Now>=next){
-        next=Now+(demo?500:connected?200:750);
+        next=Now+(demo?UiPeriod:connected?200:750);
         if(!demo||WindowState!=WindowState.Minimized)Refresh();
         else if(RadarOn.IsChecked==true)FastRadar();
     }
@@ -432,7 +455,7 @@ public partial class PitWindow:Window {
  }
  async void Listen(bool passive=false){
     if(!master)return;
-    if(!passive){Playback.Interrupt();}
+    if(!passive){pttEnd=0;Playback.Interrupt();}
     ambient=passive;int rev=revision,listen=Listening.SelectedIndex;
     long initialQuestion=questionId;var awaiting=pending;busy=recording=true;start=Now;int generation=epoch;
     try{
@@ -442,7 +465,8 @@ public partial class PitWindow:Window {
         pttOpened=!passive&&PttSound.IsChecked==true;
         if(pttOpened)KeySound(true);
         var bytes=await captureTask.WaitAsync(TimeSpan.FromSeconds(13));
-        recording=false;
+        recording=false;voiceIdle=Now;
+        if(!passive&&pttEnd<start)pttEnd=Now;
         if(rev!=revision||passive&&(Now<mutedUntil||pending!=null||checking!=null))return;
         MicState.Text=T("Recognizing…");
         voice.ShortCommands=ShortCommands.IsChecked==true;
@@ -457,7 +481,7 @@ public partial class PitWindow:Window {
             s=match.Groups[1].Value;
         }
         if(!passive&&PttSound.IsChecked==true)pttReply=questionId+1;
-        if(watch.ElapsedMilliseconds>12000&&(PitPlan.Parse(s)!=null||RaceIntent.Planned(s)||PhraseBook.ExtendedOrder(s)!=null||PitChange.Requested(s))){
+        if(watch.ElapsedMilliseconds>12000&&(RadioContext.Reserve(s,true)>0||tune.Aliases.ContainsKey(Radio.Clean(s))||PitPlan.Parse(s)!=null||RaceIntent.Planned(s)||PhraseBook.ExtendedOrder(s)!=null||PitChange.Requested(s))){
             Heard.Text=s;Say(L("Команда застаріла. Повтори.","Command expired. Please repeat.","Команда устарела. Повтори."));return;
         }
         Run(s,passive,true);

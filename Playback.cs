@@ -81,9 +81,37 @@ static class Playback {
     current?.Stop();
     return ++generation;
  }
+ public static event Action Started;
+ static readonly Dictionary<(string,string,float),byte[]> cache=[];
+ static int bytes;
+ public static int CacheLimit=8;
+ public static int Hits;
+ public static void ClearCache(){cache.Clear();bytes=0;}
+ public static async Task Cached(string voice,string text,Func<string,Task> create){
+    int id=Interrupt();
+    var key=(voice,text,Rate);
+    if(!cache.TryGetValue(key,out var audio)){
+        string path=Path.Combine(Voice.Folder,Guid.NewGuid()+".wav");
+        try{await create(path);if(id!=generation)return;audio=await File.ReadAllBytesAsync(path);}
+        finally{File.Delete(path);}
+        if(id!=generation)return;
+        if(audio.Length<=1024*1024&&Rate==key.Item3){
+            while(cache.Count>0&&(bytes+audio.Length>CacheLimit*1048576||cache.Count>=64)){
+                var first=cache.First();bytes-=first.Value.Length;cache.Remove(first.Key);
+            }
+            cache[key]=audio;bytes+=audio.Length;
+        }
+    }else Hits++;
+    using var wav=new WaveFileReader(new MemoryStream(audio,false));
+    await Output(wav.ToSampleProvider(),id);
+ }
  public static async Task Play(string path,int id){
     if(id!=generation)return;
     using var file=new AudioFileReader(path);
+    await Output(file,id);
+ }
+ static async Task Output(ISampleProvider file,int id){
+    if(id!=generation)return;
     using var output=new WaveOutEvent{DeviceNumber=Device,DesiredLatency=100};
     var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     output.PlaybackStopped+=(_,e)=>{if(e.Exception!=null)done.TrySetException(e.Exception);else done.TrySetResult();};
@@ -91,7 +119,7 @@ static class Playback {
     if(Filter)samples=new RadioFilter(samples,!SkipIntro);
     output.Init(samples);
     current=output;
-    try{output.Play();await done.Task.WaitAsync(TimeSpan.FromSeconds(90));}
+    try{output.Play();Started?.Invoke();await done.Task.WaitAsync(TimeSpan.FromSeconds(90));}
     finally{if(output==current)current=null;}
  }
  public static async Task Sapi(string text,string code,string selected){

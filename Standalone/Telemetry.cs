@@ -16,6 +16,7 @@ sealed class Telemetry : IDisposable {
     int revision=-1,variables,table,last=-1;
     long changed,retry;
     double length;
+    public int Tick=>last;
     public bool Active {get;private set;}
     public bool Connected {get;private set;}
     public void Dispose(){

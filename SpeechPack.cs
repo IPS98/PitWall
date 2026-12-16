@@ -85,8 +85,9 @@ record SpeechPack(string Name,string Code,string Hash,string Tier="medium-int8")
             try{if(wav.NumSamples<100||!wav.SaveToWaveFile(path))throw new IOException("Voice synthesis failed");}finally{wav.Dispose();}
         }
     });
-    public async Task Speak(string text){
-        int id=Playback.Interrupt();string path=Path.Combine(Voice.Folder,Guid.NewGuid()+".wav");
-        try{await Synthesize(text,path);await Playback.Play(path,id);}finally{File.Delete(path);}
+    public static void UnloadIdle(){
+        if(!System.Threading.Monitor.TryEnter(gate))return;
+        try{engine?.Dispose();engine=null;current=null;}finally{System.Threading.Monitor.Exit(gate);}
     }
+    public Task Speak(string text)=>Playback.Cached(Package,text,path=>Synthesize(text,path));
 }

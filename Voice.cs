@@ -42,6 +42,11 @@ class Voice {
     else RuntimeOptions.RuntimeLibraryOrder=[RuntimeLibrary.Vulkan,RuntimeLibrary.Cpu];
  }
  public string Backend=>RuntimeOptions.LoadedLibrary?.ToString()??"";
+ public int Threads=Math.Clamp(Environment.ProcessorCount/2,1,6);
+ public void UnloadIdle(){
+    if(!modelGate.Wait(0))return;
+    try{factory?.Dispose();factory=null;loaded=null;}finally{modelGate.Release();}
+ }
  public bool ShortCommands;
  void EnsureModel(string path){
     if(path==loaded&&factory!=null)return;
@@ -101,7 +106,7 @@ class Voice {
         "en"=>"Race engineer, pit stop, tires, refuel, liters, position, weather, radio check, my name, tire change, front, rear, left, right.",
         _=>"iRacing."
     };
-    var builder=factory.CreateBuilder().WithLanguage(language).WithPrompt(prompt).WithTemperature(0f).WithThreads(Math.Clamp(Environment.ProcessorCount/2,1,6));
+    var builder=factory.CreateBuilder().WithLanguage(language).WithPrompt(prompt).WithTemperature(0f).WithThreads(Threads);
     if(ShortCommands&&audio.Length<=16000*6){
         builder.WithAudioContextSize(512).WithTemperatureInc(0f).WithSingleSegment();
     }

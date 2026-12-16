@@ -60,6 +60,22 @@ public partial class PitWindow {
         BeginBind(0,false);Assign(118,"");Require(K(0)=="F7","Keyboard remap");
         Defaults(null,null);
         Require(Direct.IsChecked==true,"Direct default");
+        foreach(var triple in new[]{
+            ("Скільки пального?","А до фінішу вистачить?","Тоді заправ із запасом на два кола"),
+            ("Сколько топлива?","А до финиша хватит?","Тогда заправь с запасом на два круга"),
+            ("Fuel","Can we make it?","Then refuel with two extra laps")}){
+            Run(triple.Item1);Run(triple.Item2);
+            Require(Reply.Text.Contains("14")&&D("PitSvFuel")==12,"Follow-up fuel question "+triple.Item2);
+            Run(triple.Item3,false,true);Require(D("PitSvFuel")==17,"Two-lap reserve "+triple.Item3);
+            Run("undo");Require(D("PitSvFuel")==12,"Undo reserve");
+            Run(triple.Item3,false,true);Require(D("PitSvFuel")==12,"Reject missing context");
+        }
+        Run("Fuel");Run("Then refuel with two extra laps",true,true);Require(D("PitSvFuel")==12,"No passive context write");
+        tune.Aliases["мій маячок"]="!change front";
+        Run("Мій маячок");Require(pending?.Plan?.Mask==3&&D("PitSvFlags")==31,"Personal command awaits confirmation");
+        Run("undo");tune.Aliases.Remove("мій маячок");
+        Run("Заміни front right шину");Require(D("PitSvFlags")==18,"Mixed language command");Run("undo");
+        Demo();
         BarMotion.Check();
         foreach(var (phrase,value) in new[]{("Підкажи, скільки в баку?","18.5"),("Сколько жрёт на круг?","2.50"),("How hot are my tyres?","84"),("Что выбрано на пите?","12"),("Скільки ще кіл до кінця?","12"),("Where are we running?","7")}){
             Run(phrase,false,true);

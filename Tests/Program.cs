@@ -397,4 +397,40 @@ foreach(var item in CommandGuide.Entries){
     }
 }
 Console.WriteLine($"Phrase guide {CommandGuide.Entries.Count} intents, {checkedPhrases} examples");
+var dialogState=new RadioContext();
+dialogState.Set("fuel",1000);
+Check(dialogState.Follow("а до фінішу вистачить",3000)=="enough fuel to finish");
+Check(dialogState.Follow("а до финиша хватит",3000)=="enough fuel to finish");
+Check(dialogState.Follow("and in laps",3000)=="fuel range");
+Check(dialogState.Follow("and in laps",31000)=="");
+foreach(var phrase in new[]{"Тоді заправ із запасом на два кола","Тогда заправь с запасом на два круга","Then refuel with two extra laps"}){
+    Check(RadioContext.Reserve(phrase,true)==2&&RadioContext.Reserve(phrase,false)==0);
+    Check(RadioContext.Reserve(phrase+"?",true)==0);
+}
+Check(RadioContext.Reserve("долей по плану плюс два круга",false)==2);
+foreach(var invalid in new[]{"не заправ із запасом на два кола","тогда плюс два круга","тоді заправ плюс 6 кіл","refuel to finish plus two or three laps","refuel with zero laps","fuel remaining"})Check(RadioContext.Reserve(invalid,true)==0);
+Check(RadioContext.Litres(12,18.5,2.5,100,2)==17);
+Check(RadioContext.Litres(12,18.5,2.5,30,2)==-1);
+Check(RadioContext.Litres(12,double.NaN,2.5,100,1)==-1);
+Check(RadioContext.Litres(3,20,2.5,80,2)==0);
+Check(RadioContext.Approximate("скільки пальног")=="fuel");
+Check(RadioContext.Approximate("last lpa")=="last lap");
+Check(RadioContext.Approximate("какая погод")=="weather");
+Check(RadioContext.Approximate("заправ 20")=="");
+Check(RadioContext.CanAlias("мій маячок")&&!RadioContext.CanAlias("не міняй гуму")&&!RadioContext.CanAlias("add 20"));
+var raceCoach=new RaceCoach();
+var pulse=new RacePulse(4,110,2,30,10,15,.1,.05);
+Check(raceCoach.Update(pulse,1000,2,255,true)==null);
+Check(raceCoach.Update(pulse with{Lap=5,Best=109},2000,2,255,true)?.Kind==3);
+Check(raceCoach.Update(pulse with{Lap=6,Temp=36},3000,2,255,true)==null);
+Check(raceCoach.Update(pulse with{Lap=7,StintLeft=3},20000,1,255,true)?.Kind==6);
+Check(raceCoach.Update(pulse with{Lap=8,Catch=3},100000,0,255,true)==null);
+for(int k=1;k<8;k++){
+    var coachTest=new RaceCoach();
+    coachTest.Update(pulse,0,3,1<<k,true);
+    var changedPulse=pulse with{Lap=5,Best=109,Burn=2.2,Temp=34,StintLeft=1,Catch=2,Pace=.4};
+    Check(coachTest.Update(changedPulse,50000,3,1<<k,true)?.Kind==k);
+    Check(coachTest.Update(changedPulse,100000,3,1<<k,true)==null);
+    Check(coachTest.Update(changedPulse with{Lap=6},150000,3,1<<k,false)==null);
+}
 Console.WriteLine($"Total verified: {count}");

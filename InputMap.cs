@@ -177,6 +177,6 @@ public partial class PitWindow {
     if(!pressed[0])manualQueued=false;
     if(pressed[0]&&manualQueued&&!busy&&!calibrating&&Voice.Ready&&checking==null){manualQueued=false;Listen();}
     if(!calibrating&&!busy&&Voice.Ready&&Listening.SelectedIndex>0&&Now>mutedUntil&&pending==null&&checking==null&&!pressed[0])Listen(true);
-    if(recording&&((!ambient&&!pressed[0])||Now-start>9000)){recording=false;voice.Stop();if(!ambient&&pttOpened){pttOpened=false;KeySound(false);}MicState.Text=T("Recognizing…");}
+    if(recording&&((!ambient&&!pressed[0])||Now-start>9000)){recording=false;if(!ambient)pttEnd=Now;voice.Stop();if(!ambient&&pttOpened){pttOpened=false;KeySound(false);}MicState.Text=T("Recognizing…");}
  }
 }

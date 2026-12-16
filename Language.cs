@@ -1,8 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 public partial class PitWindow {
- RadioButton[] Navs()=>[RadioNav,TeamNav,VoiceNav,HistoryNav,KeysNav,PitNav,OverlayNav,GuideNav];
+ RadioButton[] Navs()=>[RadioNav,TeamNav,VoiceNav,HistoryNav,KeysNav,PitNav,OverlayNav,GuideNav,EngineerNav];
  static readonly Dictionary<string,string[]> Phrases="""
+Engineer|Інженер|Инженер
 Phrasebook|Довідник фраз|Справочник фраз
 Profile and languages|Профіль і мови|Профиль и языки
 Command shortcuts|Кнопки команд|Кнопки команд
@@ -183,7 +184,7 @@ Voice model|Модель розпізнавання|Модель распозн�
  string U(string ua,string en,string ru)=>UiLanguage.SelectedIndex switch{0=>ua,2=>ru,_=>en};
  readonly Dictionary<FrameworkElement,string> originals=new();
  void Translate(DependencyObject node){
-    if(node==GuidePage)return;
+    if(node==GuidePage||node==EngineerPage||node is RadarTools)return;
     if(node is FrameworkElement el){
         string s=el switch{TextBlock t=>t.Text,Expander exp=>exp.Header as string,ContentControl c=>c.Content as string,_=>null};
         if(originals.TryGetValue(el,out var old))s=old;
@@ -202,6 +203,8 @@ Voice model|Модель розпізнавання|Модель распозн�
  }
  void Localize(){
     Translate(this);
+    radarTools?.Localize(UiLanguage.SelectedIndex);
+    if(EngineerNav.IsChecked==true)BuildEngineer();
     if(GuideNav.IsChecked==true)BuildGuide();
     Heading.Text=Navs().First(x=>x.IsChecked==true).Content.ToString();
     Mode.Content=T(demo?"Connect to iRacing":"Back to demo");
