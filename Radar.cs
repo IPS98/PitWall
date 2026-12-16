@@ -76,7 +76,7 @@ public partial class PitWindow {
     if(!radar.IsVisible)radar.Show();
  }
  void FastRadar(){
-    bool showing=RadarOn.IsChecked==true||OverlayPage.IsVisible||Editing;
+    bool showing=RadarOn.IsChecked==true||OverlayPage.IsVisible||Editing||radarEngine.Tape.Recording||radarEngine.Tape.Playing;
     var sample=radarEngine.Read(showing,demo,connected);
     DisplayRadar(sample);
     if(OverlayPage.IsVisible)radarTools.ApplyFace(preview);

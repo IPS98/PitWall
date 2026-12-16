@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.19 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.23 RC1 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -149,3 +149,21 @@ The radar does not request continuous animation frames on a clear track. The rea
 Open **Phrasebook** to search by words from an example or reply. Choose a category, language and question or command filter. Expand a card to compare variants in all three languages. The guide is read-only. Replies illustrate a possible session, and live answers depend on available telemetry. The shared catalogue is in CommandGuide.cs. Its entries are finite examples, while grammatical word order, amounts, names and compound orders can produce additional sentences.
 
 Both radar windows now read car positions and pit flags in bulk. The Windows workflow compares a 64-car buffer against scalar SDK reads, including ambiguous traffic and cars in pit lane. The benchmark measures telemetry processing only.
+
+## 0.23 RC1 and Radar 2.0
+
+Open **Engineer** to configure a profile, recognition threads and announcements. The default Balanced profile targets up to 60 radar updates per second and 3 main dashboard refreshes per second. Eco targets 30 and 1, Performance 144 and 5. Actual rates depend on WPF, display refresh and available CPU time. The game SDK can supply fewer samples. Controls and service acknowledgments have their own cadence. Eco loads Whisper on demand and unloads idle speech resources after about a minute. Repeated neural voice clips use a bounded RAM cache. The panel shows process CPU and working set, recognition time and PTT release to playback start when available.
+
+### Voice and context
+
+Try “Fuel”, “Can we make it?”, then “Then refuel with two extra laps”. Each follow-up must arrive within 30 seconds. A one to five lap reserve needs an explicit fuel instruction and either fuel context or an explicit plan. In the default demo, two reserve laps mean 17 L. A stale, conditional, uncertain or oversized request should never be assumed to have succeeded. Check service readback. Approximate phrase matching answers questions only. It is a rule-based classification, not a transcription probability.
+
+Personal shortcuts map a short phrase to a question or tyre selection. Use PTT or typed input. Custom tyre shortcuts always require confirmation. The optional unmatched history keeps up to 80 typed or PTT transcripts under %LOCALAPPDATA%/PitWall. It stores no microphone audio. Clear the list from Engineer. Voice settings, aliases and the list are local to this installation.
+
+Quiet keeps the low-fuel alert. Balanced adds rival and stint updates. Race Engineer adds personal best, consumption changes, temperature changes and fuel-saving targets. Custom enables individual switches. Existing speech, low-fuel and race announcement switches still apply. A separate optional side call is under Overlays. Keep checking mirrors and use the simulator spotter.
+
+### Radar recording
+
+Open Overlays or scroll down in the standalone app. Enable the radar, press Record, then Stop and Save. The .pwr file stores up to 10 minutes or 50,000 samples of relative time, side signal and estimated offsets before smoothing. It contains no names or audio. Recordings remain in memory only until saved. Use Demo and Replay to inspect a file. Live data never comes from a recording. This cannot recreate GPU stalls, network delays before observation or the full session. HUD counts processed render callbacks, not game FPS. Skipped SDK ticks may result from sampling cadence. Standalone side announcements require a matching local Windows SAPI language. They start disabled.
+
+See [the deferred roadmap](ROADMAP.md).

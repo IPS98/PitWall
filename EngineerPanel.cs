@@ -40,6 +40,7 @@ public partial class PitWindow {
         catch(Exception e){Status.Text=e.Message;}
     }
     void Miss(string text,bool passive){
+        MatchInfo.Text=U("Немає збігу","No match","Нет совпадения");
         if(tune.Journal&&!passive&&text.Length is >0 and <=240){
             missedPhrases.Remove(text);missedPhrases.Add(text);if(missedPhrases.Count>80)missedPhrases.RemoveAt(0);
             try{Directory.CreateDirectory(Voice.Folder);LocalSettings.Write(MissFile,JsonSerializer.Serialize(missedPhrases));}catch(Exception ex){Status.Text=ex.Message;}
@@ -103,6 +104,9 @@ public partial class PitWindow {
         }
         alerts.Children.Add(checks);Update();
         Hint(alerts,U("Для звуку ввімкни асистента та голос. Також діють перемикачі пального й оголошень у профілі. Попередження збоку налаштовуються в Оверлеях.","Enable the assistant and speech. Profile switches for fuel and announcements still apply. Configure side calls in Overlays.","Включи ассистента и голос. Действуют переключатели топлива и объявлений профиля. Боковые предупреждения в Оверлеях."));
+        var contextHelp=Section(U("Уточнення протягом 30 секунд","Follow up within 30 seconds","Уточнения в течение 30 секунд"));
+        Hint(contextHelp,U("Скільки пального? → А до фінішу вистачить? → Тоді заправ із запасом на два кола.","Fuel → Can we make it? → Then refuel with two extra laps.","Сколько топлива? → А до финиша хватит? → Тогда заправь с запасом на два круга."));
+        Hint(contextHelp,U("Резерв 1–5 кіл. Нечіткий збіг використовується лише для запитань.","Reserve 1–5 laps. Fuzzy matches can only answer questions.","Запас 1–5 кругов. Неточное совпадение только для вопросов."));
         var phrases=Section(U("Власні фрази","Personal phrases","Свои фразы"));
         Hint(phrases,U("Окрема коротка фраза для запиту. Піт-команди зі словника завжди потребують підтвердження. Для мікрофона використовуй PTT.","Choose a unique shortcut. Personal pit shortcuts always require confirmation. Use push to talk for voice.","Выбери уникальную фразу. Свои пит-команды всегда требуют подтверждения. Для голоса используй PTT."));
         var field=new TextBox{MaxLength=64};phrases.Children.Add(field);

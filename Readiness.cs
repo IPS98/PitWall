@@ -15,15 +15,20 @@ public partial class PitWindow {
  void ShowMicResult(string text,long ms){
     string transcript=string.IsNullOrWhiteSpace(text)?T("No speech detected"):text;
     string action="";
-    if(RadioCheck(text))action=U("Перевірка зв’язку","Radio check","Проверка связи");
+    string rawKey=Radio.Clean(text);
+    string DescribeTopic(string key)=>CommandGuide.Entries.FirstOrDefault(e=>e.Key==key)?.Examples[Math.Max(0,UiLanguage.SelectedIndex)][0]??key;
+    if(RadioCheck(text)||RadioContext.ClippedCheck(text))action=U("Перевірка зв’язку","Radio check","Проверка связи");
     else if(VoiceName(text) is string name)action=U("Ім’я","Name","Имя")+" · "+name;
     else if(IsNameQuery(text))action=T("Who am I");
-    else if(CommandGuide.Topic(Radio.Clean(text)) is {Length:>0} known)action=known;
+    else if(tune.Aliases.TryGetValue(rawKey,out var alias))action=DescribeTopic(alias);
+    else if(CommandGuide.Topic(rawKey) is {Length:>0} known)action=DescribeTopic(known);
+    else if(RadioContext.Reserve(text,conversation.Fuel(Now)) is int extra&&extra>0)action=U("Резерв у колах","Reserve laps","Запас в кругах")+" · "+extra;
     else if(RaceIntent.Planned(text))action=Plan();
     else if(RaceIntent.Topic(Radio.Clean(text)) is {Length:>0} topic)action=topic;
     else if((PitPlan.Parse(text)??PhraseBook.ExtendedOrder(text)) is Order order)
         action=order.Mode==2&&!Radio.HasLitres(text)?U("Повтори з одиницею виміру","Repeat with units","Повтори с единицей измерения"):Describe(order);
     else if(PitChange.Requested(text))action=T("Undo last change");
+    else if(RadioContext.Approximate(rawKey) is {Length:>0} similar)action="≈ "+DescribeTopic(similar);
     else if(RegexPitIntent(Radio.Clean(text)))action=U("Неоднозначна команда","Unclear command","Неоднозначная команда");
     MicReport.Text=$"«{transcript}»"+(action.Length>0?"  →  "+action:"")+$"   ·   {ms} ms   ·   "+U("Лише тест","Test only","Только тест");
  }

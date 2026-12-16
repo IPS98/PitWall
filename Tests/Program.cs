@@ -397,6 +397,10 @@ foreach(var item in CommandGuide.Entries){
     }
 }
 Console.WriteLine($"Phrase guide {CommandGuide.Entries.Count} intents, {checkedPhrases} examples");
+foreach(string orderText in new[]{"перевзуйте передні шини","поміняймо передні колеса","переобуйте передние шины","замініть front tires","replace the tyres on the front axle"}){
+    Check(PitPlan.Parse(orderText)?.Plan?.Mask==3);
+    Check(PitPlan.Parse(orderText+"?")==null);
+}
 var dialogState=new RadioContext();
 dialogState.Set("fuel",1000);
 Check(dialogState.Follow("а до фінішу вистачить",3000)=="enough fuel to finish");

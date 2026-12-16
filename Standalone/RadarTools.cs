@@ -112,6 +112,7 @@ sealed class RadarTools:StackPanel{
         Children.Add(diag);
         Children.Add(new TextBlock{Text=L("Запис до 10 хв. Зберігаються час, бік і відступи. Відтворення лише в демо. Δ SDK — пропущені відліки від підключення.","Up to 10 min of timing, side and offsets. Replay in Demo only. Δ SDK counts skipped ticks since connection.","До 10 мин. Запись времени, стороны и смещений. Просмотр только в демо. Δ SDK — пропущенные отсчёты с подключения."),Foreground=Brushes.LightSteelBlue,TextWrapping=TextWrapping.Wrap,FontSize=12});
         var row=new WrapPanel();Children.Add(row);Children.Add(info);
+        if(standalone)Children.Add(new TextBlock{Text=L("Для голосу потрібна відповідна мова Windows SAPI.","Side calls require a matching Windows SAPI voice.","Для голоса нужен соответствующий язык Windows SAPI."),TextWrapping=TextWrapping.Wrap,Foreground=Brushes.LightSteelBlue,FontSize=12});
         var tape=engine.Tape;
         void Tool(string title,Action action){
             var b=new Button{Content=title,Margin=new(2,6,2,5),Padding=new(8,5,8,5)};

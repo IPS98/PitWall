@@ -95,6 +95,14 @@ static class RaceLexicon {
     }
     // Normalize only complete, explicit instructions. Keep every unknown token.
     public static string ServiceWords(string s){
+        // Inflections and compound corner names are normalized token by token.
+        s=Regex.Replace(s,@"\b(?:перевзуйте|поміняймо|поміняйте|замінимо|замініть|замените|смените|поменяйте|переобуйте|поменяй-ка|поміняй-но|mount|install)\b","change");
+        s=Regex.Replace(s,@"\b(?:налейте|налийте)\b","add");
+        s=Regex.Replace(s,@"\b(?:на передніх колесах|on the front axle)\b","front");
+        s=Regex.Replace(s,@"\b(?:на задніх колесах|on the rear axle)\b","rear");
+        s=Regex.Replace(s,@"\b(?:колёсах|колесах|колёсами|колесами|покришках|покрышках|шинах|скати|скаты|покришками|покрышками)\b","tires");
+        s=Regex.Replace(s,@"\b(?:left hand side)\b","left");
+        s=Regex.Replace(s,@"\b(?:right hand side)\b","right");
         s=Regex.Replace(s,@"^(?:(?:слухай|слушай|хлопці|ребята|команда|командо|інженере|инженер|пітвол|питвол|pitwall|hey|guys|engineer|crew|team|please|будь ласка|пожалуйста)[, ]+){1,4}","");
         s=Regex.Replace(s,@"^(?:на (?:ближчому|следующем|найближчому|наступному|ближайшем) (?:заїзді|заезде|обслуговуванні|обслуживании|піті|пите)|(?:at |on |for )?(?:our |the |my )?next (?:pit ?stop|stop)|в боксах|у боксах|на питлейне|на пітлейні|in the pits)[, ]+","");
         s=Regex.Replace(s,@"\b(?:будь ласка|будь-ласка|пожалуйста|please)\b,?"," ");

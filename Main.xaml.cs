@@ -182,9 +182,9 @@ public partial class PitWindow:Window {
     if(D("IsOnTrack")==1 && D("IsReplayPlaying")==0)
         stint.Track((int)D("LapCompleted"),D("FuelLevel"),D("OnPitRoad")==1);
     else stint=new();
-    if(!busy&&checking==null)ReportLap();
+    if(checking==null)ReportLap();
     if(WindowState!=WindowState.Minimized&&(Now>=uiDue||checking!=null)){Render();uiDue=Now+UiPeriod;}
-    else if(RadarOn.IsChecked==true)FastRadar();
+    else if(RadarOn.IsChecked==true||radarEngine.Tape.Recording||radarEngine.Tape.Playing)FastRadar();
     var menu=PitMenu.Read(d);
     if(D("OnPitRoad")!=0||D("IsReplayPlaying")!=0||D("IsOnTrack")!=1){
         lastChange=null;
@@ -299,7 +299,7 @@ public partial class PitWindow:Window {
     if(checking!=null)return;
     if(!microphone&&busy)revision++;
     if(!passive&&ambient&&recording){revision++;voice.Stop();recording=false;}
-    questionId++;Heard.Text=text;Say("› "+text,false);
+    MatchInfo.Text="";questionId++;Heard.Text=text;Say("› "+text,false);
     if(string.IsNullOrWhiteSpace(text)||text.Length>400){Say(L("Повтори коротше.","Please repeat briefly.","Повтори короче."));return;}
     if(NameRequest(text,passive,microphone)){conversation.Reset();return;}
     if(!connected){Say(T("Waiting")+" • iRacing",false);return;}
@@ -310,12 +310,15 @@ public partial class PitWindow:Window {
     pending=null;
     var clean=Radio.Clean(text);
     var follow=conversation.Follow(clean,Now);
+    if(follow.Length>0)MatchInfo.Text=U("Уточнення","Follow-up","Уточнение");
     int extra=RadioContext.Reserve(text,conversation.Fuel(Now));
     if(extra>0&&(!RaceIntent.Planned(text)||extra>1)){
+        MatchInfo.Text=U("Резерв у колах","Reserve laps","Запас в кругах")+" · "+extra;
         conversation.Reset();CalculatedFuel(extra,passive);return;
     }
     conversation.Reset();
     if(!passive&&tune.Aliases.TryGetValue(clean,out var alias)){
+        MatchInfo.Text=U("Власна фраза","Personal shortcut","Своя фраза");
         if(alias.StartsWith("!")){
             if(!text.Contains('?')&&AllowPit.IsChecked==true&&(alias.StartsWith("!change ")||alias=="!no tires")&&PitPlan.Parse(alias[1..]) is Order proposal){
                 pending=proposal;deadline=Now+12000;Say(Describe(proposal)+L(". Підтвердь",". Confirm",". Подтверди"));return;
@@ -324,16 +327,23 @@ public partial class PitWindow:Window {
     }
     bool question=RaceLexicon.IsQuestion(text.Trim());
     string topic=follow.Length>0?follow:CommandGuide.Topic(clean);
-    if(topic.Length>0)question=true;
+    if(topic.Length>0){
+        question=true;
+        if(follow.Length==0)MatchInfo.Text=U("Точний збіг","Exact match","Точное совпадение");
+    }
     else if(question)topic=RaceLexicon.Ask(clean);
     if(microphone&&!question&&RaceLexicon.UnclearUnit(text)){
         Say(L("Не розчув одиницю. Повтори кількість і слово літрів. Змін немає.","Unit unclear. Repeat the amount and say liters. No changes.","Не расслышал единицу. Повтори количество и слово литров. Без изменений."));return;
     }
     if(!question&&PitPlan.Parse(text) is Order o){
+        MatchInfo.Text=U("Перевірена команда","Complete instruction","Проверенная команда");
         SubmitOrder(o,passive,microphone,text);return;
     }
-    if(topic.Length==0&&!RegexPitIntent(clean)&&!RaceIntent.Planned(text)&&PhraseBook.ExtendedOrder(text)==null)
+    if(topic.Length==0&&!RegexPitIntent(clean)&&!RaceIntent.Planned(text)&&PhraseBook.ExtendedOrder(text)==null){
         topic=RadioContext.Approximate(clean);
+        if(topic.Length>0)MatchInfo.Text=U("Близький збіг · лише відповідь","Close match · read only","Близкое совпадение · только ответ");
+    }
+    if(topic.Length>0&&MatchInfo.Text.Length==0)MatchInfo.Text=U("За змістом · лише відповідь","By meaning · read only","По смыслу · только ответ");
     if(topic.Length>0)conversation.Set(topic,Now);
     if(topic=="radio check"){Say(NamePrefix+L("Чую тебе, прийом.","I hear you. Over.","Слышу тебя, приём."));return;}
     if(topic=="needed"){Say(Plan());return;}
@@ -438,9 +448,9 @@ public partial class PitWindow:Window {
     if(Now>=next){
         next=Now+(demo?UiPeriod:connected?200:750);
         if(!demo||WindowState!=WindowState.Minimized)Refresh();
-        else if(RadarOn.IsChecked==true)FastRadar();
+        else if(RadarOn.IsChecked==true||radarEngine.Tape.Recording||radarEngine.Tape.Playing)FastRadar();
     }
-    else if(RadarOn.IsChecked==true||OverlayPage.IsVisible)FastRadar();
+    else if(RadarOn.IsChecked==true||OverlayPage.IsVisible||radarEngine.Tape.Recording||radarEngine.Tape.Playing)FastRadar();
     if(Now>=deadline){
         if(pending!=null)Cancel(null,null);
         if(checking!=null){restoreTarget=null;checking=null;advancedTarget=null;

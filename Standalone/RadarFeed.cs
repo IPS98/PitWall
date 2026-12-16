@@ -49,7 +49,7 @@ sealed class RadarEngine : IDisposable {
     readonly System.Diagnostics.Stopwatch clock=System.Diagnostics.Stopwatch.StartNew();
     readonly System.Diagnostics.Stopwatch demo=new();
     RadarFeed feed;
-    bool rendering;
+    bool rendering,wasDemo;
     TimeSpan lastFrame=TimeSpan.MinValue;
     public readonly RadarTape Tape=new();
     public long Now=>clock.ElapsedMilliseconds;
@@ -84,6 +84,10 @@ sealed class RadarEngine : IDisposable {
         else System.Windows.Media.CompositionTarget.Rendering-=Render;
     }
     public Proximity Read(bool enabled,bool simulation,bool allowLive){
+        if(wasDemo!=simulation||!enabled){
+            if(Tape.Recording||Tape.Playing)Tape.Stop();
+            motion.Update(null,Now);wasDemo=simulation;
+        }
         if(enabled&&simulation){if(!demo.IsRunning)demo.Restart();}
         else demo.Reset();
         if(enabled&&!simulation&&allowLive)feed??=new RadarFeed();

@@ -109,6 +109,7 @@
 </StackPanel></DockPanel></Border>
 <Border Style="{StaticResource card}"><StackPanel>
 <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1.45*"/></Grid.ColumnDefinitions><StackPanel><TextBlock Style="{StaticResource label}">YOU SAID</TextBlock><TextBlock Name="Heard" FontSize="16" TextWrapping="Wrap" Margin="0,0,14,0"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Style="{StaticResource label}">ENGINEER</TextBlock><TextBlock Name="Reply" FontSize="19" FontWeight="SemiBold" Foreground="#71E6D5" TextWrapping="Wrap"/></StackPanel></Grid>
+<TextBlock x:Name="MatchInfo" FontSize="12" Foreground="#9EBBCD" TextWrapping="Wrap"/>
 <Expander Header="Radio log" Foreground="#B0BFD4" Margin="0,6,0,0">
 <TextBox x:Name="Log" IsReadOnly="True" FontFamily="Consolas" FontSize="14" BorderThickness="0" Background="Transparent" TextWrapping="Wrap" Height="130" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/></Expander>
 </StackPanel></Border>
