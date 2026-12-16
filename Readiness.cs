@@ -17,7 +17,7 @@ public partial class PitWindow {
     string action="";
     string rawKey=Radio.Clean(text);
     string DescribeTopic(string key)=>CommandGuide.Entries.FirstOrDefault(e=>e.Key==key)?.Examples[Math.Max(0,UiLanguage.SelectedIndex)][0]??key;
-    if(RadioCheck(text)||RadioContext.ClippedCheck(text))action=U("Перевірка зв’язку","Radio check","Проверка связи");
+    if(RadioCheck(text)||RaceLexicon.ClippedCheck(text))action=U("Перевірка зв’язку","Radio check","Проверка связи");
     else if(VoiceName(text) is string name)action=U("Ім’я","Name","Имя")+" · "+name;
     else if(IsNameQuery(text))action=T("Who am I");
     else if(tune.Aliases.TryGetValue(rawKey,out var alias))action=DescribeTopic(alias);
