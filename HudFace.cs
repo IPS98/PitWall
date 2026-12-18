@@ -21,7 +21,7 @@ sealed class HudFace(int kind):FrameworkElement {
         return b;
     }
     bool Col(int bit)=>(O.Columns&(1<<bit))!=0;
-    int OtherWidth=>81+(O.Logos?34:0)+(kind==2?72:0)+(Col(0)?58:0)+(Col(1)?71:0)+(Col(2)?98:0)+(Col(3)?98:0);
+    int OtherWidth=>81+(O.Logos?34:0)+(kind==2?72:O.ShowGap?80:0)+(Col(0)?58:0)+(Col(1)?71:0)+(Col(2)?98:0)+(Col(3)?98:0);
     int TableWidth=>Math.Max(kind==3?515:0,OtherWidth+145);
     public Size Bounds=>kind switch{1=>new(278,76),2 or 3=>new(TableWidth,(kind==3?138:74)+O.Rows*33),4=>new(402,77),_=>throw new ArgumentOutOfRangeException()};
     public static string Time(double v)=>v is >0 and <86400?TimeSpan.FromSeconds(v).ToString(v>=3600?@"h\:mm\:ss\.fff":@"m\:ss\.fff"):"—";
@@ -123,6 +123,11 @@ sealed class HudFace(int kind):FrameworkElement {
                 Cell(T("ПІЛОТ","DRIVER","ПИЛОТ"),(r?.Pit==true?T("ПІТ · ","PIT · ","ПИТ · "):"")+r?.Car.Name,TableWidth-OtherWidth,mine?a:r?.Pit==true?"#FFC479":white,false);
                 if(Col(0))Cell("iR",r?.Car.Rating>0?r.Car.Rating.ToString():"—",58);
                 if(kind==2)Cell(T("ІНТ.","GAP","ИНТ."),mine?"—":!head&&double.IsFinite(r.Gap)?r.Gap.ToString("+0.00;-0.00;0.00",CultureInfo.InvariantCulture):"—",72,mine?a:white);
+                else if(O.ShowGap){
+                    string interval=head?"":r.GapLaps>0?"+"+r.GapLaps+T(" кол."," L"," кр."):
+                        double.IsFinite(r.Gap)?r.Gap.ToString("+0.00",CultureInfo.InvariantCulture):"—";
+                    Cell("GAP",interval,80,mine?a:white);
+                }
                 if(Col(1)){
                     if(head)Cell("SR","",71);
                     else{

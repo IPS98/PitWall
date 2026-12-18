@@ -1,6 +1,6 @@
 # PitWall • Race Engineer
 
-**0.25 RC1 · Windows x64 · C# / WPF · .NET 10**
+**0.25 RC2 · Windows x64 · C# / WPF · .NET 10**
 
 [![Windows build](https://github.com/IPS98/PitWall/actions/workflows/windows.yml/badge.svg)](https://github.com/IPS98/PitWall/actions/workflows/windows.yml)
 
@@ -184,3 +184,5 @@ The optional car column uses 30 monochrome manufacturer symbols from [Simple Ico
 
 ### 0.25 RC1 and standalone Radar 2.1
 Both Windows workflows run on every main push. The shared renderer resets its frame deadline when an overlap begins. The voice master switch is in the header and Engineer panel. It cancels recognition, interrupts playback and stops capture. Bind Assistant to a wheel button under Controls. Adaptive CPU usage defaults on. At 80% aggregate CPU use new recognition requests use one thread until load drops below 65%. Hands-free capture may pause between requests under load. Push-to-talk stays available. An in-progress native operation may take time to stop.
+
+Standings GAP is enabled by default. It estimates seconds to the preceding position within the selected field, using class-normalized time or lap pace. Whole laps are marked L. Outside races it compares personal bests. Leaders, missing data and inconsistent order show a dash. Relative stays player-centred.

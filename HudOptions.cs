@@ -14,6 +14,7 @@ sealed record HudOptions {
     public int Lang {get;set;}
 
     public int Layout {get;set;}
+    public bool ShowGap {get;set;}=true;
     public bool Logos {get;set;}=true;
     public bool Own {get;set;}
     public bool Edit {get;set;}

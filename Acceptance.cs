@@ -37,7 +37,7 @@ public partial class PitWindow {
         hud.Lang=langHud;
         var sheet=new System.Windows.Media.DrawingVisual();
         using(var draw=sheet.RenderOpen()){
-        draw.DrawRectangle(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(31,45,64)),null,new Rect(0,0,1320,575));
+        draw.DrawRectangle(new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(31,45,64)),null,new Rect(0,0,1400,575));
         foreach(int id in new[]{1,2,3,4}){
             var win=new HudGlass(id,hud,null,_=>{});
             win.Face.F=HudFrame.Demo(1);win.Face.Delta=-.218;
@@ -45,7 +45,7 @@ public partial class PitWindow {
             Require(win.Locked&&win.ActualWidth>150,"HUD click through "+id);
             var image=new System.Windows.Media.Imaging.RenderTargetBitmap((int)win.ActualWidth,(int)win.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
             image.Render(win);
-            (int x,int y)=id switch{1=>(635,422),2=>(635,23),3=>(21,23),_=>(21,473)};
+            (int x,int y)=id switch{1=>(715,422),2=>(715,23),3=>(21,23),_=>(21,473)};
             draw.DrawImage(image,new Rect(x,y,image.Width,image.Height));
             var enc=new System.Windows.Media.Imaging.PngBitmapEncoder();
             enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
@@ -53,7 +53,7 @@ public partial class PitWindow {
             win.Close();
         }
         }
-        var board=new System.Windows.Media.Imaging.RenderTargetBitmap(1320,575,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+        var board=new System.Windows.Media.Imaging.RenderTargetBitmap(1400,575,96,96,System.Windows.Media.PixelFormats.Pbgra32);
         board.Render(sheet);
         var boardEncoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
         boardEncoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(board));

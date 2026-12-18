@@ -55,6 +55,8 @@ using(var testFeed=new HudFeed()){
         viewHud.Write(4096+10*256,j%2==0?.81f:.005f);
         var pass=testFeed.Sample(viewHud,9610+j*2,true,null);
         Check(pass.Live&&pass.Me.Pos==(j%2==0?1:64)&&pass.Me.ClassPos==(j%2==0?1:32));
+        var playerRow=pass.Table(false,false,9).Single(row=>row.Car.Id==0);
+        Check(j%2==0?double.IsNaN(playerRow.Gap):Math.Abs(playerRow.Gap-.495)<.001);
     }
     viewHud.Write(4096+15*256,5);
     Check(testFeed.Sample(viewHud,9900,true,null).Me.Pos==1);
@@ -74,6 +76,19 @@ using(var testFeed=new HudFeed()){
     Check(drivers.Length==1&&drivers[0].Number=="007"&&drivers[0].Color=="#22ff44"&&drivers[0].Estimate==105.4);
     Check(HudDriver.Strength(drivers)==2500&&HudDriver.Strength([])==0);
     var sample=HudFrame.Demo(0);
+    var lead=sample.Rows[4] with{Done=5,Progress=.01,Best=99};
+    var chase=sample.Rows[5] with{Done=4,Progress=.99,Best=100};
+    Check(Math.Abs(HudFrame.Interval(lead,chase,true).Gap-2)<.001);
+    Check(HudFrame.Interval(lead,chase,false).Gap==1);
+    Check(HudFrame.Interval(lead,chase with{Done=3},true).GapLaps==1);
+    Check(double.IsNaN(HudFrame.Interval(chase,lead,true).Gap));
+    Check(double.IsNaN(HudFrame.Interval(lead,chase with{Progress=-1},true).Gap));
+    Check(Math.Abs(HudFrame.Interval(lead with{Car=lead.Car with{Estimate=90},At=1.8},chase with{Car=chase.Car with{Estimate=100},At=99},true).Gap-3)<.001);
+    var visible=sample.Table(false,false,3);
+    Check(double.IsNaN(visible[0].Gap)&&visible[1].Pos==6&&visible[1].Gap>0&&visible[2].Gap>0);
+    Check(double.IsNaN(sample.Table(false,true,9)[0].Gap));
+    var lost=new HudFrame{RaceSession=true,Rows=[lead,chase with{Pos=7}]};
+    Check(double.IsNaN(lost.Table(false,false,9)[1].Gap));
     Check(sample.Table(false,true,9).All(r=>r.Car.ClassName=="GT3"));
     Check(sample.Table(false,false,3).Any(r=>r.Car.Id==6));
     Check(Math.Abs(HudFrame.Wrap(.99)-(-.01))<.000001);

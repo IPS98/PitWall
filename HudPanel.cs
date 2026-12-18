@@ -109,6 +109,7 @@ public partial class PitWindow {
         ListBoxOf(timing,U("Класи","Classes","Классы"),[U("Усі","All","Все"),U("Мій клас","My class","Мой класс")],hud.Own?1:0,x=>hud.Own=x==1);
         var columns=Row(data);
         Toggle(columns,U("Емблеми","Car logos","Эмблемы"),hud.Logos,on=>{hud.Logos=on;HudSave();});
+        Toggle(columns,U("GAP · Позиції","GAP · Standings","GAP · Позиции"),hud.ShowGap,on=>{hud.ShowGap=on;HudSave();});
         string[] labels=["iRating","SR",U("Останнє","Last","Последний"),U("Найкраще","Best","Лучший")];
         for(int i=0;i<labels.Length;i++){
             int bit=1<<i;

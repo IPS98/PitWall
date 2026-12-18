@@ -52,9 +52,9 @@ sealed record HudDriver(int Id,string Number,string Name,string Group,string Cla
     }
 }
 
-sealed record HudRow(HudDriver Car,int Pos,int ClassPos,double Progress,double Last,double Best,bool Pit,double Gap=double.NaN,double At=double.NaN,int Done=-1);
+sealed record HudRow(HudDriver Car,int Pos,int ClassPos,double Progress,double Last,double Best,bool Pit,double Gap=double.NaN,double At=double.NaN,int Done=-1,int GapLaps=0);
 sealed class HudFrame {
-    public bool Live,Green;
+    public bool Live,Green,RaceSession;
     public static HashSet<int> Races(string yaml){
         var result=new HashSet<int>();
         int session=-1;
@@ -94,6 +94,27 @@ sealed class HudFrame {
     public bool Valid;
     public HudRow Me=>Rows.FirstOrDefault(x=>x.Car.Id==Player);
     public static double Wrap(double d)=>d>.5?d-1:d<-.5?d+1:d;
+    // Standings refers to the preceding scoring position, even outside the visible slice.
+    internal static HudRow Interval(HudRow ahead,HudRow car,bool race){
+        if(!race){
+            if(car.Best is >0 and <86400 && ahead.Best>0 && car.Best>=ahead.Best)
+                return car with{Gap=car.Best-ahead.Best};
+            return car;
+        }
+        if(ahead.Done<0||car.Done<0||ahead.Progress is not (>=0 and <=1)||car.Progress is not (>=0 and <=1))return car;
+        int laps=ahead.Done-car.Done;
+        double distance=laps+(ahead.Progress-car.Progress);
+        if(distance<0)return car;
+        if(distance>=1)return car with{GapLaps=(int)Math.Floor(distance)};
+        double a=ahead.Car.Estimate,b=car.Car.Estimate;
+        if(a is >0 and <86400 && b is >0 and <86400 && ahead.At>=0 && ahead.At<=a && car.At>=0 && car.At<=b){
+            double fraction=laps+(ahead.At/a-car.At/b);
+            if(fraction is >0 and <1 && Math.Abs(fraction-distance)<.15)
+                return car with{Gap=fraction*b};
+        }
+        double pace=car.Best>0?car.Best:car.Last>0?car.Last:b;
+        return pace is >0 and <86400?car with{Gap=distance*pace}:car;
+    }
     public HudRow[] Table(bool relative,bool own,int size){
         var me=Me;
         var rows=Rows.Where(r=>!own||me==null||r.Car.Group==me.Car.Group);
@@ -116,12 +137,19 @@ sealed class HudFrame {
                 .Select(r=>r with{Gap=Seconds(r)}).ToArray();
         }
         var order=rows.OrderBy(r=>(own?r.ClassPos:r.Pos)>0?(own?r.ClassPos:r.Pos):int.MaxValue).ThenBy(r=>r.Best>0?r.Best:double.MaxValue).ToArray();
+        int Place(HudRow row)=>own?row.ClassPos:row.Pos;
+        for(int i=1;i<order.Length;i++){
+            int place=Place(order[i]);
+            if(place<=1||Place(order[i-1])!=place-1)continue;
+            if(i>=2&&Place(order[i-2])==place-1||i+1<order.Length&&Place(order[i+1])==place)continue;
+            order[i]=Interval(order[i-1],order[i],RaceSession);
+        }
         int at=Array.FindIndex(order,r=>r.Car.Id==Player);
         if(at<size)return order.Take(size).ToArray();
         return order.Take(1).Concat(order.Skip(Math.Clamp(at-size/2,1,order.Length-size+1)).Take(size-1)).ToArray();
     }
     public static HudFrame Demo(double t,HudFrame previous=null){
-        var f=new HudFrame{Live=true,Player=6,Lap=9+(int)(t/108),Completed=8+(int)(t/108),Inc=2,Left=2400-t%2400,Air=23,Track=34,
+        var f=new HudFrame{Live=true,RaceSession=true,Player=6,Lap=9+(int)(t/108),Completed=8+(int)(t/108),Inc=2,Left=2400-t%2400,Air=23,Track=34,
             Last=107.482,Best=107.325,Delta=.42*Math.Sin(t*.64),Valid=true,Fuel=31-t%900*.025,Clock=53100+t,Elapsed=t};
         if(previous!=null){f.Rows=previous.Rows;return f;}
         string[] names=["A. Costa","E. Laurent","M. Popyk","K. Tanaka","J. Müller","S. Scott","I. Popyk","L. Romano","R. King","D. Kovalenko","T. Bell","F. Martin","G. Rossi","O. Lund","J. Park"];
@@ -130,7 +158,8 @@ sealed class HudFrame {
             string[] makes=["cadillac","bmw","porsche","acura","ferrari","audi","mercedes","lamborghini","mclaren","ford","astonmartin","chevrolet","bmw","porsche","mercedes"];
             string[] licenses=["A 4.65","B 3.27","A 3.81","C 2.90","A 3.94","B 2.76","A 3.82","D 3.25","C 3.62","R 2.51","B 3.96"];
             var c=new HudDriver(i,(i*3+7).ToString(),name,gt?"2":"1",gt?"GT3":"GTP",gt?"#50DAB0":"#FFAE51",3210-91*i,licenses[i%licenses.Length],Make:makes[i]);
-            return new HudRow(c,i+1,gt?i-3:i+1,(2+t/108+(6-i)*.017+Math.Sin(t*.52+i)*.004)%1,i==6?f.Last:i is 2 or 4 or 7?(gt?106:94)+i*.147:(gt?107:95)+i*.123,i==6?f.Best:(gt?106:94)+i*.147,i==8);
+            double total=8+t/108+(6-i)*.017+Math.Sin(t*.52+i)*.004;
+            return new HudRow(c,i+1,gt?i-3:i+1,total%1,i==6?f.Last:i is 2 or 4 or 7?(gt?106:94)+i*.147:(gt?107:95)+i*.123,i==6?f.Best:(gt?106:94)+i*.147,i==8,Done:(int)total);
         }).ToArray();return f;
     }
 }
@@ -214,7 +243,7 @@ sealed class HudFeed:IDisposable {
         if(!double.IsFinite(f.Track))f.Track=V("TrackTemp");
         bool race=races.Contains(f.Session)&&N("SessionState")==4&&V("IsReplayPlaying")!=1;
         bool green=race&&(!double.IsFinite(V("SessionFlags"))||((int)V("SessionFlags")&0xC001)==0);
-        f.Green=green;
+        f.Green=green;f.RaceSession=races.Contains(f.Session);
         if(!slow&&previous!=null&&previous.Session==f.Session&&previous.Player==f.Player&&green==previous.Green)f.Rows=previous.Rows;
         else f.Rows=drivers.Select(c=>new HudRow(c,N("CarIdxPosition",c.Id),N("CarIdxClassPosition",c.Id),V("CarIdxLapDistPct",c.Id),
             V("CarIdxLastLapTime",c.Id),V("CarIdxBestLapTime",c.Id),V("CarIdxOnPitRoad",c.Id)==1,At:V("CarIdxEstTime",c.Id),Done:N("CarIdxLapCompleted",c.Id))).ToArray();
